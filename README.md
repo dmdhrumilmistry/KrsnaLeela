@@ -147,11 +147,14 @@ the requested backend is the one driving the frame, that frames keep being
 produced, that each of the nine levels actually becomes the live scene, and that
 the codex lists all ninety chapters with a source link on each.
 
-The WebGPU cases **skip themselves** when the runner cannot acquire a usable GPU
-adapter. A hosted CI runner has no GPU: it either exposes no adapter at all, or a
-software one that is slow and inconsistent enough to be worthless as a signal. So
-CI runs one WebGPU boot check and leaves the per-level WebGPU sweep as a local
-job.
+The WebGPU cases **skip themselves** on two conditions: when the runner cannot
+acquire a usable adapter, and unconditionally on CI.
+
+The second one is deliberate and was learned the hard way. A hosted runner
+reports a software WebGPU adapter and then wedges its GPU process while using it,
+and the damage shows up in the *next* test as a timeout launching a browser
+context. So the whole WebGPU group is skipped on CI rather than left to fail
+intermittently.
 
 **A green CI run proves the WebGL2 path only.** The WebGPU path was verified
 against an NVIDIA adapter — all nine levels plus the menu, on `backend=webgpu`,
