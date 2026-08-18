@@ -147,12 +147,28 @@ the requested backend is the one driving the frame, that frames keep being
 produced, that each of the nine levels actually becomes the live scene, and that
 the codex lists all ninety chapters with a source link on each.
 
-The WebGPU cases **skip themselves** when the runner cannot acquire a GPU
-adapter, which is the normal situation in headless CI. A green CI run therefore
-proves the WebGL2 path only. The WebGPU path was verified locally against an
-NVIDIA adapter — all nine levels plus the menu, on `backend=webgpu`, with no
-console errors — and needs re-verifying on real hardware after any shader change,
-because a TSL graph can compile on one backend and fail on the other.
+The WebGPU cases **skip themselves** when the runner cannot acquire a usable GPU
+adapter. A hosted CI runner has no GPU: it either exposes no adapter at all, or a
+software one that is slow and inconsistent enough to be worthless as a signal. So
+CI runs one WebGPU boot check and leaves the per-level WebGPU sweep as a local
+job.
+
+**A green CI run proves the WebGL2 path only.** The WebGPU path was verified
+against an NVIDIA adapter — all nine levels plus the menu, on `backend=webgpu`,
+with no console errors — and needs re-verifying on real hardware after any shader
+change, because a TSL graph can compile on one backend and fail on the other. To
+do that:
+
+```bash
+npm run build && npm run preview      # then, in another shell:
+npx playwright test --headed          # headed, so it gets the real GPU
+```
+
+Two things the suite is deliberately lenient about, both because a software
+rasteriser is not the thing under test: it asks for only a handful of frames
+rather than a frame rate, and it filters WebGPU device-teardown messages that
+Chromium logs as errors when a page with a live device is navigated away from.
+Every other console error fails the test.
 
 ## Licence
 
