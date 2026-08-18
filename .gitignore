@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.vite/
+*.local
+.DS_Store
+test-results/
+playwright-report/
+.env
+
+# Local verification scratch
+probe*.mjs
+*.png

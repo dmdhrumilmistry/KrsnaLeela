@@ -1,0 +1,97 @@
+import { WebGPURenderer } from 'three/webgpu';
+import type { Backend } from 'three/webgpu';
+
+/** Which of the two graphics APIs actually ended up driving the frame. */
+export type BackendName = 'webgpu' | 'webgl2';
+
+export interface Caps {
+  /** True when the live backend is WebGPU (not the WebGL2 fallback). */
+  webgpu: boolean;
+  /** Compute shaders exist only on WebGPU; every compute path needs a CPU twin. */
+  compute: boolean;
+  backend: BackendName;
+  /** Set when the user pinned a backend with ?renderer=… */
+  forced: boolean;
+  maxSamples: number;
+}
+
+interface MaybeWebGPUBackend extends Backend {
+  isWebGPUBackend?: boolean;
+}
+
+function readPreference(): 'webgl' | 'webgpu' | null {
+  const raw = new URLSearchParams(location.search).get('renderer');
+  if (raw === 'webgl' || raw === 'webgl2') return 'webgl';
+  if (raw === 'webgpu') return 'webgpu';
+  return null;
+}
+
+export interface Bootstrap {
+  renderer: WebGPURenderer;
+  caps: Caps;
+}
+
+/**
+ * Builds the single renderer used by the whole game.
+ *
+ * Three's WebGPURenderer carries both backends: a native WebGPU one and a
+ * WebGL2 one it falls back to. We pick between them here and expose the result
+ * as `caps`, so gameplay code never has to ask the browser anything itself.
+ *
+ * `?renderer=webgl` and `?renderer=webgpu` pin the choice, which is how both
+ * paths get tested on one machine.
+ */
+export async function createRenderer(container: HTMLElement): Promise<Bootstrap> {
+  const preference = readPreference();
+  const supportsWebGPU = typeof navigator !== 'undefined' && 'gpu' in navigator;
+
+  if (preference === 'webgpu' && !supportsWebGPU) {
+    throw new Error('WebGPU was requested with ?renderer=webgpu, but this browser exposes no navigator.gpu.');
+  }
+
+  const forceWebGL = preference === 'webgl' || (preference === null && !supportsWebGPU);
+
+  const renderer = new WebGPURenderer({
+    antialias: true,
+    alpha: false,
+    forceWebGL,
+    powerPreference: 'high-performance',
+  });
+
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio ?? 1, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  container.appendChild(renderer.domElement);
+
+  // Nothing may touch the renderer before init() resolves — the backend, and
+  // therefore every capability answer below, does not exist until it does.
+  await renderer.init();
+
+  const backend = renderer.backend as MaybeWebGPUBackend;
+  const isWebGPU = backend.isWebGPUBackend === true;
+
+  const caps: Caps = {
+    webgpu: isWebGPU,
+    compute: isWebGPU,
+    backend: isWebGPU ? 'webgpu' : 'webgl2',
+    forced: preference !== null,
+    maxSamples: isWebGPU ? 4 : 1,
+  };
+
+  // `navigator.gpu` existing is not the same as a usable adapter existing:
+  // headless browsers and machines with no Vulkan/D3D12 device expose the API and
+  // then hand back nothing, and three quietly falls back. Say so, rather than
+  // letting a pinned request look like it was honoured.
+  if (preference === 'webgpu' && !isWebGPU) {
+    console.warn(
+      '[KrsnaLeela] WebGPU was requested, but no adapter was available -- '
+      + 'running on the WebGL2 backend instead.',
+    );
+  }
+
+  return { renderer, caps };
+}
+
+export function describeBackend(caps: Caps): string {
+  const api = caps.backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
+  return caps.forced ? `${api} (pinned)` : api;
+}
