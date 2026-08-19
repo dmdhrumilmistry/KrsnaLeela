@@ -23,6 +23,15 @@ export interface Diagnostics {
   /** Draw calls, geometries, textures and programs from the renderer's own info. */
   render: { calls: number; triangles: number; geometries: number; textures: number };
   /**
+   * Skinned-mesh sharing.
+   *
+   * `bodies` counts skinned meshes in the scene and `bodyGeometries` how many
+   * distinct geometries they use. With the baked library working these differ
+   * sharply -- thirty villagers sharing two baked bodies -- and if they are equal,
+   * every character is still generating its own geometry.
+   */
+  skinning: { bodies: number; bodyGeometries: number };
+  /**
    * Which state is live, as a stable id. Deliberately not the scene class name:
    * that gets minified in a production build, which is exactly the build the
    * smoke test runs against.
@@ -85,6 +94,7 @@ export class Engine {
       frameMs: 0,
       fps: 0,
       render: { calls: 0, triangles: 0, geometries: 0, textures: 0 },
+      skinning: { bodies: 0, bodyGeometries: 0 },
       scene: null,
       lastError: null,
     };
@@ -188,6 +198,21 @@ export class Engine {
       diag.render.triangles = info.render.triangles;
       diag.render.geometries = info.memory.geometries;
       diag.render.textures = info.memory.textures;
+
+      // Walking the graph is not free, so this samples about once a second rather
+      // than every frame.
+      if (diag.frames % 60 === 0) {
+        const seen = new Set<string>();
+        let bodies = 0;
+        this.scene.scene.traverse((object) => {
+          const skinned = object as { isSkinnedMesh?: boolean; geometry?: { uuid: string } };
+          if (skinned.isSkinnedMesh !== true || !skinned.geometry) return;
+          bodies += 1;
+          seen.add(skinned.geometry.uuid);
+        });
+        diag.skinning.bodies = bodies;
+        diag.skinning.bodyGeometries = seen.size;
+      }
     }
   }
 

@@ -1,6 +1,7 @@
 import { createRenderer } from './core/Renderer';
 import { Director } from './core/Director';
 import { mountBadge } from './ui/Badge';
+import { Assets } from './core/AssetLibrary';
 
 /**
  * Boot.
@@ -26,6 +27,14 @@ async function boot(): Promise<void> {
 
   say(caps.backend === 'webgpu' ? 'WebGPU ready. Painting Vrindavan…' : 'WebGL2 ready. Painting Vrindavan…');
   mountBadge(caps);
+
+  // Baked geometry, before any scene is built. This never rejects -- on failure
+  // the levels generate their geometry at runtime instead.
+  say('Loading baked geometry…');
+  await Assets.load();
+  if (Assets.ready) {
+    console.info(`[KrsnaLeela] baked library: ${Assets.size} meshes`);
+  }
 
   const director = new Director(renderer, caps, app, ui);
   await director.begin();

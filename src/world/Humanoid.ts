@@ -296,6 +296,18 @@ export interface HumanoidOptions {
   material: Material;
   /** Radial resolution. Torso gets this, limbs get roughly two thirds. */
   radial?: number;
+  /**
+   * A pre-baked body from the asset library.
+   *
+   * When supplied, the lofting below is skipped entirely -- the geometry is
+   * already built, already carries baked occlusion in its vertex colours, and is
+   * shared between every character using it. Building it here instead meant one
+   * loft, one skinning pass and one normal recomputation per character instance.
+   *
+   * It must have been baked from the same proportions, or the skin weights will
+   * not match the skeleton this builds.
+   */
+  baked?: BufferGeometry | null;
 }
 
 /**
@@ -313,6 +325,12 @@ export function buildHumanoid(opts: HumanoidOptions): Humanoid {
   const limbRadial = Math.max(8, Math.round(radial * 0.66));
 
   const joints = skeletonLayout(p);
+
+  // Baked path: skip generation entirely.
+  if (opts.baked) {
+    return assemble(opts.baked, p, scale, joints, opts.material);
+  }
+
   const builder = new SkinBuilder(BONE_ORDER);
 
   const lerp = (a: Vector3, b: Vector3, t: number): Vector3 =>
@@ -374,8 +392,23 @@ export function buildHumanoid(opts: HumanoidOptions): Humanoid {
   }
 
   const geometry = builder.build();
-  geometry.scale(scale, scale, scale);
+  return assemble(geometry, p, scale, joints, opts.material);
+}
 
+/**
+ * Builds the skeleton for a body geometry and binds them.
+ *
+ * Shared by the generated and the baked paths: the skeleton is seventeen bones
+ * and costs microseconds, so there is nothing to gain from baking it, and
+ * rebuilding it keeps the baked file to pure geometry.
+ */
+function assemble(
+  geometry: BufferGeometry,
+  p: Proportions,
+  scale: number,
+  joints: Record<BoneName, Vector3>,
+  material: Material,
+): Humanoid {
   /* -- skeleton, in the same rest pose the mesh was authored in -- */
   const bones: Partial<Record<BoneName, Bone>> = {};
   for (const name of BONE_ORDER) bones[name] = new Bone();
@@ -393,9 +426,9 @@ export function buildHumanoid(opts: HumanoidOptions): Humanoid {
     const parent = parentOf[name];
     // Bone positions are relative to their parent, so each is the offset from
     // the joint above it.
-    const world = joints[name]!.clone().multiplyScalar(scale);
+    const world = joints[name]!.clone();
     if (parent) {
-      const parentWorld = joints[parent]!.clone().multiplyScalar(scale);
+      const parentWorld = joints[parent]!.clone();
       bone.position.copy(world).sub(parentWorld);
       bones[parent]!.add(bone);
     } else {
@@ -416,7 +449,7 @@ export function buildHumanoid(opts: HumanoidOptions): Humanoid {
   bones.hips!.updateMatrixWorld(true);
   const skeleton = new Skeleton(ordered);
 
-  const mesh = new SkinnedMesh(geometry, opts.material);
+  const mesh = new SkinnedMesh(geometry, material);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   // Skinned bounds change every frame as the pose does; without this the mesh
@@ -424,6 +457,14 @@ export function buildHumanoid(opts: HumanoidOptions): Humanoid {
   mesh.frustumCulled = false;
 
   const root = new Group();
+  // Size lives on the root, not in the geometry and not in the bone layout.
+  //
+  // Baked bodies arrive at unit scale and are shared between every character
+  // using them, so scaling the geometry is not an option -- it would mutate the
+  // shared copy. Scaling only the skeleton desynchronised it from the geometry.
+  // Scaling the root keeps mesh and skeleton in one space and leaves the shared
+  // geometry untouched.
+  root.scale.setScalar(scale);
   root.add(bones.hips!);
   root.add(mesh);
   // Bind after parenting, so the mesh's bind matrix is taken in the same space

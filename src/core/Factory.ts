@@ -120,6 +120,8 @@ export interface MatOptions {
   flat?: boolean;
   transparent?: boolean;
   opacity?: number;
+  /** Multiply the fill by baked vertex-colour occlusion. */
+  vertexColours?: boolean;
   /** Accepted for call-site compatibility; a cel surface has no specular. */
   roughness?: number;
   metalness?: number;
@@ -146,6 +148,7 @@ export function mat(opts: MatOptions): MeshToonNodeMaterial {
     transparent: opts.transparent,
     opacity: opts.opacity,
     flat: opts.flat,
+    vertexColours: opts.vertexColours,
   });
 }
 

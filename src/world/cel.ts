@@ -82,6 +82,15 @@ export interface CelOptions {
   flat?: boolean;
   /** Draw the inside rather than the outside, for interiors. */
   backSide?: boolean;
+  /**
+   * Multiply the fill by the mesh's vertex colours.
+   *
+   * Baked meshes carry an occlusion term there, computed by raycasting at build
+   * time. Without this flag the attribute is simply ignored and the bake is
+   * wasted, so it is opt-in per material rather than global -- most geometry has
+   * no colour attribute at all.
+   */
+  vertexColours?: boolean;
 }
 
 const materials = new Map<string, MeshToonNodeMaterial>();
@@ -103,6 +112,7 @@ export function cel(opts: CelOptions): MeshToonNodeMaterial {
     opts.emissive ?? -1, opts.emissiveIntensity ?? 1,
     opts.transparent ? 1 : 0, opts.opacity ?? 1,
     opts.backSide ? 1 : 0,
+    opts.vertexColours ? 1 : 0,
   ].join(':');
 
   const hit = materials.get(key);
@@ -113,6 +123,7 @@ export function cel(opts: CelOptions): MeshToonNodeMaterial {
   material.gradientMap = gradientMap(bands, terminator);
   material.transparent = opts.transparent ?? false;
   material.opacity = opts.opacity ?? 1;
+  if (opts.vertexColours) material.vertexColors = true;
   if (opts.backSide) material.side = 1;
 
   if (opts.emissive !== undefined) {

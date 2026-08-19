@@ -79,6 +79,8 @@ export interface GroveOptions {
   scale?: number;
   /** Kadamba is the Vrindavan default; tala is the palm grove at Talavana. */
   species?: 'kadamba' | 'tala' | 'arjuna';
+  /** Baked canopy detail. Distant groves can drop to `low`. */
+  detail?: 'high' | 'low';
 }
 
 export interface Grove {

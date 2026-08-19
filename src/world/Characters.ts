@@ -1,6 +1,7 @@
 import { Group, Mesh, type Object3D } from 'three';
 import { box, capsule, cone, cylinder, mat, sphere, torus } from '../core/Factory';
 import { PALETTE } from './palette';
+import { Assets, type DetailLevel } from '../core/AssetLibrary';
 import {
   ADULT,
   CHILD,
@@ -264,11 +265,14 @@ export function buildKrsna(scale = 1): Figure & { flute: Object3D; crown: Object
   const humanoid = buildHumanoid({
     scale,
     proportions: p,
-    material: mat({ colour: PALETTE.krsnaSkin }),
+    // Vertex colours carry the occlusion baked at build time.
+    material: mat({ colour: PALETTE.krsnaSkin, vertexColours: true }),
     radial: 18,
+    baked: Assets.detail('body.child', 'high'),
   });
 
-  const r = headRadiusOf(p, scale);
+  // Unit scale: these hang off bones and inherit the root's scale.
+  const r = headRadiusOf(p, 1);
   const head = buildHead(r, {
     skin: PALETTE.krsnaSkin,
     hairColour: PALETTE.hair,
@@ -277,11 +281,11 @@ export function buildKrsna(scale = 1): Figure & { flute: Object3D; crown: Object
   });
   humanoid.bones.head.add(head);
 
-  humanoid.bones.hips.add(buildDhoti(p, scale, PALETTE.marigold, true));
-  humanoid.bones.chest.add(buildSacredThread(p, scale));
+  humanoid.bones.hips.add(buildDhoti(p, 1, PALETTE.marigold, true));
+  humanoid.bones.chest.add(buildSacredThread(p, 1));
 
   const waist = new Mesh(
-    torus(p.hipWidth * scale * 1.14, p.hipWidth * scale * 0.075, 6, 20),
+    torus(p.hipWidth * 1.14, p.hipWidth * 0.075, 6, 20),
     mat({ colour: PALETTE.peacock }),
   );
   waist.rotation.x = Math.PI / 2;
@@ -290,19 +294,19 @@ export function buildKrsna(scale = 1): Figure & { flute: Object3D; crown: Object
   // Armlets and anklets: the ornament traditional images give him, as small bands.
   for (const side of ['L', 'R'] as const) {
     const armlet = new Mesh(
-      torus(p.limbThickness * scale * 1.2, p.limbThickness * scale * 0.2, 5, 12),
+      torus(p.limbThickness * 1.2, p.limbThickness * 0.2, 5, 12),
       mat({ colour: PALETTE.gold }),
     );
     armlet.rotation.x = Math.PI / 2;
-    armlet.position.y = -p.height * scale * 0.07;
+    armlet.position.y = -p.height * 0.07;
     humanoid.bones[`upperArm${side}`].add(armlet);
 
     const anklet = new Mesh(
-      torus(p.limbThickness * scale * 0.9, p.limbThickness * scale * 0.19, 5, 12),
+      torus(p.limbThickness * 0.9, p.limbThickness * 0.19, 5, 12),
       mat({ colour: PALETTE.gold }),
     );
     anklet.rotation.x = Math.PI / 2;
-    anklet.position.y = p.limbThickness * scale * 0.9;
+    anklet.position.y = p.limbThickness * 0.9;
     humanoid.bones[`foot${side}`].add(anklet);
   }
 
@@ -349,11 +353,11 @@ export function buildKrsna(scale = 1): Figure & { flute: Object3D; crown: Object
 
   /* -- the bansuri, held in the right hand -- */
   const flute = new Mesh(
-    cylinder(p.limbThickness * scale * 0.3, p.limbThickness * scale * 0.3, p.height * scale * 0.34, 10),
+    cylinder(p.limbThickness * 0.3, p.limbThickness * 0.3, p.height * 0.34, 10),
     mat({ colour: PALETTE.parchment }),
   );
   flute.rotation.z = Math.PI / 2;
-  flute.position.set(0, -p.height * scale * 0.05, p.limbThickness * scale * 0.9);
+  flute.position.set(0, -p.height * 0.05, p.limbThickness * 0.9);
   humanoid.bones.handR.add(flute);
 
   const targets: PoseTargets = { humanoid, armRest: 0.14 };
@@ -379,6 +383,12 @@ export function buildVillager(opts: {
   /** Adults get adult proportions; boys and girls use the child set. */
   adult?: boolean;
   female?: boolean;
+  /**
+   * Baked detail level. Background crowds default to `low`, because at the
+   * distance they stand a halved radial resolution is indistinguishable and there
+   * are usually a dozen or more of them.
+   */
+  detail?: DetailLevel;
   seed?: number;
 }): Figure {
   const scale = opts.scale ?? 1;
@@ -387,14 +397,20 @@ export function buildVillager(opts: {
   const p = opts.female ? feminine(base) : base;
 
   const skin = opts.skin ?? PALETTE.skin;
+  const detail: DetailLevel = opts.detail ?? 'low';
+  const bakedName = opts.adult
+    ? (opts.female ? 'body.gopi' : 'body.adult')
+    : 'body.child';
   const humanoid = buildHumanoid({
     scale,
     proportions: p,
-    material: mat({ colour: skin }),
-    radial: 14,
+    material: mat({ colour: skin, vertexColours: true }),
+    radial: detail === 'high' ? 16 : 10,
+    baked: Assets.detail(bakedName, detail),
   });
 
-  const r = headRadiusOf(p, scale);
+  // Unit scale: these hang off bones and inherit the root's scale.
+  const r = headRadiusOf(p, 1);
   const head = buildHead(r, {
     skin,
     hairColour: opts.hairColour ?? PALETTE.hair,
@@ -404,18 +420,18 @@ export function buildVillager(opts: {
   humanoid.bones.head.add(head);
 
   humanoid.bones.hips.add(buildDhoti(
-    p, scale,
+    p, 1,
     opts.clothLower ?? opts.cloth ?? PALETTE.indigo,
     !opts.female,
   ));
 
   // A wrapped upper cloth, so the torso is not bare skin from the waist up.
   const upper = new Mesh(
-    capsule(p.shoulderWidth * scale * 0.88, p.height * scale * 0.15, 14),
+    capsule(p.shoulderWidth * 0.88, p.height * 0.15, 14),
     mat({ colour: opts.cloth ?? PALETTE.peacock }),
   );
   upper.scale.set(1.06, 1, 0.86);
-  upper.position.y = p.height * scale * 0.05;
+  upper.position.y = p.height * 0.05;
   upper.castShadow = true;
   humanoid.bones.chest.add(upper);
 
