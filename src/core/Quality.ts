@@ -31,6 +31,19 @@ export interface QualitySettings {
   ink: boolean;
   /** Outline weight in pixels. */
   inkThickness: number;
+  /**
+   * Screen-space ambient occlusion.
+   *
+   * Off at every tier, and measured rather than assumed: at a pixel ratio high
+   * enough to be GPU-bound, GTAO cost 23ms of a 40ms frame -- 57% of the budget,
+   * more than everything else in the renderer combined. Under flat cel fills its
+   * contribution is close to invisible, and the ink lines and cast shadows
+   * already do the job of seating objects on the ground. The reference art this
+   * project is chasing bakes occlusion into textures offline for exactly this
+   * reason; nobody computes it per frame if they can avoid it.
+   *
+   * Kept as a switch so `?ao=1` can still turn it on for comparison.
+   */
   ambientOcclusion: boolean;
   bloom: boolean;
   depthOfField: boolean;
@@ -98,7 +111,7 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     shadowMapSize: 3072,
     softShadows: true,
     envResolution: 512,
-    ambientOcclusion: true,
+    ambientOcclusion: false,
     bloom: true,
     // Off below ultra on purpose: a strong bokeh reads as "out of focus", not
     // as "cinematic", and it fights the detail the rest of this tier pays for.
@@ -109,7 +122,10 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     treeDensity: 1,
     terrainSegments: 200,
     meshDetail: 1,
-    pixelRatioCap: 2,
+    // Every full-screen pass costs in proportion to pixels, so on a high-DPI
+    // display this is the cheapest single lever there is. Ink lines hide the
+    // difference between 1.75 and 2 almost entirely.
+    pixelRatioCap: 1.75,
   },
   ultra: {
     ink: true,
@@ -117,7 +133,7 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     shadowMapSize: 4096,
     softShadows: true,
     envResolution: 1024,
-    ambientOcclusion: true,
+    ambientOcclusion: false,
     bloom: true,
     depthOfField: true,
     godrays: true,
@@ -140,9 +156,40 @@ function isTier(value: string | null): value is QualityTier {
  * a step down. `?quality=` wins over both.
  */
 export function resolveQuality(webgpu: boolean): QualitySettings {
-  const requested = new URLSearchParams(location.search).get('quality');
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('quality');
   const tier: QualityTier = isTier(requested) ? requested : webgpu ? 'high' : 'medium';
-  return { tier, ...TIERS[tier] };
+  const settings: QualitySettings = { tier, ...TIERS[tier] };
+
+  // Individual feature overrides, for isolating a cost by measurement rather than
+  // by guessing which stage is expensive:
+  //   ?ao=0 ?bloom=0 ?ink=0 ?dof=0 ?aa=none|fxaa|smaa ?shadow=0|1024|4096
+  //   ?grass=0.5 ?trees=0.5
+  const off = (name: string): boolean => params.get(name) === '0';
+  if (off('ao')) settings.ambientOcclusion = false;
+  if (params.get('ao') === '1') settings.ambientOcclusion = true;
+  if (off('bloom')) settings.bloom = false;
+  if (off('ink')) settings.ink = false;
+  if (off('dof')) settings.depthOfField = false;
+
+  const aa = params.get('aa');
+  if (aa === 'none' || aa === 'fxaa' || aa === 'smaa') settings.antialias = aa;
+
+  const shadow = params.get('shadow');
+  if (shadow !== null) settings.shadowMapSize = Math.max(0, Number(shadow) || 0);
+
+  const grass = params.get('grass');
+  if (grass !== null) settings.grassDensity = Math.max(0, Number(grass) || 0);
+  const trees = params.get('trees');
+  if (trees !== null) settings.treeDensity = Math.max(0, Number(trees) || 0);
+
+  // Raising this deliberately drives the renderer GPU-bound, which is the only
+  // way to compare the cost of individual stages on a machine fast enough to sit
+  // on the vsync cap regardless of what is switched on.
+  const ratio = params.get('pixelRatio');
+  if (ratio !== null) settings.pixelRatioCap = Math.max(0.25, Number(ratio) || 1);
+
+  return settings;
 }
 
 export function settingsFor(tier: QualityTier): QualitySettings {

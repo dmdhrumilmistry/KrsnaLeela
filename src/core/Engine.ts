@@ -16,6 +16,12 @@ import type { SceneBase } from './SceneBase';
 export interface Diagnostics {
   backend: string;
   frames: number;
+  /** Rolling mean frame time over the last second, in milliseconds. */
+  frameMs: number;
+  /** Frames per second, derived from `frameMs`. */
+  fps: number;
+  /** Draw calls, geometries, textures and programs from the renderer's own info. */
+  render: { calls: number; triangles: number; geometries: number; textures: number };
   /**
    * Which state is live, as a stable id. Deliberately not the scene class name:
    * that gets minified in a production build, which is exactly the build the
@@ -76,6 +82,9 @@ export class Engine {
     window.__krsnaLeela = {
       backend: this.caps.backend,
       frames: 0,
+      frameMs: 0,
+      fps: 0,
+      render: { calls: 0, triangles: 0, geometries: 0, textures: 0 },
       scene: null,
       lastError: null,
     };
@@ -155,12 +164,31 @@ export class Engine {
   private draw(alpha: number, dt: number): void {
     if (!this.scene) return;
     const diag = window.__krsnaLeela;
-    if (diag) diag.frames += 1;
+    if (diag) {
+      diag.frames += 1;
+      // Exponential mean rather than an instantaneous reading: a single frame is
+      // dominated by whatever the browser was doing that millisecond.
+      const ms = dt * 1000;
+      diag.frameMs = diag.frameMs === 0 ? ms : diag.frameMs * 0.9 + ms * 0.1;
+      diag.fps = diag.frameMs > 0 ? 1000 / diag.frameMs : 0;
+    }
+
     this.hooks.beforeRender?.(dt);
     // Presentation keeps running while paused so the pause menu is not frozen
     // behind a stale frame.
     this.scene.render(alpha, this.paused ? 0 : dt);
     this.postfx.render(this.scene.scene, this.scene.camera);
+
+    // Read the counters *after* drawing. `info.autoReset` clears them at the top
+    // of each frame, so sampling before the draw reports zero for everything --
+    // which is exactly what the first round of measurements did.
+    if (diag) {
+      const info = this.renderer.info;
+      diag.render.calls = info.render.drawCalls;
+      diag.render.triangles = info.render.triangles;
+      diag.render.geometries = info.memory.geometries;
+      diag.render.textures = info.memory.textures;
+    }
   }
 
   dispose(): void {

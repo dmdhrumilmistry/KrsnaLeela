@@ -84,7 +84,16 @@ export async function createRenderer(container: HTMLElement): Promise<Bootstrap>
   renderer.shadowMap.enabled = quality.shadowMapSize > 0;
   renderer.shadowMap.type = quality.softShadows ? PCFSoftShadowMap : PCFShadowMap;
 
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio ?? 1, quality.pixelRatioCap));
+  // `?pixelRatio=` is authoritative rather than a cap. Clamping to the device's
+  // own ratio makes it impossible to push a fast machine GPU-bound, which is the
+  // only way to compare the cost of render stages on hardware that otherwise sits
+  // on the vsync ceiling no matter what is enabled.
+  const forcedRatio = new URLSearchParams(location.search).get('pixelRatio');
+  renderer.setPixelRatio(
+    forcedRatio !== null
+      ? Math.max(0.25, Number(forcedRatio) || 1)
+      : Math.min(globalThis.devicePixelRatio ?? 1, quality.pixelRatioCap),
+  );
 
   const caps: Caps = {
     webgpu: isWebGPU,

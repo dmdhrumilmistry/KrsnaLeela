@@ -152,20 +152,26 @@ export class Postfx {
     const texel = vec2(1, 1).div(screenSize).mul(float(q.inkThickness));
     const at = (ox: number, oy: number) => screenUV.add(vec2(ox, oy).mul(texel));
 
-    const nC = normalTex.sample(at(0, 0)).xyz;
     const dC = depthTex.sample(at(0, 0)).r;
 
     // Annotated, not inferred: `float(0)` narrows to a const node, and the
     // accumulated expressions below are plain float nodes.
+    // A Roberts cross: two opposed diagonal pairs, four taps rather than the five
+    // an axis-aligned cross needs, and diagonals catch thin near-vertical features
+    // that an up/down/left/right cross steps straight over.
     let normalEdge: Node<'float'> = float(0);
     let depthEdge: Node<'float'> = float(0);
-    // Four-neighbour cross rather than a full 3x3: at these line weights the
-    // diagonals add cost without changing the result.
-    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-      const n = normalTex.sample(at(ox, oy)).xyz;
-      const diff = nC.sub(n).abs();
+    for (const [[ax, ay], [bx, by]] of [
+      [[-1, -1], [1, 1]],
+      [[1, -1], [-1, 1]],
+    ] as const) {
+      const na = normalTex.sample(at(ax, ay)).xyz;
+      const nb = normalTex.sample(at(bx, by)).xyz;
+      const diff = na.sub(nb).abs();
       normalEdge = normalEdge.add(diff.x.add(diff.y).add(diff.z));
-      depthEdge = depthEdge.add(dC.sub(depthTex.sample(at(ox, oy)).r).abs());
+      depthEdge = depthEdge.add(
+        depthTex.sample(at(ax, ay)).r.sub(depthTex.sample(at(bx, by)).r).abs(),
+      );
     }
 
     const relativeDepth = depthEdge.div(dC.add(float(0.0002)));
