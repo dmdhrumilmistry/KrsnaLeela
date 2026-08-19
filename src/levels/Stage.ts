@@ -1,5 +1,5 @@
 import { Group, type PerspectiveCamera, Vector3 } from 'three';
-import { Sky } from '../world/Sky';
+import { Atmosphere } from '../world/Atmosphere';
 import { Terrain, type TerrainOptions } from '../world/Terrain';
 import { buildGrass, buildGrove, type Grove } from '../world/Flora';
 import { buildKrsna } from '../world/Characters';
@@ -8,6 +8,9 @@ import { CameraRig, type RigOptions } from '../gameplay/CameraRig';
 import { FlatGround, type Collider, type Ground } from '../gameplay/Physics';
 import type { Input } from '../core/Input';
 import type { TimeOfDay } from '../data/levels';
+import type { QualitySettings } from '../core/Quality';
+import type { Scene } from 'three';
+import type { WebGPURenderer } from 'three/webgpu';
 
 /**
  * The bits every level needs: ground, sky, a player, a camera behind them.
@@ -17,6 +20,8 @@ import type { TimeOfDay } from '../data/levels';
  * levels are left to be about their own mechanic.
  */
 export interface StageOptions {
+  /** Drives shadow resolution, scene density and mesh detail. */
+  quality: QualitySettings;
   time: TimeOfDay;
   /** A heightfield, or flat ground at the given height for interiors and arenas. */
   ground: TerrainOptions | { flat: number };
@@ -40,7 +45,7 @@ export interface StageOptions {
 
 export class Stage {
   readonly group = new Group();
-  readonly sky: Sky;
+  readonly atmosphere: Atmosphere;
   readonly ground: Ground;
   /** Present only when `ground` was a heightfield. */
   readonly terrain: Terrain | null;
@@ -53,29 +58,35 @@ export class Stage {
   private readonly groves: Grove[] = [];
   private readonly playerScale: number;
   private readonly hasPlayer: boolean;
+  private readonly quality: QualitySettings;
+  private readonly time: TimeOfDay;
 
   constructor(opts: StageOptions) {
     this.playerScale = opts.playerScale ?? 1;
     this.hasPlayer = opts.noPlayer !== true;
+    this.quality = opts.quality;
+    this.time = opts.time;
 
     if ('flat' in opts.ground) {
       this.ground = new FlatGround(opts.ground.flat);
       this.terrain = null;
     } else {
-      const terrain = new Terrain(opts.ground);
+      const terrain = new Terrain({
+        ...opts.ground,
+        segments: Math.round((opts.ground.segments ?? 128) * (opts.quality.terrainSegments / 200)),
+      });
       this.group.add(terrain.mesh);
       this.ground = terrain;
       this.terrain = terrain;
     }
 
-    this.sky = new Sky(opts.skyRadius ?? 700);
-    this.sky.apply(opts.time);
-    this.group.add(this.sky.group);
+    this.atmosphere = new Atmosphere(opts.quality, opts.time);
+    this.group.add(this.atmosphere.group);
 
     if (this.terrain && opts.trees) {
       const grove = buildGrove({
         terrain: this.terrain,
-        count: opts.trees.count,
+        count: Math.round(opts.trees.count * opts.quality.treeDensity),
         seed: opts.trees.seed ?? 3,
         species: opts.trees.species ?? 'kadamba',
         minRadius: opts.trees.minRadius ?? 0,
@@ -90,7 +101,7 @@ export class Stage {
     if (this.terrain && opts.grass) {
       const grass = buildGrass({
         terrain: this.terrain,
-        count: opts.grass.count,
+        count: Math.round(opts.grass.count * opts.quality.grassDensity),
         seed: opts.grass.seed ?? 11,
         colour: opts.grass.colour,
       });
@@ -125,7 +136,7 @@ export class Stage {
     const target = focus ?? this.player.position;
     // Trunks and canopies both push the camera in; only trunks stop the player.
     this.rig.update(camera, target, dt, input, this.terrain, this.cameraOccluders());
-    this.sky.follow(target);
+    this.atmosphere.follow(target);
   }
 
   private occluders: Collider[] = [];
@@ -139,9 +150,29 @@ export class Stage {
     return this.occluders;
   }
 
+  /**
+   * Bakes the sky into an environment map and hangs it on the scene.
+   *
+   * Must be called from the level's `load`, after the stage exists: until the
+   * scene has an environment, every PBR surface falls back to flat ambient and
+   * the whole point of the lighting rebuild is lost.
+   */
+  light(renderer: WebGPURenderer, scene: Scene): void {
+    this.atmosphere.applyFog(scene);
+    this.atmosphere.bake(renderer, scene);
+  }
+
+  get timeOfDay(): TimeOfDay {
+    return this.time;
+  }
+
+  get qualitySettings(): QualitySettings {
+    return this.quality;
+  }
+
   dispose(): void {
     for (const g of this.groves) g.dispose();
-    this.sky.dispose();
+    this.atmosphere.dispose();
   }
 }
 

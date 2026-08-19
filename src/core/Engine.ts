@@ -1,6 +1,7 @@
 import type { WebGPURenderer } from 'three/webgpu';
 import type { Caps } from './Renderer';
 import { Loop } from './Loop';
+import { Postfx } from './Postfx';
 import type { SceneBase } from './SceneBase';
 
 /**
@@ -50,6 +51,7 @@ export interface EngineHooks {
 
 export class Engine {
   private readonly loop: Loop;
+  readonly postfx: Postfx;
   private scene: SceneBase | null = null;
   private paused = false;
   private disposed = false;
@@ -63,6 +65,7 @@ export class Engine {
     private readonly container: HTMLElement,
     private readonly hooks: EngineHooks = {},
   ) {
+    this.postfx = new Postfx(renderer, caps.quality);
     this.loop = new Loop({
       update: (step) => this.update(step),
       render: (alpha, dt) => this.draw(alpha, dt),
@@ -124,6 +127,9 @@ export class Engine {
     const previous = this.scene;
     this.scene = next;
     next.resize(this.width, this.height);
+    // The post chain binds to a specific scene and camera, so it is rebuilt on
+    // every swap rather than reused.
+    this.postfx.setScene(next.scene, next.camera);
     next.enter();
     // Reset after enter(): loading can take seconds, and without this the first
     // step would be handed all of it at once.
@@ -154,13 +160,14 @@ export class Engine {
     // Presentation keeps running while paused so the pause menu is not frozen
     // behind a stale frame.
     this.scene.render(alpha, this.paused ? 0 : dt);
-    this.renderer.render(this.scene.scene, this.scene.camera);
+    this.postfx.render(this.scene.scene, this.scene.camera);
   }
 
   dispose(): void {
     this.disposed = true;
     void this.renderer.setAnimationLoop(null);
     this.resizeObserver?.disconnect();
+    this.postfx.dispose();
     this.scene?.dispose();
     this.scene = null;
     this.renderer.dispose();

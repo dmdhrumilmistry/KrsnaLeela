@@ -82,9 +82,9 @@ class ForestFire extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('dusk');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'dusk',
       start: new Vector3(0, 0, 0),
       camera: { distance: 13, height: 2, pitch: 0.6, maxDistance: 20 },
@@ -104,6 +104,9 @@ class ForestFire extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     this.seedGrid();

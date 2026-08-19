@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3 } from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { float, mix, mx_noise_float, positionLocal, positionWorld, time, uniform, vec3 } from 'three/tsl';
 import { SceneBase, type GameContext } from '../core/SceneBase';
-import { Sky } from '../world/Sky';
+import { Atmosphere } from '../world/Atmosphere';
 import { cylinder, mat, rock, torus } from '../core/Factory';
 import { buildKrsna } from '../world/Characters';
 import { PALETTE } from '../world/palette';
@@ -39,7 +39,7 @@ interface Debris {
 }
 
 class Trnavarta extends SceneBase {
-  private sky!: Sky;
+  private atmosphere!: Atmosphere;
   private krsna!: ReturnType<typeof buildKrsna>;
   private column!: Mesh;
   private dust!: Group;
@@ -63,12 +63,14 @@ class Trnavarta extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('dusk');
 
-    this.sky = new Sky(900);
-    this.sky.apply('dusk');
-    this.scene.add(this.sky.group);
-    this.onDispose(() => this.sky.dispose());
+    this.atmosphere = new Atmosphere(this.ctx.caps.quality, 'dusk');
+    this.scene.add(this.atmosphere.group);
+    this.atmosphere.applyFog(this.scene);
+    // Bake the sky into an environment map so PBR surfaces have something
+    // real to reflect and to pick up bounce light from.
+    this.atmosphere.bake(this.ctx.renderer, this.scene);
+    this.onDispose(() => this.atmosphere.dispose());
 
     // The ground exists only to be seen approaching from above.
     const ground = new Mesh(
@@ -305,7 +307,7 @@ class Trnavarta extends SceneBase {
       look.z - Math.sin(this.angle) * behind,
     );
     this.camera.lookAt(look.x, look.y + 0.4, look.z);
-    this.sky.follow(look);
+    this.atmosphere.follow(look);
     void dt;
   }
 }

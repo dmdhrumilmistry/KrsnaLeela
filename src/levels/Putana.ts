@@ -1,6 +1,6 @@
 import { Mesh, PointLight, Vector3 } from 'three';
 import { SceneBase, type GameContext } from '../core/SceneBase';
-import { Sky } from '../world/Sky';
+import { Atmosphere } from '../world/Atmosphere';
 import { Terrain } from '../world/Terrain';
 import { buildKrsna, buildVillager } from '../world/Characters';
 import { buildGovardhana, buildHut, buildShrine } from '../world/Props';
@@ -25,7 +25,7 @@ const BREATH_BASE = 2.6;
 const MAX_GRIP = 1;
 
 class Putana extends SceneBase {
-  private sky!: Sky;
+  private atmosphere!: Atmosphere;
   private terrain!: Terrain;
   private krsna!: ReturnType<typeof buildKrsna>;
   private putana!: ReturnType<typeof buildVillager>;
@@ -43,12 +43,14 @@ class Putana extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('night');
 
-    this.sky = new Sky(700);
-    this.sky.apply('night');
-    this.scene.add(this.sky.group);
-    this.onDispose(() => this.sky.dispose());
+    this.atmosphere = new Atmosphere(this.ctx.caps.quality, 'night');
+    this.scene.add(this.atmosphere.group);
+    this.atmosphere.applyFog(this.scene);
+    // Bake the sky into an environment map so PBR surfaces have something
+    // real to reflect and to pick up bounce light from.
+    this.atmosphere.bake(this.ctx.renderer, this.scene);
+    this.onDispose(() => this.atmosphere.dispose());
 
     this.terrain = new Terrain({
       size: 240,
@@ -241,7 +243,7 @@ class Putana extends SceneBase {
       target.z + Math.cos(orbit) * back,
     );
     this.camera.lookAt(target);
-    this.sky.follow(target);
+    this.atmosphere.follow(target);
     void dt;
   }
 }

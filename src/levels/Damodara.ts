@@ -55,9 +55,9 @@ class Damodara extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('morning');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'morning',
       start: new Vector3(0, 0, 20),
       camera: { distance: 9, height: 1.6, pitch: 0.46 },
@@ -78,6 +78,9 @@ class Damodara extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     const ground = this.stage.ground;

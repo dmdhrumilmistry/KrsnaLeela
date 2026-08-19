@@ -1,5 +1,7 @@
+import { ACESFilmicToneMapping, PCFSoftShadowMap, PCFShadowMap } from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import type { Backend } from 'three/webgpu';
+import { resolveQuality, type QualitySettings } from './Quality';
 
 /** Which of the two graphics APIs actually ended up driving the frame. */
 export type BackendName = 'webgpu' | 'webgl2';
@@ -13,6 +15,7 @@ export interface Caps {
   /** Set when the user pinned a backend with ?renderer=… */
   forced: boolean;
   maxSamples: number;
+  quality: QualitySettings;
 }
 
 interface MaybeWebGPUBackend extends Backend {
@@ -58,7 +61,6 @@ export async function createRenderer(container: HTMLElement): Promise<Bootstrap>
     powerPreference: 'high-performance',
   });
 
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio ?? 1, 2));
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
@@ -69,12 +71,26 @@ export async function createRenderer(container: HTMLElement): Promise<Bootstrap>
   const backend = renderer.backend as MaybeWebGPUBackend;
   const isWebGPU = backend.isWebGPUBackend === true;
 
+  const quality = resolveQuality(isWebGPU);
+
+  // Lighting is authored in linear space and graded on the way out. Without a
+  // filmic curve every bright surface -- sunlit water, fire, the lamps -- clips
+  // to flat white, which is most of what makes untonemapped WebGL look fake.
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
+  renderer.shadowMap.enabled = quality.shadowMapSize > 0;
+  renderer.shadowMap.type = quality.softShadows ? PCFSoftShadowMap : PCFShadowMap;
+
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio ?? 1, quality.pixelRatioCap));
+
   const caps: Caps = {
     webgpu: isWebGPU,
     compute: isWebGPU,
     backend: isWebGPU ? 'webgpu' : 'webgl2',
     forced: preference !== null,
     maxSamples: isWebGPU ? 4 : 1,
+    quality,
   };
 
   // `navigator.gpu` existing is not the same as a usable adapter existing:
@@ -93,5 +109,6 @@ export async function createRenderer(container: HTMLElement): Promise<Bootstrap>
 
 export function describeBackend(caps: Caps): string {
   const api = caps.backend === 'webgpu' ? 'WebGPU' : 'WebGL2';
-  return caps.forced ? `${api} (pinned)` : api;
+  const pinned = caps.forced ? ' (pinned)' : '';
+  return `${api}${pinned} · ${caps.quality.tier}`;
 }

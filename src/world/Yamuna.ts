@@ -42,7 +42,9 @@ export class Yamuna {
     const material = new MeshStandardNodeMaterial();
     material.side = DoubleSide;
     material.transparent = true;
-    material.roughness = 0.12;
+    // Not a mirror. At 0.12 the surface reflected the whole sky at full
+    // intensity and read as a sheet of white; real river water scatters.
+    material.roughness = 0.34;
     material.metalness = 0.0;
 
     // World-space UVs, so the surface can be any size without stretching and
@@ -60,7 +62,7 @@ export class Yamuna {
 
     // Foam on the crests only. `pow` keeps it to the very tops instead of
     // fogging the whole surface.
-    const crest = pow(field.mul(0.5).add(0.5).clamp(0, 1), 7).mul(0.9);
+    const crest = pow(field.mul(0.5).add(0.5).clamp(0, 1), 9).mul(0.35);
     const foam = mix(vec3(0.85, 0.92, 0.95), vec3(0.42, 0.36, 0.30), this.poisonAmount);
 
     material.colorNode = mix(body, foam, crest);

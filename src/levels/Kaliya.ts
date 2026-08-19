@@ -86,10 +86,10 @@ class Kaliya extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('morning');
 
     // The pool is carved as a bowl; its lip is the bank you fight from.
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'morning',
       start: new Vector3(0, 0, 16),
       camera: { distance: 11, height: 1.9, pitch: 0.42 },
@@ -123,6 +123,9 @@ class Kaliya extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     this.river = new Yamuna({

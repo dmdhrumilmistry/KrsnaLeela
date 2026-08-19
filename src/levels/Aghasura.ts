@@ -62,9 +62,9 @@ class Aghasura extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('night');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'night',
       // Flat floor: this is an interior, and a heightfield would fight the tube.
       ground: { flat: 0 },
@@ -76,6 +76,9 @@ class Aghasura extends SceneBase {
       skyRadius: 400,
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     // Flesh: wet, veined, and breathing. The swell uniform pushes the walls

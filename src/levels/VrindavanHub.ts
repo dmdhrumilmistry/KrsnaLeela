@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { SceneBase, type GameContext } from '../core/SceneBase';
 import { Terrain } from '../world/Terrain';
-import { Sky } from '../world/Sky';
+import { Atmosphere } from '../world/Atmosphere';
 import { Yamuna } from '../world/Yamuna';
 import { buildGrass, buildGrove, type Grove } from '../world/Flora';
 import { buildGovardhana, buildShrine, buildVillage, type Shrine } from '../world/Props';
@@ -44,7 +44,7 @@ interface Wanderer {
 
 class VrindavanHub extends SceneBase {
   private terrain!: Terrain;
-  private sky!: Sky;
+  private atmosphere!: Atmosphere;
   private river!: Yamuna;
   private player!: KrsnaController;
   private krsna!: ReturnType<typeof buildKrsna>;
@@ -60,7 +60,6 @@ class VrindavanHub extends SceneBase {
   private promptCooldown = 0;
 
   override async load(): Promise<void> {
-    this.applyMood('morning');
 
     // The riverbed is carved by the shape callback rather than modelled, so
     // collision and rendering agree about where the bank is.
@@ -89,10 +88,13 @@ class VrindavanHub extends SceneBase {
     });
     this.scene.add(this.terrain.mesh);
 
-    this.sky = new Sky(700);
-    this.sky.apply('morning');
-    this.scene.add(this.sky.group);
-    this.onDispose(() => this.sky.dispose());
+    this.atmosphere = new Atmosphere(this.ctx.caps.quality, 'morning');
+    this.scene.add(this.atmosphere.group);
+    this.atmosphere.applyFog(this.scene);
+    // Bake the sky into an environment map so PBR surfaces have something
+    // real to reflect and to pick up bounce light from.
+    this.atmosphere.bake(this.ctx.renderer, this.scene);
+    this.onDispose(() => this.atmosphere.dispose());
 
     this.river = new Yamuna({ width: 46, depth: 340, level: WATER_LEVEL, flowSpeed: 0.8 });
     this.river.mesh.position.x = RIVER_X;
@@ -298,7 +300,7 @@ class VrindavanHub extends SceneBase {
       this.terrain,
       this.occluders,
     );
-    this.sky.follow(this.player.position);
+    this.atmosphere.follow(this.player.position);
   }
 }
 

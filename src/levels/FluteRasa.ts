@@ -79,9 +79,9 @@ class FluteRasa extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('dusk');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'dusk',
       start: new Vector3(0, 0, 0),
       // Fixed, high, and looking down: the lanes have to be readable, which an
@@ -103,6 +103,9 @@ class FluteRasa extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     this.centre.set(0, this.stage.ground.heightAt(0, 0), 0);

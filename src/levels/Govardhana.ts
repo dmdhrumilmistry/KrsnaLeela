@@ -86,9 +86,9 @@ class Govardhana extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('dawn');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'dawn',
       start: new Vector3(0, 0, 26),
       camera: { distance: 14, height: 2.4, pitch: 0.5, maxDistance: 24 },
@@ -111,6 +111,9 @@ class Govardhana extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     this.hill = buildGovardhana(HILL_SCALE);

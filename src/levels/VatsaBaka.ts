@@ -123,9 +123,9 @@ class VatsaBaka extends SceneBase {
   private scratch = new Vector3();
 
   override async load(): Promise<void> {
-    this.applyMood('noon');
 
     this.stage = new Stage({
+      quality: this.ctx.caps.quality,
       time: 'noon',
       start: new Vector3(0, 0, 24),
       camera: { distance: 10, height: 1.7 },
@@ -148,6 +148,9 @@ class VatsaBaka extends SceneBase {
       },
     });
     this.scene.add(this.stage.group);
+    // Sky -> cube map -> prefiltered environment. Every PBR surface in the level
+    // lights from this; without it they fall back to flat ambient.
+    this.stage.light(this.ctx.renderer, this.scene);
     this.onDispose(() => this.stage.dispose());
 
     this.river = new Yamuna({ width: 34, depth: 200, level: -1.6, flowSpeed: 0.9 });
