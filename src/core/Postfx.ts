@@ -69,6 +69,25 @@ export class Postfx {
    * pass node is bound to a specific scene and camera.
    */
   setScene(scene: Scene, camera: Camera): void {
+    try {
+      this.build(scene, camera);
+    } catch (err) {
+      // A post chain that will not build must never cost us the whole image.
+      // Shader compilation is the least portable thing here: a graph that
+      // compiles on one driver can fail on another, and the failure mode without
+      // this was a black screen with no explanation.
+      this.processing = null;
+      const reason = err instanceof Error ? err.message : String(err);
+      console.error(
+        `[KrsnaLeela] post-processing unavailable (${reason}); `
+        + 'rendering without it. Try ?ink=0 or ?quality=low if this persists.',
+      );
+      const diag = window.__krsnaLeela;
+      if (diag) diag.lastError = `postfx: ${reason}`;
+    }
+  }
+
+  private build(scene: Scene, camera: Camera): void {
     const q = this.quality;
 
     if (!q.ink && !q.ambientOcclusion && !q.bloom && !q.depthOfField && q.antialias === 'none') {

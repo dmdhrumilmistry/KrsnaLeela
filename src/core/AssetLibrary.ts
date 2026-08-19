@@ -75,19 +75,32 @@ class Library {
    * Never rejects: a failure is recorded and callers fall back to generating
    * geometry themselves.
    */
-  load(url = 'assets/library.glb', dracoPath = 'draco/'): Promise<void> {
-    this.loading ??= this.doLoad(url, dracoPath);
+  load(url?: string, dracoPath?: string): Promise<void> {
+    // Resolved against the configured base, so the game works when hosted from a
+    // sub-path rather than only from a domain root.
+    const base = import.meta.env.BASE_URL ?? '/';
+    const join = (path: string): string => `${base.replace(/\/?$/, '/')}${path}`;
+    this.loading ??= this.doLoad(
+      url ?? join('assets/library.glb'),
+      dracoPath ?? join('draco/'),
+    );
     return this.loading;
   }
 
   private async doLoad(url: string, dracoPath: string): Promise<void> {
     try {
+      // Bounded, because boot waits on this. A decoder that stalls rather than
+      // failing would otherwise hold the loading screen for ever, which looks
+      // exactly like the game being broken.
+      const timeout = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('timed out after 12s')), 12_000);
+      });
       const draco = new DRACOLoader().setDecoderPath(dracoPath);
       const loader = new GLTFLoader()
         .setDRACOLoader(draco)
         .setMeshoptDecoder(MeshoptDecoder);
 
-      const gltf = await loader.loadAsync(url);
+      const gltf = await Promise.race([loader.loadAsync(url), timeout]);
 
       // World matrices must be current before geometry is detached from its node.
       gltf.scene.updateMatrixWorld(true);
