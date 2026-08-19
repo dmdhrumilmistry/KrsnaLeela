@@ -17,7 +17,11 @@ export interface MeterOptions {
 }
 
 const STYLE = `
-.kl-hud { position: absolute; inset: 0; font-family: inherit; }
+.kl-hud { position: absolute; inset: 0; font-family: inherit;
+  /* Read-only overlay. Left interactive, this full-screen element swallowed
+     every mouse event before it reached the canvas, which killed camera look
+     and zoom entirely. Interactive HUD elements must opt back in. */
+  pointer-events: none; user-select: none; }
 .kl-top { position: absolute; top: 0; left: 0; right: 0; padding: 1.1rem 1.4rem 3rem;
   display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
   /* Levels run under noon skies and night skies alike, so the HUD cannot rely on

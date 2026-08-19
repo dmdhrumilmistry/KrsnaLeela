@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, PCFSoftShadowMap, PCFShadowMap } from 'three';
+import { NoToneMapping, PCFSoftShadowMap, PCFShadowMap } from 'three';
 import { WebGPURenderer } from 'three/webgpu';
 import type { Backend } from 'three/webgpu';
 import { resolveQuality, type QualitySettings } from './Quality';
@@ -73,11 +73,13 @@ export async function createRenderer(container: HTMLElement): Promise<Bootstrap>
 
   const quality = resolveQuality(isWebGPU);
 
-  // Lighting is authored in linear space and graded on the way out. Without a
-  // filmic curve every bright surface -- sunlit water, fire, the lamps -- clips
-  // to flat white, which is most of what makes untonemapped WebGL look fake.
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  // No filmic curve. A tone-mapping operator compresses high dynamic range into
+  // something a display can show, which a flat-filled cel image does not have
+  // any of -- all ACES did here was desaturate and lift the palette, so authored
+  // teal arrived on screen as grey. Unmapped, a fill renders as the colour it was
+  // picked as, which is the whole premise of the art direction.
+  renderer.toneMapping = NoToneMapping;
+  renderer.toneMappingExposure = 1;
 
   renderer.shadowMap.enabled = quality.shadowMapSize > 0;
   renderer.shadowMap.type = quality.softShadows ? PCFSoftShadowMap : PCFShadowMap;

@@ -1,6 +1,19 @@
 import type { Camera, Scene } from 'three';
 import { PostProcessing, type Node, type WebGPURenderer } from 'three/webgpu';
-import { mrt, output, pass, transformedNormalView, uniform, float } from 'three/tsl';
+import {
+  float,
+  mix,
+  mrt,
+  output,
+  pass,
+  screenSize,
+  screenUV,
+  transformedNormalView,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
@@ -29,6 +42,15 @@ export class Postfx {
   private readonly quality: QualitySettings;
 
   /** Live handles, so gameplay can push the camera around dramatically. */
+  /**
+   * Line colour, and how opaque the lines are drawn.
+   *
+   * Near-black on purpose. This value is written before tone mapping and the
+   * output transfer function, both of which lift dark values hard -- authored at
+   * the ink colour you actually want, the lines come out mid-grey.
+   */
+  private readonly inkColour = uniform(vec3(0.012, 0.012, 0.018));
+  private readonly inkStrength = uniform(float(0.92));
   private readonly focusDistance = uniform(float(14));
   private readonly bokehScale = uniform(float(0.9));
 
@@ -49,17 +71,17 @@ export class Postfx {
   setScene(scene: Scene, camera: Camera): void {
     const q = this.quality;
 
-    // Nothing worth compositing on the lowest tier: straight to the screen.
-    if (!q.ambientOcclusion && !q.bloom && !q.depthOfField && q.antialias === 'none') {
+    if (!q.ink && !q.ambientOcclusion && !q.bloom && !q.depthOfField && q.antialias === 'none') {
       this.processing = null;
       return;
     }
 
     const scenePass = pass(scene, camera);
 
-    // Ask the pass for a normal buffer alongside colour. GTAO needs real
-    // view-space normals; deriving them from depth gives haloes on every edge.
-    if (q.ambientOcclusion) {
+    // A normal buffer alongside colour. Both the ink pass and GTAO need real
+    // view-space normals -- deriving them from depth alone gives haloes on every
+    // edge and misses creases between surfaces at the same distance.
+    if (q.ink || q.ambientOcclusion) {
       scenePass.setMRT(mrt({ output, normal: transformedNormalView }));
     }
 
@@ -76,10 +98,12 @@ export class Postfx {
       colour = colour.mul(occlusion.getTextureNode().r);
     }
 
+    if (q.ink) colour = this.inkOutlines(colour, scenePass, q);
+
     if (q.bloom) {
-      // Threshold high enough that only genuinely bright things bloom -- the
-      // sun on water, fire, the lamps -- rather than the whole frame hazing.
-      colour = colour.add(bloom(colour, 0.42, 0.55, 0.86));
+      // Kept slight. This look wants clean flat fills, so bloom is only here to
+      // give lamps and fire a little heat, not to haze the frame.
+      colour = colour.add(bloom(colour, 0.18, 0.5, 0.94));
     }
 
     // Terminal stage: these addons each return their own node subclass and
@@ -101,6 +125,69 @@ export class Postfx {
     else if (q.antialias === 'fxaa') composed = fxaa(composed);
 
     this.processing = new PostProcessing(this.renderer, composed);
+  }
+
+  /**
+   * Ink outlines, from a Sobel-style difference of depth and view normals.
+   *
+   * Two signals, because neither alone is enough. Depth differences catch
+   * silhouettes -- where an object ends and something further away begins -- but
+   * are blind to a crease between two faces at the same distance. Normal
+   * differences catch exactly those creases and folds, but see nothing where two
+   * parallel surfaces overlap. Taking the strongest of the two per pixel draws
+   * both the outline and the interior line work, which is what the reference art
+   * has and what a silhouette-only method conspicuously lacks.
+   *
+   * The depth term is normalised by the centre depth, so a line reads at the
+   * same weight close up and far away instead of thinning out with distance.
+   */
+  private inkOutlines(
+    colour: Node<'vec4'>,
+    scenePass: ReturnType<typeof pass>,
+    q: QualitySettings,
+  ): Node<'vec4'> {
+    const depthTex = scenePass.getTextureNode('depth');
+    const normalTex = scenePass.getTextureNode('normal');
+
+    const texel = vec2(1, 1).div(screenSize).mul(float(q.inkThickness));
+    const at = (ox: number, oy: number) => screenUV.add(vec2(ox, oy).mul(texel));
+
+    const nC = normalTex.sample(at(0, 0)).xyz;
+    const dC = depthTex.sample(at(0, 0)).r;
+
+    // Annotated, not inferred: `float(0)` narrows to a const node, and the
+    // accumulated expressions below are plain float nodes.
+    let normalEdge: Node<'float'> = float(0);
+    let depthEdge: Node<'float'> = float(0);
+    // Four-neighbour cross rather than a full 3x3: at these line weights the
+    // diagonals add cost without changing the result.
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const n = normalTex.sample(at(ox, oy)).xyz;
+      const diff = nC.sub(n).abs();
+      normalEdge = normalEdge.add(diff.x.add(diff.y).add(diff.z));
+      depthEdge = depthEdge.add(dC.sub(depthTex.sample(at(ox, oy)).r).abs());
+    }
+
+    const relativeDepth = depthEdge.div(dC.add(float(0.0002)));
+    const edge = normalEdge.mul(0.5).add(relativeDepth.mul(9)).clamp(0, 1);
+
+    // A hard step, not a smooth ramp: an anti-aliased outline reads as a smudge,
+    // and SMAA later softens the stair-stepping without softening the weight.
+    const line = edge.smoothstep(0.34, 0.46);
+
+    // Fade the lines back with distance. A line is a fixed number of pixels wide
+    // whatever it is drawn around, so anything small on screen ends up more
+    // outline than fill -- which is how distant cattle turned into black blobs.
+    // Inked art does the same thing deliberately: heavy contour up close, lighter
+    // work in the distance.
+    const viewDepth = scenePass.getViewZNode().abs();
+    // Starts falling off close and goes most of the way to nothing. A small,
+    // internally-busy shape -- a cow has four legs, a head and horns -- packs
+    // enough edges into twenty pixels that a gentler curve still filled it in
+    // solid, so this errs towards losing distant line work rather than blobs.
+    const nearness = float(1).sub(viewDepth.smoothstep(16, 55)).mul(0.92).add(0.08);
+
+    return mix(colour, vec4(this.inkColour, colour.a), line.mul(this.inkStrength).mul(nearness));
   }
 
   /** Where the lens is focused, in world units from the camera. */

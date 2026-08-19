@@ -131,9 +131,28 @@ export class Stage {
     return result;
   }
 
+  /**
+   * Art-review camera: `?portrait=1` frames the player from the front instead of
+   * following from behind.
+   *
+   * Purely a development aid, and it exists because reviewing character work
+   * through the gameplay camera meant driving the orbit into place with
+   * synthetic mouse drags -- which was slow, unreliable, and kept ending up
+   * looking at the top of the head.
+   */
+  private readonly portrait = new URLSearchParams(location.search).has('portrait');
+
   /** Follows with the camera and keeps the sun frustum on the player. */
   render(camera: PerspectiveCamera, dt: number, input: Input, focus?: Vector3): void {
     const target = focus ?? this.player.position;
+
+    if (this.portrait) {
+      const head = target.y + 1.25 * this.playerScale;
+      camera.position.set(target.x + 1.0, head + 0.15, target.z + 2.3);
+      camera.lookAt(target.x, head - 0.25, target.z);
+      this.atmosphere.follow(target);
+      return;
+    }
     // Trunks and canopies both push the camera in; only trunks stop the player.
     this.rig.update(camera, target, dt, input, this.terrain, this.cameraOccluders());
     this.atmosphere.follow(target);

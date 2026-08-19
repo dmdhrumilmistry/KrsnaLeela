@@ -21,6 +21,16 @@ export interface QualitySettings {
   envResolution: number;
 
   /* ---- post-processing ---- */
+  /**
+   * Ink outlines.
+   *
+   * Not an effect that can be traded away for frame rate: without the lines the
+   * flat cel fills have nothing separating them and the whole art direction
+   * collapses. On at every tier; only the line weight changes.
+   */
+  ink: boolean;
+  /** Outline weight in pixels. */
+  inkThickness: number;
   ambientOcclusion: boolean;
   bloom: boolean;
   depthOfField: boolean;
@@ -28,7 +38,13 @@ export interface QualitySettings {
   antialias: 'none' | 'fxaa' | 'smaa';
 
   /* ---- scene density ---- */
-  /** Multiplier on instanced grass counts. */
+  /**
+   * Multiplier on ground-cover counts.
+   *
+   * Deliberately low. The reference art leaves open ground as flat colour and
+   * puts vegetation in distinct clumps, so density here is about punctuation,
+   * not coverage -- turned up, the field fills with green blobs.
+   */
   grassDensity: number;
   /** Multiplier on tree counts. */
   treeDensity: number;
@@ -43,6 +59,8 @@ export interface QualitySettings {
 
 const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
   low: {
+    ink: true,
+    inkThickness: 1.0,
     shadowMapSize: 1024,
     softShadows: false,
     envResolution: 128,
@@ -51,13 +69,15 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     depthOfField: false,
     godrays: false,
     antialias: 'fxaa',
-    grassDensity: 0.35,
+    grassDensity: 0.05,
     treeDensity: 0.5,
     terrainSegments: 96,
     meshDetail: 0.6,
     pixelRatioCap: 1,
   },
   medium: {
+    ink: true,
+    inkThickness: 1.2,
     shadowMapSize: 2048,
     softShadows: false,
     envResolution: 256,
@@ -66,13 +86,15 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     depthOfField: false,
     godrays: false,
     antialias: 'fxaa',
-    grassDensity: 0.7,
+    grassDensity: 0.09,
     treeDensity: 0.8,
     terrainSegments: 140,
     meshDetail: 0.85,
     pixelRatioCap: 1.5,
   },
   high: {
+    ink: true,
+    inkThickness: 1.4,
     shadowMapSize: 3072,
     softShadows: true,
     envResolution: 512,
@@ -83,13 +105,15 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     depthOfField: false,
     godrays: false,
     antialias: 'smaa',
-    grassDensity: 1,
+    grassDensity: 0.13,
     treeDensity: 1,
     terrainSegments: 200,
     meshDetail: 1,
     pixelRatioCap: 2,
   },
   ultra: {
+    ink: true,
+    inkThickness: 1.6,
     shadowMapSize: 4096,
     softShadows: true,
     envResolution: 1024,
@@ -98,7 +122,7 @@ const TIERS: Record<QualityTier, Omit<QualitySettings, 'tier'>> = {
     depthOfField: true,
     godrays: true,
     antialias: 'smaa',
-    grassDensity: 1.6,
+    grassDensity: 0.18,
     treeDensity: 1.35,
     terrainSegments: 256,
     meshDetail: 1.3,

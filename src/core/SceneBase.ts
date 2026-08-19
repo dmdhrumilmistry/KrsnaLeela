@@ -63,11 +63,16 @@ export abstract class SceneBase {
     this.teardown.push(fn);
   }
 
-  /** Applies sky colour, fog and clear colour for a time of day. */
+  /**
+   * Flat backdrop and distance fog for a time of day.
+   *
+   * Levels that build a Stage get this from the sky instead; this remains for
+   * scenes that stand up their own backdrop.
+   */
   protected applyMood(time: TimeOfDay): void {
     const m = MOODS[time];
-    this.scene.background = new Color(m.bottom);
-    this.scene.fog = new FogExp2(m.fog.getHex(), m.fogDensity);
+    this.scene.background = new Color(m.horizon);
+    this.scene.fog = new FogExp2(m.fogColour, m.fogDensity);
   }
 
   resize(width: number, height: number): void {

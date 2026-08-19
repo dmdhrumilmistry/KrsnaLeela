@@ -7,7 +7,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshToonNodeMaterial } from 'three/webgpu';
 import {
   cameraPosition,
   float,
@@ -18,10 +18,11 @@ import {
   uniform,
   vec3,
 } from 'three/tsl';
-import { cylinder, mat, rock, sphere } from '../core/Factory';
+import { cylinder, mat, sphere } from '../core/Factory';
 import type { Collider } from '../gameplay/Physics';
 import type { Terrain } from './Terrain';
 import { PALETTE } from './palette';
+import { gradientMap } from './cel';
 
 /**
  * Trees, groves and grass.
@@ -32,18 +33,27 @@ import { PALETTE } from './palette';
  * without any per-instance data being uploaded.
  */
 
-/** Vertex-shader wind, shared by canopies and grass. */
+/**
+ * Vertex-shader wind, shared by canopies and grass.
+ *
+ * Toon rather than standard: vegetation is most of the screen in this game, and
+ * leaving it on a PBR material while everything else went cel would have left
+ * the trees smoothly shaded in the middle of a flat-filled world. The gradient
+ * ramp is the same one the rest of the surfaces use, so a leaf and a hut break
+ * into shade at the same angle.
+ */
 function windMaterial(opts: {
   colour: number;
   /** How far the top of the mesh moves, in world units. */
   amount: number;
   /** Height at which the sway reaches full strength -- below this it tapers. */
   pivot: number;
+  /** Accepted for call-site compatibility; a cel surface has no specular. */
   roughness?: number;
-}): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial();
+}): MeshToonNodeMaterial {
+  const material = new MeshToonNodeMaterial();
   material.color = new Color(opts.colour);
-  material.roughness = opts.roughness ?? 0.78;
+  material.gradientMap = gradientMap(2, 0.55);
 
   const strength = uniform(float(opts.amount));
 
@@ -112,17 +122,17 @@ export function buildGrove(opts: GroveOptions): Grove {
 
   const trunkGeo = cylinder(trunkRadius * 0.75, trunkRadius, trunkHeight, 7);
   const trunkMat = mat({
-    colour: species === 'arjuna' ? PALETTE.parchment : PALETTE.earth,
-    roughness: 0.9,
-    flat: true,
+    colour: species === 'arjuna' ? PALETTE.parchment : PALETTE.trunk,
   });
   const trunks = new InstancedMesh(trunkGeo, trunkMat, spots.length);
   trunks.castShadow = true;
   trunks.receiveShadow = true;
 
-  // Canopy shape carries the species: a broad blob for kadamba, a fan of
-  // fronds for tala, a tall column for arjuna.
-  const canopyGeo = species === 'tala' ? cylinder(0.1, 2.6, 0.5, 7) : rock(2.5, 1);
+  // Smooth, not faceted. A displaced icosahedron here made the ink pass draw
+  // every triangle edge, because each facet meets the next at a different
+  // normal -- the trees came out as wireframe balls. A sphere has one continuous
+  // normal field, so the only edge the pass finds is the outline.
+  const canopyGeo = species === 'tala' ? cylinder(0.1, 2.6, 0.5, 7) : sphere(2.5, 14);
   const canopyMat = windMaterial({
     colour: species === 'tala' ? PALETTE.leafDark : PALETTE.leaf,
     amount: species === 'tala' ? 0.55 : 0.34,
@@ -185,37 +195,45 @@ export interface GrassOptions {
 }
 
 /**
- * Ground cover. Individually these are just tapered blades; the effect comes
- * from density plus the wind shader, and from fading them out with distance so
- * the field never looks like it ends in a hard line.
+ * Ground cover, as low rounded tufts.
+ *
+ * This started out as thin tapered blades and that failed for two separate
+ * reasons. Visually, the reference art has no individual blades at all -- ground
+ * is a flat fill with occasional clumps standing on it. Technically, a blade is
+ * one or two pixels wide at any distance, so the ink pass outlined it entirely
+ * and a field of grass turned into a field of black spikes.
+ *
+ * Squashed spheres solve both: they read as clumps, and they are wide enough
+ * that the outline sits around them instead of consuming them.
  */
 export function buildGrass(opts: GrassOptions): Grove {
-  const blades = opts.count;
-  const spots = opts.terrain.scatter(blades, opts.seed ?? 11);
+  const spots = opts.terrain.scatter(opts.count, opts.seed ?? 11);
 
   const material = windMaterial({
-    colour: opts.colour ?? PALETTE.grass,
-    amount: 0.22,
-    pivot: 0.6,
-    roughness: 0.95,
+    colour: opts.colour ?? PALETTE.leaf,
+    amount: 0.1,
+    pivot: 0.5,
   });
 
-  // Distance fade, done in the shader so no CPU work per blade per frame.
-  const fade = uniform(float(opts.fadeDistance ?? 55));
+  // Distance fade, so the tuft field ends in haze rather than a hard ring.
+  const fade = uniform(float(opts.fadeDistance ?? 70));
   const dist = positionWorld.sub(cameraPosition).length();
-  material.opacityNode = float(1).sub(dist.div(fade).clamp(0, 1)).mul(0.95);
+  material.opacityNode = float(1).sub(dist.div(fade).clamp(0, 1).pow(3));
   material.transparent = true;
 
-  const mesh = new InstancedMesh(cylinder(0.0, 0.075, 0.72, 3), material, spots.length);
+  const mesh = new InstancedMesh(sphere(0.26, 10), material, spots.length);
   mesh.castShadow = false;
   mesh.receiveShadow = false;
 
   spots.forEach((p, i) => {
     const h = Math.sin(i * 33.7) * 0.5 + 0.5;
-    const s = 0.7 + h * 0.9;
-    posVec.set(p.x, p.y + 0.36 * s, p.z);
+    const s = 0.7 + h * 0.8;
+    posVec.set(p.x, p.y + 0.05 * s, p.z);
     quat.setFromAxisAngle(new Vector3(0, 1, 0), h * Math.PI * 2);
-    scaleVec.set(1, s, 1);
+    // Flattened hard: a clump hugging the ground, not a ball sitting on it.
+    // Roughly spherical. Squashed hard, these read as discs lying on the ground
+    // rather than as clumps growing out of it.
+    scaleVec.set(s * 1.05, s * 0.85, s * 1.05);
     mesh.setMatrixAt(i, matrix.compose(posVec, quat, scaleVec));
   });
   mesh.instanceMatrix.needsUpdate = true;

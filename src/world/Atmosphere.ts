@@ -1,197 +1,112 @@
 import {
+  AmbientLight,
+  BackSide,
   Color,
   DirectionalLight,
   FogExp2,
   Group,
-  HemisphereLight,
+  Mesh,
   Scene,
+  SphereGeometry,
   Vector3,
-  type Texture,
 } from 'three';
-import { PMREMGenerator, type WebGPURenderer } from 'three/webgpu';
-import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+import { MeshBasicNodeMaterial, type WebGPURenderer } from 'three/webgpu';
+import {
+  float,
+  mix,
+  mx_noise_float,
+  normalize,
+  positionLocal,
+  step,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import { MOODS, type SkyMood } from './palette';
 import type { TimeOfDay } from '../data/levels';
 import type { QualitySettings } from '../core/Quality';
 
 /**
- * Sky, sun, and the image-based lighting baked from them.
+ * Sky and light, painted rather than simulated.
  *
- * This replaces the hand-mixed gradient the game started with, and it is the
- * single largest difference between the old look and the new one. Two things
- * are going on:
+ * An earlier pass had a physically-based scattering sky here, baked into an
+ * environment map for image-based lighting. That was the right answer for a
+ * photoreal target and the wrong one for this: a comic sky is flat colour with
+ * drawn cloud shapes, and cel surfaces have no specular response, so there is
+ * nothing an environment map could be reflected in. Reflections were replaced
+ * with a flat ambient term, which is cheaper and far more controllable.
  *
- * 1. The sky is a real atmospheric scattering model -- Rayleigh scattering for
- *    the blue, Mie for the haze around the sun -- so the horizon, the sun's
- *    colour and the way dusk goes orange all fall out of the sun's elevation
- *    instead of being art-directed by hand.
+ * What the sun still does is decide which side of everything is in shade. That
+ * matters more here than in a realistic renderer, because with only two tones
+ * per surface the terminator *is* the form.
  *
- * 2. That sky is then rendered to a cube map and prefiltered into an
- *    environment map. Every PBR surface in the scene lights from it. A metal
- *    pot picks up the actual sky above it and the actual ground bounce below;
- *    shaded sides stop being flat ambient grey. Without this step PBR materials
- *    look like plastic, and it is most of why untextured real-time work reads
- *    as "3D render" rather than "photograph".
- *
- * Both are node-based, so they compile on WebGPU and on the WebGL2 fallback.
+ * The gradient and the clouds are both quantised into flat bands. A smooth
+ * gradient in the sky immediately gives away that the rest of the image is drawn.
  */
-
-export interface AtmosphereParams {
-  /** Degrees above the horizon. Negative is below it. */
-  elevation: number;
-  /** Degrees around the compass. */
-  azimuth: number;
-  /** Haze. Low is a clear day, high is dusty or humid. */
-  turbidity: number;
-  /** Strength of the blue. Drops at dusk as the path through air lengthens. */
-  rayleigh: number;
-  mieCoefficient: number;
-  /** Forward-scattering: how tight the glow around the sun is. */
-  mieDirectionalG: number;
-  /** Direct sunlight colour and strength. */
-  sunColour: number;
-  sunIntensity: number;
-  /** How strongly the baked environment lights the scene. */
-  envIntensity: number;
-  /**
-   * Sky and ground colours for the hemisphere fill.
-   *
-   * Kept to a trace by day: the environment map already supplies sky and bounce
-   * light, and stacking a hemisphere light on top of it is double-counting --
-   * which is exactly what washed the first build out to milk. It earns its keep
-   * at night, where the environment is nearly black.
-   */
-  skyFill: number;
-  groundFill: number;
-  fillIntensity: number;
-  fogColour: number;
-  fogDensity: number;
-  /**
-   * Tone-mapping exposure.
-   *
-   * A physically-based sky emits values far above 1, so this sits well below it.
-   * Without that the sky clips to white and every lit surface goes pastel --
-   * which is what the first pass at this looked like.
-   */
-  exposure: number;
-}
-
-/**
- * Per time of day. Elevation is doing most of the work -- the scattering model
- * derives the rest -- so these are mostly small nudges for mood.
- */
-export const ATMOSPHERES: Readonly<Record<TimeOfDay, AtmosphereParams>> = {
-  dawn: {
-    elevation: 3.5,
-    azimuth: 110,
-    turbidity: 6,
-    rayleigh: 2.6,
-    mieCoefficient: 0.012,
-    mieDirectionalG: 0.86,
-    sunColour: 0xffcfa0,
-    sunIntensity: 1.7,
-    envIntensity: 0.4,
-    skyFill: 0x8aa0c8,
-    groundFill: 0x6b5a44,
-    fillIntensity: 0.1,
-    fogColour: 0xc9a882,
-    fogDensity: 0.0085,
-    exposure: 0.38,
-  },
-  morning: {
-    elevation: 26,
-    azimuth: 125,
-    turbidity: 3.2,
-    rayleigh: 1.6,
-    mieCoefficient: 0.005,
-    mieDirectionalG: 0.8,
-    sunColour: 0xfff3e0,
-    sunIntensity: 2.2,
-    envIntensity: 0.45,
-    skyFill: 0x9fc0e8,
-    groundFill: 0x6f6a4a,
-    fillIntensity: 0.08,
-    fogColour: 0xc4d8e8,
-    fogDensity: 0.0042,
-    exposure: 0.32,
-  },
-  noon: {
-    elevation: 62,
-    azimuth: 175,
-    turbidity: 2.4,
-    rayleigh: 1.1,
-    mieCoefficient: 0.004,
-    mieDirectionalG: 0.78,
-    sunColour: 0xffffff,
-    sunIntensity: 2.6,
-    envIntensity: 0.45,
-    skyFill: 0xb0d0f0,
-    groundFill: 0x77704e,
-    fillIntensity: 0.06,
-    fogColour: 0xcfe2ee,
-    fogDensity: 0.0028,
-    exposure: 0.28,
-  },
-  dusk: {
-    elevation: 1.6,
-    azimuth: 285,
-    turbidity: 8,
-    rayleigh: 3.2,
-    mieCoefficient: 0.02,
-    mieDirectionalG: 0.9,
-    sunColour: 0xffa055,
-    sunIntensity: 1.6,
-    envIntensity: 0.4,
-    skyFill: 0x6a5f8c,
-    groundFill: 0x4a3a30,
-    fillIntensity: 0.14,
-    fogColour: 0xb8703f,
-    fogDensity: 0.011,
-    exposure: 0.42,
-  },
-  night: {
-    // Below the horizon: the scattering model then gives a genuinely dark sky
-    // rather than a dimmed blue one, and the moon does the lighting.
-    elevation: -6,
-    azimuth: 300,
-    turbidity: 4,
-    rayleigh: 0.6,
-    mieCoefficient: 0.004,
-    mieDirectionalG: 0.82,
-    sunColour: 0x9fb4e8,
-    sunIntensity: 0.3,
-    envIntensity: 0.3,
-    skyFill: 0x2e3a63,
-    groundFill: 0x181828,
-    fillIntensity: 0.3,
-    fogColour: 0x141a2e,
-    fogDensity: 0.014,
-    exposure: 0.75,
-  },
-};
-
 export class Atmosphere {
   readonly group = new Group();
   readonly sun: DirectionalLight;
-  /** Cheap fill under the IBL, so shadowed sides are not pure black. */
-  readonly fill: HemisphereLight;
+  readonly ambient: AmbientLight;
   /** Direction the sunlight arrives from, normalised. */
   readonly sunDirection = new Vector3();
 
-  private readonly sky: SkyMesh;
-  private readonly quality: QualitySettings;
-  private environment: Texture | null = null;
-  private params: AtmosphereParams;
+  private readonly dome: Mesh;
+  private readonly material: MeshBasicNodeMaterial;
+  private readonly zenith = uniform(vec3(0, 0, 0));
+  private readonly horizon = uniform(vec3(0, 0, 0));
+  private readonly cloudColour = uniform(vec3(0, 0, 0));
+  private readonly cloudShadeColour = uniform(vec3(0, 0, 0));
+  private readonly coverage = uniform(float(0.4));
+  private params: SkyMood;
 
   constructor(quality: QualitySettings, time: TimeOfDay = 'morning') {
-    this.quality = quality;
-    this.params = ATMOSPHERES[time];
+    this.params = MOODS[time];
 
-    this.sky = new SkyMesh();
-    // Large enough to sit outside any level's far plane.
-    this.sky.scale.setScalar(45000);
-    this.group.add(this.sky);
+    const material = new MeshBasicNodeMaterial();
+    material.side = BackSide;
+    material.depthWrite = false;
+    material.fog = false;
 
-    this.sun = new DirectionalLight(0xffffff, 3);
+    const dir = normalize(positionLocal);
+    const up = dir.y.clamp(0, 1);
+
+    // Three flat bands from horizon to zenith. Quantising the ramp is what makes
+    // it read as painted paper rather than as a rendered gradient.
+    const banded = up.mul(3).floor().div(2).clamp(0, 1);
+    const base = mix(this.horizon, this.zenith, banded);
+
+    // Cloud streaks: noise stretched hard on the vertical axis, so the shapes
+    // come out as long torn ribbons rather than as puffs.
+    const p = vec3(dir.x.mul(1.1), dir.y.mul(6.5), dir.z.mul(1.1));
+    const shape = mx_noise_float(p).mul(0.5).add(0.5);
+    const detail = mx_noise_float(p.mul(2.4)).mul(0.5).add(0.5);
+    const field = shape.mul(0.7).add(detail.mul(0.3));
+
+    // Two hard thresholds give a cloud with a lit body and a shaded underside --
+    // the same two-tone logic every surface uses.
+    const threshold = float(1).sub(this.coverage);
+    const body = step(threshold, field);
+    const lit = step(threshold.add(0.07), field);
+
+    // Barely any fade. The previous mask ramped in over the first third of the
+    // sky, which is the only part a third-person camera ever frames -- so the
+    // clouds were being faded to nothing exactly where they needed to be seen.
+    // The reference art carries cloud right down to the horizon line.
+    const altitude = up.smoothstep(0.0, 0.05);
+    const cloudTone = mix(this.cloudShadeColour, this.cloudColour, lit);
+    const sky = mix(base, cloudTone, body.mul(altitude));
+
+    material.colorNode = vec4(sky, 1);
+    this.material = material;
+
+    // Inside the camera's far plane, which is 900. At 4000 the dome was clipped
+    // away and the flat background colour showed through instead -- so none of
+    // the banding or cloud work below was reaching the screen at all.
+    this.dome = new Mesh(new SphereGeometry(760, 40, 24), material);
+    this.dome.frustumCulled = false;
+    this.group.add(this.dome);
+
+    this.sun = new DirectionalLight(0xffffff, 2.3);
     this.sun.castShadow = quality.shadowMapSize > 0;
     this.sun.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
     this.sun.shadow.camera.near = 1;
@@ -201,100 +116,81 @@ export class Atmosphere {
     this.sun.shadow.camera.right = extent;
     this.sun.shadow.camera.top = extent;
     this.sun.shadow.camera.bottom = -extent;
-    // Slope-scaled bias: without it, large flat lit surfaces stipple.
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.05;
 
-    this.fill = new HemisphereLight(0xffffff, 0xffffff, 0.3);
-    this.group.add(this.sun, this.sun.target, this.fill);
+    // Flat, not hemispherical: the shade band wants to be one colour everywhere,
+    // or the two-tone read breaks up across a large surface.
+    this.ambient = new AmbientLight(0xffffff, 0.85);
+    this.group.add(this.sun, this.sun.target, this.ambient);
 
     this.apply(time);
   }
 
-  /** Sets the time of day. Does not rebake the environment -- call `bake` after. */
   apply(time: TimeOfDay): void {
-    const p = ATMOSPHERES[time];
-    this.params = p;
+    const m = MOODS[time];
+    this.params = m;
 
-    this.sky.turbidity.value = p.turbidity;
-    this.sky.rayleigh.value = p.rayleigh;
-    this.sky.mieCoefficient.value = p.mieCoefficient;
-    this.sky.mieDirectionalG.value = p.mieDirectionalG;
+    const tint = new Color();
+    const set = (target: { value: Vector3 }, hex: number): void => {
+      tint.setHex(hex);
+      target.value.set(tint.r, tint.g, tint.b);
+    };
+    set(this.zenith, m.zenith);
+    set(this.horizon, m.horizon);
+    set(this.cloudColour, m.cloud);
+    set(this.cloudShadeColour, m.cloudShade);
+    this.coverage.value = m.cloudCover;
 
-    const phi = (90 - p.elevation) * (Math.PI / 180);
-    const theta = p.azimuth * (Math.PI / 180);
+    const phi = (90 - m.sunElevation) * (Math.PI / 180);
+    const theta = m.sunAzimuth * (Math.PI / 180);
     this.sunDirection.setFromSphericalCoords(1, phi, theta);
-    this.sky.sunPosition.value.copy(this.sunDirection);
 
-    this.sun.color.setHex(p.sunColour);
-    this.sun.intensity = p.sunIntensity;
+    this.sun.color.setHex(m.sunColour);
+    this.sun.intensity = m.sunIntensity;
     this.sun.position.copy(this.sunDirection).multiplyScalar(140);
 
-    this.fill.color.setHex(p.skyFill);
-    this.fill.groundColor.setHex(p.groundFill);
-    this.fill.intensity = p.fillIntensity;
+    this.ambient.color.setHex(m.ambientColour);
+    this.ambient.intensity = m.ambientIntensity;
   }
 
-  /** Distance fog matched to the current sky, applied to a scene. */
+  /** Flat backdrop and distance fog matched to the sky. */
   applyFog(scene: Scene): void {
     scene.fog = new FogExp2(this.params.fogColour, this.params.fogDensity);
-    scene.background = new Color(this.params.fogColour);
+    scene.background = new Color(this.params.horizon);
   }
 
   get exposure(): number {
     return this.params.exposure;
   }
 
+  get mood(): SkyMood {
+    return this.params;
+  }
+
   /**
-   * Renders the sky to a cube map, prefilters it, and hangs the result on the
-   * scene as its environment.
+   * Sets tone-mapping exposure for the current hour.
    *
-   * Done once per level rather than per frame: it costs a handful of draws, and
-   * the sun does not move during a pastime. Levels that change the sky mid-play
-   * (Govardhana's storm) rebake explicitly.
+   * No environment map is baked -- see the note at the top of this file. The
+   * name is kept because levels call it at the same point in their setup, and
+   * the scene's environment is explicitly cleared so a stale one from the
+   * earlier art direction cannot linger and tint everything.
    */
   bake(renderer: WebGPURenderer, scene: Scene): void {
     renderer.toneMappingExposure = this.params.exposure;
-
-    const pmrem = new PMREMGenerator(renderer);
-    pmrem.compileEquirectangularShader?.();
-
-    // The sky has to be alone in the scene it is baked from, or the geometry
-    // around it bleeds into the lighting.
-    const capture = new Scene();
-    const sky = new SkyMesh();
-    sky.scale.setScalar(45000);
-    sky.turbidity.value = this.sky.turbidity.value;
-    sky.rayleigh.value = this.sky.rayleigh.value;
-    sky.mieCoefficient.value = this.sky.mieCoefficient.value;
-    sky.mieDirectionalG.value = this.sky.mieDirectionalG.value;
-    sky.sunPosition.value.copy(this.sunDirection);
-    capture.add(sky);
-
-    this.environment?.dispose();
-    const target = pmrem.fromScene(capture, 0.04, 0.1, 100000);
-    this.environment = target.texture;
-
-    scene.environment = this.environment;
-    scene.environmentIntensity = this.params.envIntensity;
-
-    sky.geometry.dispose();
-    sky.material.dispose();
-    pmrem.dispose();
+    scene.environment = null;
   }
 
-  /** Keeps the shadow frustum tight around the player. */
+  /** Keeps the shadow frustum and the dome centred on the player. */
   follow(target: Vector3): void {
+    this.dome.position.set(target.x, 0, target.z);
     this.sun.position.copy(this.sunDirection).multiplyScalar(140).add(target);
     this.sun.target.position.copy(target);
     this.sun.target.updateMatrixWorld();
   }
 
   dispose(): void {
-    this.sky.geometry.dispose();
-    this.sky.material.dispose();
-    this.environment?.dispose();
-    this.environment = null;
-    void this.quality;
+    this.dome.geometry.dispose();
+    this.material.dispose();
   }
 }

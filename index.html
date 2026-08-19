@@ -27,7 +27,9 @@
       #app { position: fixed; inset: 0; }
       canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       #ui { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
-      #ui > * { pointer-events: auto; }
+      /* Only genuinely interactive overlays claim input. A blanket rule here
+         handed the whole screen to the HUD and starved the canvas of events. */
+      #ui > *[data-interactive] { pointer-events: auto; }
       #boot {
         position: fixed; inset: 0; z-index: 100;
         display: grid; place-content: center; justify-items: center; gap: 1.2rem;

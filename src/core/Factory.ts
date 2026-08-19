@@ -7,13 +7,14 @@ import {
   CylinderGeometry,
   IcosahedronGeometry,
   type Material,
-  MeshStandardMaterial,
   RepeatWrapping,
   SphereGeometry,
   SRGBColorSpace,
   type Texture,
   TorusGeometry,
 } from 'three';
+import type { MeshToonNodeMaterial } from 'three/webgpu';
+import { cel } from '../world/cel';
 
 /**
  * Shared, cached procedural resources.
@@ -108,34 +109,43 @@ export const rock = (r: number, detail = 1): IcosahedronGeometry =>
 
 export interface MatOptions {
   colour: number;
-  roughness?: number;
-  metalness?: number;
+  /** Second cel tone. Derived from `colour` if omitted. */
+  shade?: number;
+  /** Flat tones in the ramp. Two is the house style. */
+  bands?: number;
+  /** Where the light-to-shade break sits, 0..1. */
+  terminator?: number;
   emissive?: number;
   emissiveIntensity?: number;
   flat?: boolean;
   transparent?: boolean;
   opacity?: number;
+  /** Accepted for call-site compatibility; a cel surface has no specular. */
+  roughness?: number;
+  metalness?: number;
 }
 
-/** Standard lit material, cached by its options. */
-export function mat(opts: MatOptions): MeshStandardMaterial {
-  const key = `std:${opts.colour}:${opts.roughness ?? 0.7}:${opts.metalness ?? 0}:${
-    opts.emissive ?? 0}:${opts.emissiveIntensity ?? 1}:${opts.flat ? 1 : 0}:${
-    opts.transparent ? 1 : 0}:${opts.opacity ?? 1}`;
-  return Factory.material(key, () => {
-    const m = new MeshStandardMaterial({
-      color: opts.colour,
-      roughness: opts.roughness ?? 0.7,
-      metalness: opts.metalness ?? 0,
-      flatShading: opts.flat ?? false,
-      transparent: opts.transparent ?? false,
-      opacity: opts.opacity ?? 1,
-    });
-    if (opts.emissive !== undefined) {
-      m.emissive.setHex(opts.emissive);
-      m.emissiveIntensity = opts.emissiveIntensity ?? 1;
-    }
-    return m;
+/**
+ * The game's one surface material.
+ *
+ * Everything goes through here, which is why switching the art direction to
+ * cel shading was a change to this function rather than to every call site.
+ * `roughness` and `metalness` are still accepted and deliberately ignored: a
+ * cel surface has no specular response, so there is nothing for them to mean,
+ * and dropping them from the signature would churn a hundred call sites to say
+ * the same thing.
+ */
+export function mat(opts: MatOptions): MeshToonNodeMaterial {
+  return cel({
+    colour: opts.colour,
+    bands: opts.bands,
+    terminator: opts.terminator,
+    shade: opts.shade,
+    emissive: opts.emissive,
+    emissiveIntensity: opts.emissiveIntensity,
+    transparent: opts.transparent,
+    opacity: opts.opacity,
+    flat: opts.flat,
   });
 }
 
@@ -170,7 +180,7 @@ export function mottle(base: number, accent: number, scale = 6): Texture {
         // Hashed, not random: the texture must be identical every load.
         const h = Math.sin((x * 127.1 + y * 311.7) * 0.577) * 43758.5453;
         const f = h - Math.floor(h);
-        c.globalAlpha = 0.06 + f * 0.2;
+        c.globalAlpha = 0.02 + f * 0.05;
         c.beginPath();
         c.arc((x + f) * cell, (y + (1 - f)) * cell, cell * (0.4 + f * 0.5), 0, Math.PI * 2);
         c.fill();
