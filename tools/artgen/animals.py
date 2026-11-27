@@ -703,67 +703,127 @@ def aghasura_head():
     return ch
 
 
+def _snake_tube(g, pts, radii, col, sh, hi, belly, ink, sw=3.0, scale=22, belly_side=-1, tex=True):
+    """Glossy serpent body segment: gradient, belly band, scales, highlight streak."""
+    from kit import tube, scales
+    t = tube(pts, radii)
+    p = t["path"]
+    g.add(p, vgrad((0, light(col, 0.18)), (0.45, col), (1, sh)))
+    # belly band along one side
+    side = t["right"] if belly_side < 0 else t["left"]
+    ctr = t["center"]
+    band_pts = []
+    for a_, b_ in zip(side, ctr):
+        band_pts.append(lerp(a_, b_, 0.0))
+    inner = [lerp(a_, b_, 0.55) for a_, b_ in zip(side, ctr)]
+    bp = polyline(band_pts + inner[::-1], True)
+    g.add(bp, vgrad((0, light(belly, 0.15)), (1, shade(belly, 0.85))))
+    for i in range(2, len(side) - 1, 2):
+        g.add(brush([side[i], inner[i]], 1.4, "taper", n=4), shade(belly, 0.7), opacity=0.8)
+    if tex:
+        scales(g, p, mix(col, "#7a90d0", 0.45), size=scale, op=0.45, w=1.6)
+    # highlight streak along the lit edge
+    other = t["left"] if belly_side < 0 else t["right"]
+    hl = [lerp(a_, b_, 0.28) for a_, b_ in zip(other, ctr)]
+    if len(hl) > 3:
+        g.add(brush(hl[1:-1], max(radii) * 0.22, "taper", n=24), hi, opacity=0.75)
+        g.add(brush(hl[2:-2], max(radii) * 0.07, "taper", n=20), "#eef2ff", opacity=0.7)
+    g.ink(p, sw, ink)
+    return t
+
+
 @character("kaliya")
 def kaliya():
     ch = Character("kaliya", "Kāliya", "creature")
-    ink = "#0e1220"
-    sk, ssh, belly = "#2a3458", "#1a2240", "#a8b0a0"
+    ink = "#0a0e1c"
+    col, sh, hi, belly = "#26386a", "#141e40", "#6c8cd8", "#d8cf9a"
     body = ch.part("body", "", (0, 0), 0)
-    # stacked coils on the water
-    for i, (cx, cy, rx, ry) in enumerate([(-40, -60, 220, 60), (20, -150, 180, 56), (-10, -240, 140, 52)]):
-        c = smooth(ellipse_pts((cx, cy), rx, ry, 24), True)
-        body.add(c, vgrad((0, light(sk, 0.2)), (1, sk)))
-        shade_in(body, c, ellipse_region((cx + rx * 0.4, cy + ry * 0.8), rx * 0.9, ry * 0.7), ssh)
-        bl = clip(ellipse_pts((cx, cy + ry * 0.7), rx * 0.85, ry * 0.4, 20), c.poly(8))
-        body.add(bl, belly, opacity=0.85)
-        for j in range(8):
-            a = math.pi * (0.1 + 0.8 * j / 7)
-            p = (cx - math.cos(a) * rx * 0.75, cy - math.sin(a) * ry * 0.4)
-            body.add(ellipse(p, 10, 6), "#3e4a78", opacity=0.8)
-        body.ink(c, 3.0, ink)
-    # neck rising
-    nk = smooth([(-70, -250), (-90, -360), (-60, -470), (-40, -560), (40, -560), (40, -470), (30, -360), (40, -260)], True)
-    body.add(nk, sk)
-    for j in range(6):
-        body.add(ellipse((-30 + (j % 2) * 20, -300 - j * 45), 12, 7), "#3e4a78", opacity=0.8)
-    bl = clip(smooth([(0, -260), (16, -380), (24, -520), (40, -540), (40, -260)], True).poly(8), nk.poly(8))
-    body.add(bl, belly)
-    body.ink(nk, 3.0, ink)
-    # tail
-    tail = ch.part("tail", "body", (200, -60), -1)
-    tp = brush([(200, -60), (300, -110), (320, -200), (280, -260)], 40, lambda t: 1 - 0.95 * t, n=20)
-    tail.add(tp, sk, ink, 3.0)
-    # hoods (head)
-    head = ch.part("head", "body", (-10, -520), 2)
-    hoods = [(-170, -560, 70, -0.5), (170, -570, 70, 0.5), (-100, -600, 80, -0.25), (100, -605, 80, 0.25), (0, -630, 95, 0.0)]
-    for (cx, cy, r, a) in hoods:
-        hp = smooth([(cx, cy - r * 1.1), (cx + r * 0.95, cy - r * 0.3), (cx + r * 0.7, cy + r * 0.6), (cx, cy + r * 1.2),
-                     (cx - r * 0.7, cy + r * 0.6), (cx - r * 0.95, cy - r * 0.3)], True)
-        hp = hp.map(lambda p, c=(cx, cy), a=a: rot(p, a, c))
-        head.add(hp, vgrad((0, light(sk, 0.15)), (1, sk)))
-        inner = smooth([(cx, cy - r * 0.5), (cx + r * 0.5, cy), (cx, cy + r * 0.9), (cx - r * 0.5, cy)], True).map(
-            lambda p, c=(cx, cy), a=a: rot(p, a, c))
-        head.add(inner, belly, opacity=0.9)
-        sp = smooth([(cx - r * 0.25, cy - r * 0.1), (cx, cy - r * 0.35), (cx + r * 0.25, cy - r * 0.1), (cx, cy + r * 0.15)],
-                    True).map(lambda p, c=(cx, cy), a=a: rot(p, a, c))
-        head.add(sp, "#2a3458", opacity=0.8)
+    coils = [((-10, -60), 230, 46, 42), ((10, -138), 180, 40, 38), ((-6, -208), 130, 32, 34)]
+    for (cx, cy), rx, ry, r in coils:
+        backarc = [(cx + math.cos(a) * rx, cy + math.sin(a) * ry) for a in [math.pi + i * math.pi / 10 for i in range(11)]]
+        _snake_tube(body, backarc, [r * 0.9] * 11, shade(col, 0.8), shade(sh, 0.8), mix(hi, col, 0.4), shade(belly, 0.8),
+                    ink, tex=False)
+    for (cx, cy), rx, ry, r in coils:
+        frontarc = [(cx + math.cos(a) * rx, cy + math.sin(a) * ry) for a in [i * math.pi / 10 for i in range(11)]]
+        _snake_tube(body, frontarc, [r] * 11, col, sh, hi, belly, ink, belly_side=1)
+    # neck rising from the top coil, S-curved
+    _snake_tube(body, [(40, -196), (24, -290), (-34, -380), (-30, -470), (-10, -540)], [36, 36, 34, 32, 30], col, sh, hi,
+                belly, ink, belly_side=1)
+    # tail rising behind with a curl
+    tail = ch.part("tail", "body", (215, -70), -1)
+    _snake_tube(tail, [(215, -70), (300, -120), (330, -210), (300, -280), (262, -270), (270, -236)], [32, 26, 20, 14, 9, 5],
+                col, sh, hi, belly, ink, belly_side=1, scale=16)
+    # hood fan
+    head = ch.part("head", "body", (-10, -540), 2)
+    hoods = [(-230, -600, 66, -0.55), (230, -606, 66, 0.55), (-160, -650, 76, -0.35), (160, -655, 76, 0.35),
+             (-82, -690, 84, -0.16), (82, -694, 84, 0.16), (0, -720, 100, 0.0)]
+    gems = ["#e83a4a", "#e83a4a", "#3ac88a", "#3ac88a", "#4a8ae8", "#4a8ae8", "#f0c040"]
+    for (cx, cy, r, a), gem in zip(hoods, gems):
+        R_ = lambda p, c=(cx, cy), a=a: rot(p, a, c)
+        # neck stalk joining the fan to the main neck
+        stalk = brush([(-10, -540), lerp((-10, -540), (cx, cy + r), 0.6), (cx, cy + r * 0.9)], r * 0.55, "flat", n=10)
+        head.add(stalk, col)
+        hp = smooth([(cx, cy - r * 1.05), (cx + r * 0.80, cy - r * 0.55), (cx + r * 0.98, cy + r * 0.05),
+                     (cx + r * 0.55, cy + r * 0.80), (cx, cy + r * 1.15), (cx - r * 0.55, cy + r * 0.80),
+                     (cx - r * 0.98, cy + r * 0.05), (cx - r * 0.80, cy - r * 0.55)], True).map(R_)
+        head.add(hp, vgrad((0, light(col, 0.22)), (0.6, col), (1, sh)))
+        from kit import scales as _sc
+        _sc(head, hp, mix(col, "#7a90d0", 0.5), size=r * 0.22, op=0.4, w=1.3)
+        # pale hood face with banded scales
+        inner = smooth([(cx, cy - r * 0.55), (cx + r * 0.45, cy - r * 0.15), (cx + r * 0.30, cy + r * 0.65),
+                        (cx, cy + r * 0.95), (cx - r * 0.30, cy + r * 0.65), (cx - r * 0.45, cy - r * 0.15)], True).map(R_)
+        head.add(inner, vgrad((0, light(belly, 0.2)), (1, shade(belly, 0.85))))
+        for j in range(5):
+            yy = cy - r * 0.35 + j * r * 0.24
+            ww = r * (0.38 - 0.04 * j)
+            head.add(brush([R_((cx - ww, yy)), R_((cx, yy + r * 0.05)), R_((cx + ww, yy))], 1.6, "taper", n=6),
+                     shade(belly, 0.7), opacity=0.8)
+        # dark 'spectacle' ring and the hood jewel
+        head.add(ellipse(R_((cx, cy - r * 0.05)), r * 0.30, r * 0.24, a), sh, opacity=0.85)
+        head.add(ellipse(R_((cx, cy - r * 0.05)), r * 0.19, r * 0.15, a), gem, "#5a3a10", 1.4)
+        head.add(ellipse(R_((cx - r * 0.06, cy - r * 0.10)), r * 0.06, r * 0.04, a), "#ffffff", opacity=0.85)
+        bead_chain(head, [R_((cx - r * 0.34, cy - r * 0.04)), R_((cx, cy + r * 0.20)), R_((cx + r * 0.34, cy - r * 0.04))],
+                   r * 0.035, GOLD, ink=GOLD_INK)
+        # glossy rim on the lit edge
+        head.rim(hp, r * 0.10, hi, 0.75)
         head.ink(hp, 3.0, ink)
-        # little snake head on top of each hood with a jewel
-        hc = rot((cx, cy - r * 1.15), a, (cx, cy))
-        sh = ellipse(hc, r * 0.32, r * 0.2, a)
-        head.add(sh, sk, ink, 2.2)
-        head.add(circle(add(hc, rot((r * 0.08, -r * 0.03), a)), r * 0.05), "#e8302a")
-        head.add(circle(add(hc, rot((-r * 0.02, -r * 0.2), a)), r * 0.07), "#4ad8e8", ink, 1.0)
-        head.add(brush([add(hc, rot((r * 0.3, 0.0), a)), add(hc, rot((r * 0.5, r * 0.05), a))], 3, "taper", n=4), "#c8303a")
+        # cobra head on top of the hood
+        hc = R_((cx, cy - r * 1.02))
+        hd = smooth([add(hc, rot((-r * 0.30, r * 0.10), a)), add(hc, rot((-r * 0.26, -r * 0.16), a)),
+                     add(hc, rot((0, -r * 0.26), a)), add(hc, rot((r * 0.26, -r * 0.16), a)),
+                     add(hc, rot((r * 0.30, r * 0.10), a)), add(hc, rot((0, r * 0.22), a))], True)
+        head.add(hd, vgrad((0, light(col, 0.3)), (1, col)), ink, 2.4)
+        head.add(brush([add(hc, rot((-r * 0.14, -r * 0.12), a)), add(hc, rot((r * 0.14, -r * 0.12), a))], r * 0.05, "taper", n=6),
+                 hi, opacity=0.8)
+        if (cx, cy) != (0, -720):
+            for sx_ in (-1, 1):
+                e = add(hc, rot((sx_ * r * 0.13, r * 0.0), a))
+                head.add(ellipse(e, r * 0.06, r * 0.045, a), "#f8d040", ink, 0.8)
+                head.add(ellipse(e, r * 0.015, r * 0.04, a), "#1a0808")
+            head.add(brush([add(hc, rot((0, r * 0.22), a)), add(hc, rot((r * 0.04, r * 0.40), a))], r * 0.035, "flat", n=4), "#d8303a")
+        # small gold crest crown on each head
+        cr = add(hc, rot((0, -r * 0.30), a))
+        head.add(smooth([add(cr, rot((-r * 0.14, r * 0.04), a)), add(cr, rot((-r * 0.10, -r * 0.12), a)) + ("s",),
+                         add(cr, rot((0, -r * 0.02), a)), add(cr, rot((0, -r * 0.18), a)) + ("s",),
+                         add(cr, rot((r * 0.02, -r * 0.02), a)), add(cr, rot((r * 0.10, -r * 0.12), a)) + ("s",),
+                         add(cr, rot((r * 0.14, r * 0.04), a))], True), GOLD, GOLD_INK, 1.0)
+    # central head: forked tongue
+    hc = (0, -720 - 100 * 1.02)
+    head.add(brush([(0, hc[1] + 22), (4, hc[1] + 46), (-6, hc[1] + 60)], 3.0, "flat", n=8), "#d8303a")
+    head.add(brush([(-6, hc[1] + 60), (-14, hc[1] + 70)], 2.4, "head", n=4), "#d8303a")
+    head.add(brush([(-6, hc[1] + 60), (0, hc[1] + 72)], 2.4, "head", n=4), "#d8303a")
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
-        c = (0, -630 - 95 * 1.15)
-        if st in ("closed", "happy"):
-            eg.add(brush([(-14, c[1] - 4), (10, c[1] - 4)], 3, "taper"), ink)
-        else:
-            eg.add(ellipse((-4, c[1] - 6), 9, 6 * (0.6 if st == "half" else 1)), "#f0c030", ink, 1.5)
-            eg.add(ellipse((-3, c[1] - 6), 2, 5 * (0.6 if st == "half" else 1)), "#0a0a08")
+        for sx_ in (-1, 1):
+            e = (sx_ * 13, hc[1])
+            if st in ("closed", "happy"):
+                eg.add(brush([(e[0] - 7, e[1]), (e[0] + 7, e[1] + 1)], 2.5, "taper", n=5), ink)
+            else:
+                k_ = {"half": 0.55, "wide": 1.25}.get(st, 1.0)
+                eg.add(ellipse(e, 7, 5.5 * k_), "#f8d040", ink, 1.2)
+                eg.add(ellipse(e, 1.8, 5 * k_), "#1a0808")
+                eg.add(brush([(e[0] - 9 * sx_, e[1] - 9), (e[0] + 6 * sx_, e[1] - 5)], 3, "taper", n=5), ink)
         layers["eyes"][st] = eg
     ch.set_layers(layers)
     return ch

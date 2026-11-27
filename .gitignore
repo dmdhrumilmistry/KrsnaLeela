@@ -10,3 +10,7 @@ build/
 *.tmp
 .DS_Store
 .env
+
+# Python
+__pycache__/
+*.pyc
