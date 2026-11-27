@@ -328,6 +328,11 @@ func resolve(at) -> Vector3:
 			return marks[at]
 		# "mark+dx,dz" offsets, e.g. "courtyard+1.5,0"
 		var plus := (at as String).find("+")
+		var minus := (at as String).find("-")
+		if minus > 0 and (plus < 0 or minus < plus):
+			# "mark-2,1" means "mark+-2,1"
+			at = (at as String).substr(0, minus) + "+" + (at as String).substr(minus)
+			plus = minus
 		if plus > 0:
 			var base := mark(at.substr(0, plus))
 			var parts := (at as String).substr(plus + 1).split(",")
