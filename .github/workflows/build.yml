@@ -1,0 +1,161 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch supersedes a running build.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  test:
+    name: Script check and autoplay of every chapter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Import
+        run: godot --headless --path . --import
+      - name: Play all chapters and interludes (gopa)
+        run: |
+          timeout 1500 godot --headless --path . -- --test-all 2>&1 | tee test.log
+          ! grep -q "SCRIPT ERROR" test.log
+          grep -q TEST_ALL_DONE test.log
+      - name: Play all chapters and interludes (gopi)
+        run: |
+          timeout 1500 godot --headless --path . -- --test-all --gopi 2>&1 | tee test-gopi.log
+          ! grep -q "SCRIPT ERROR" test-gopi.log
+          grep -q TEST_ALL_DONE test-gopi.log
+
+  export:
+    name: Export ${{ matrix.preset }}
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: Web, out: dist/web/index.html }
+          - { preset: Linux, out: dist/linux/KrsnaLeela.x86_64 }
+          - { preset: Windows, out: dist/windows/KrsnaLeela.exe }
+          - { preset: macOS, out: dist/macos/KrsnaLeela.zip }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+      - run: godot --headless --path . --import
+      - name: Export
+        run: |
+          mkdir -p "$(dirname '${{ matrix.out }}')"
+          godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.out }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KrsnaLeela-${{ matrix.preset }}
+          path: dist/
+
+  android:
+    name: Export Android (debug-signed APK)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      # The Ubuntu runner image already ships the Android SDK (build-tools with
+      # apksigner) at $ANDROID_HOME, which is all a non-Gradle export needs.
+      - name: Install Godot and export templates
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+      - name: Debug keystore and editor settings
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$PWD/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOT
+      - run: godot --headless --path . --import
+      - name: Export APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p dist/android
+          godot --headless --path . --export-debug "Android" dist/android/KrsnaLeela.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KrsnaLeela-Android
+          path: dist/android/
+
+  ios:
+    name: Export iOS (Xcode project)
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip
+          unzip -q godot.zip
+          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/"
+      - run: ./Godot.app/Contents/MacOS/Godot --headless --path . --import
+      - name: Export Xcode project
+        env:
+          # Set the IOS_TEAM_ID repository secret to your Apple team to sign in
+          # Xcode; without it a placeholder lets Godot write the unsigned project.
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          TEAM="${IOS_TEAM_ID:-ABCDE12345}"
+          sed -i '' "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"$TEAM\"/" export_presets.cfg
+          mkdir -p dist/ios
+          ./Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" dist/ios/KrsnaLeela.ipa
+          ls dist/ios
+          test -d dist/ios/KrsnaLeela.xcodeproj
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KrsnaLeela-iOS-xcode
+          path: dist/ios/
+
+  pages:
+    name: Publish web build to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: export
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: KrsnaLeela-Web, path: site }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site/web }
+      - uses: actions/deploy-pages@v4

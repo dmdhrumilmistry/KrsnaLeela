@@ -1,0 +1,171 @@
+{
+  "button.svg": {
+    "margin": [
+      24,
+      20,
+      24,
+      20
+    ],
+    "content_margin": [
+      26,
+      12,
+      26,
+      12
+    ]
+  },
+  "button_disabled.svg": {
+    "margin": [
+      24,
+      20,
+      24,
+      20
+    ],
+    "content_margin": [
+      26,
+      12,
+      26,
+      12
+    ]
+  },
+  "button_hover.svg": {
+    "margin": [
+      24,
+      20,
+      24,
+      20
+    ],
+    "content_margin": [
+      26,
+      12,
+      26,
+      12
+    ]
+  },
+  "button_pressed.svg": {
+    "margin": [
+      24,
+      20,
+      24,
+      20
+    ],
+    "content_margin": [
+      26,
+      12,
+      26,
+      12
+    ]
+  },
+  "card_frame.svg": {
+    "margin": [
+      170,
+      130,
+      170,
+      130
+    ],
+    "content_margin": [
+      90,
+      90,
+      90,
+      90
+    ],
+    "note": "ornate; use as a full-size TextureRect (centre transparent), 9-slice only if stretched"
+  },
+  "choice_row.svg": {
+    "margin": [
+      56,
+      14,
+      28,
+      14
+    ],
+    "content_margin": [
+      64,
+      8,
+      24,
+      8
+    ]
+  },
+  "choice_row_hover.svg": {
+    "margin": [
+      56,
+      14,
+      28,
+      14
+    ],
+    "content_margin": [
+      64,
+      8,
+      24,
+      8
+    ]
+  },
+  "dialogue_box.svg": {
+    "margin": [
+      90,
+      30,
+      90,
+      30
+    ],
+    "content_margin": [
+      112,
+      36,
+      112,
+      30
+    ]
+  },
+  "nameplate.svg": {
+    "margin": [
+      34,
+      22,
+      34,
+      8
+    ],
+    "content_margin": [
+      36,
+      8,
+      36,
+      6
+    ]
+  },
+  "panel_dark.svg": {
+    "margin": [
+      40,
+      40,
+      40,
+      40
+    ],
+    "content_margin": [
+      24,
+      22,
+      24,
+      22
+    ]
+  },
+  "panel_parchment.svg": {
+    "margin": [
+      40,
+      40,
+      40,
+      40
+    ],
+    "content_margin": [
+      26,
+      24,
+      26,
+      24
+    ]
+  },
+  "tag.svg": {
+    "margin": [
+      30,
+      12,
+      30,
+      12
+    ],
+    "content_margin": [
+      32,
+      6,
+      32,
+      6
+    ]
+  }
+}
