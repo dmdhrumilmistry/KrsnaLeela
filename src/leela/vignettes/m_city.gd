@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Śrīdāmā dares you to explore the great city of Mathurā. What will you bring back?
 
-const META := {"title": "Explore the city", "spot": "sakhas", "era": ["mathura"], "from": 41, "to": 45, "repeat": false}
+const META := {"title": "Explore the city", "spot": "sakhas", "era": ["mathura"], "from": 42, "to": 44, "repeat": false}
 
 
 func play() -> void:

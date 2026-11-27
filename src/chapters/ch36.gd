@@ -62,7 +62,7 @@ func play() -> void:
 	pose(k, "fight")
 	shake(0.6)
 	sfx("whoosh")
-	await narrate("Ariṣṭa paws the ground, lowers his horns and charges. Kṛṣṇa seizes him by both horns and throws him back eighteen steps — like one elephant shoving another.")
+	await narrate("Ariṣṭa paws the ground, lowers his horns and charges. Kṛṣṇa seizes him by both horns and hurls him a long way back — like one elephant shoving another.")
 	ar.teleport(k.global_position + Vector3(6.0, 0, 0))
 	await narrate("The bull staggers up, sweating, snorting, and charges again.")
 	var h := await play_game("hold", {"title": "Hold the gate!", "hint": "Help Śrīdāmā keep the gate shut behind Kṛṣṇa so the cows stay safe!", "seconds": 8.0, "difficulty": 0.6, "icon": "aff_cows"})
