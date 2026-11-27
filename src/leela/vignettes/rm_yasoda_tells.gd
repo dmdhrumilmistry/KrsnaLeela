@@ -7,7 +7,7 @@ const META := {"title": "Mother's favourite story", "spot": "yasoda", "era": ["r
 func play() -> void:
 	var y: Figure = cast["yasoda"]
 	await begin(y, 1.3, 0.7)
-	var kid := extra("calf", near(y, 1.8, -0.6), {"face": y, "state": "lie"})
+	var kid := extra("stoka", near(y, 1.8, -0.6), {"face": y, "state": "sit", "scale": 0.75, "name": "The little ones"})
 	await say(y, "{name}, come. The children want the story of the rope again. My memory's not what it was — you tell the middle part. You were there.", "smile")
 	await say(y, "So. One morning I was churning, and singing about Him, and He came and pulled at my sari, hungry…", "bliss")
 	await quiz(y, "And then what boiled over on the stove, so that I had to put Him down?", ["The milk", "The rice", "The ghee"], 0,

@@ -13,7 +13,7 @@ func play() -> void:
 	var c := await ask(gp, "", [
 		{"text": "The time He stole the butter and blamed the monkeys.", "aff": {"gopi": 1}},
 		{"text": "The way He looked back over His shoulder, every morning, leaving for the forest.", "prema": 1},
-		{"text": "The moonlit night He danced with every one of you at once.", "aff": {"gopi": 1}, "prema": 1},
+		{"text": "The moonlit night He danced with every one of %s at once." % g("you", "us"), "aff": {"gopi": 1}, "prema": 1},
 		{"text": "The first time He called me by my name.", "prema": 2},
 	])
 	match c:

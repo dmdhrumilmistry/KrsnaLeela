@@ -141,7 +141,12 @@ func play() -> void:
 		var cnt := await play_game("count", {"animal": "calf", "total": 5, "question": "How many 'sheep' are still left in the meadow?"})
 		await say(sd2, "{name}… where did everyone GO? There should be twenty of us!", "worried")
 		await narrate("Only four or five boys are left. You look at the strange boy — and for an instant you see his shadow on the rock, and it is not a boy's shadow.")
+		remove(st2)
 		await play_game("seek", {"who": "stoka", "spots": ["hill", "foot+-4,0", "left+2,0", "right+-2,0"], "hint_lines": ["The grass is flattened, as if something heavy was dragged.", "Faint knocking from inside the hill…", "Behind a boulder — voices!"]})
+		st2 = _found("stoka")
+		if st2:
+			st2.set_alpha(1.0)
+		await say("stoka", "{name}! In here! He's got us in the cave behind this rock!", "cry")
 		await walk(p, "foot+-3,0.2", true)
 		await say(k2, "I see him, {name}. Stay behind Me.", "calm")
 		await walk(vy, "foot+1,0.6")
@@ -176,3 +181,12 @@ func play() -> void:
 	remember(g("Keśī the horse broke his teeth on Kṛṣṇa's arm. Nārada spoke of cities I'd never heard of. And when we played thieves and shepherds, one of the thieves was real.",
 		"Keśī the horse broke his teeth on Kṛṣṇa's arm. Nārada spoke of cities I'd never heard of. And when the boys played thieves and shepherds, one of the thieves was real."))
 	await close_card()
+
+
+## The figure a seek game left behind (the hider it spawned), if any.
+func _found(rig: String) -> Figure:
+	var best: Figure = null
+	for c in stage.actors.get_children():
+		if c is Figure and (c as Figure).rig_id == rig and not c.is_queued_for_deletion():
+			best = c
+	return best

@@ -83,7 +83,12 @@ func _gopi() -> void:
 	# The one dearer than all
 	await narrate("Following the prints, they hear weeping somewhere among the trees.")
 	await play_game("seek", {"who": "gopi_c", "spots": ["bower", "bower2", "left+2,-1", "right+-2,-1"], "hint_lines": ["Someone is crying softly…", "A torn jasmine garland on the path.", "The sound is coming from a bower."]})
-	var rd := actor("gopi_c", "bower+1,0.6", {"face": 1, "state": "cry", "name": "One gopī dearer than all"})
+	var rd: Figure = _found("gopi_c")
+	if rd == null:
+		rd = actor("gopi_c", "bower+1,0.6", {"face": 1})
+	rd.display_name = "One gopī dearer than all"
+	rd.set_alpha(1.0)
+	pose(rd, "cry")
 	await walk(p, rd.global_position + Vector3(1.0, 0, 0.6))
 	await cam(rd, 6.0, 1.0)
 	await narrate("They find her alone: the one gopī He loved dearer than all, whose footprints were beside His.")
@@ -131,7 +136,9 @@ func _gopa() -> void:
 	await play_game("trace", {"title": "Follow His footprints", "shape": "footprints"})
 	await narrate("The prints lead on and on. The forest gets darker. Somewhere you hear a girl weeping, and the others running to her.")
 	await play_game("seek", {"who": "calf", "spots": ["bower", "bower2", "left+2,-1", "right+-2,-1"], "hint_lines": ["Something rustles.", "A little bell, very faint.", "There — behind the bower!"]})
-	var cf := actor("calf", "bower2+-1,0.8", {"face": -1})
+	var cf: Figure = _found("calf")
+	if cf:
+		cf.set_alpha(1.0)
 	await narrate("Behind the bower is only the little calf with the bell — the one who always wanders. She looks at you with Kṛṣṇa's own mischief in her eyes, as if to say: He's not here. And He's not lost, either.")
 	sfx("cow_bell")
 	var w := await ask("", "What do you do?", [
@@ -140,3 +147,12 @@ func _gopa() -> void:
 	])
 	await narrate("The moonlight thins at the edges of the forest. And from the direction of the river, you hear voices — many girls, singing together, a song so full of longing that even in the dream it makes your chest ache.")
 	remember("I dreamed I was looking for Kṛṣṇa in a moonlit forest. The girls of the village were looking too — playing our days with Him, to bring Him back.")
+
+
+## The figure a seek game left behind (the hider it spawned), if any.
+func _found(rig: String) -> Figure:
+	var best: Figure = null
+	for c in stage.actors.get_children():
+		if c is Figure and (c as Figure).rig_id == rig and not c.is_queued_for_deletion():
+			best = c
+	return best
