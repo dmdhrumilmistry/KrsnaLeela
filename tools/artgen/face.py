@@ -204,11 +204,11 @@ class Face:
             g.add(brush([self.r(0.12, -0.95), self.r(0.16, -0.62)], 0.06 * R, "taper"), "#d8202a")
         # nose ring
         if self.nose_ring:
-            nc = self.r(0.67, ny + 0.06)
-            pts = [add(nc, (math.cos(a) * 0.09 * R, math.sin(a) * 0.11 * R)) for a in
+            nc = self.r(0.71, ny + 0.07)
+            pts = [add(nc, (math.cos(a) * 0.055 * R, math.sin(a) * 0.065 * R)) for a in
                    [math.radians(x) for x in range(-80, 260, 20)]]
-            g.add(brush(pts, 0.03 * R, "flat", n=18), self.nose_ring, self.ink, 0.25)
-            g.add(circle(add(nc, (0.0, 0.11 * R)), 0.03 * R), "#fbf4ea", self.ink, 0.3)
+            g.add(brush(pts, 0.022 * R, "flat", n=18), self.nose_ring, "#8a5a1e", 0.2)
+            g.add(circle(add(nc, (0.0, 0.065 * R)), 0.022 * R), "#fbf4ea", "#8a5a1e", 0.25)
         if self.snout:
             sc = self.snout
             sn = smooth([self.r(0.30, 0.52), self.r(0.70, 0.46), self.r(1.12, 0.60), self.r(1.18, 0.86), self.r(0.96, 1.10),

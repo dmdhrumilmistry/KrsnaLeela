@@ -201,7 +201,7 @@ def gopi(cid, name, skin, skirt, skirt_sh, choli, odhni, hair_fn, eyes=EYES_BROW
 @character("gopi_a")
 def gopi_a():
     return gopi("gopi_a", "Gopī (Lalitā-like)", SKIN["fair"], "#e0708e", "#bc5272", "#3aa8a0", "#f6c85a",
-                lambda R: H.braid(R, "#241a20", ("#fbf3e6", "#f2a0b4"), accessory="maang"), eyes=EYES_HAZEL,
+                lambda R: H.braid(R, "#241a20", ("#fbf3e6", "#f2a0b4"), accessory="maang"), eyes=("#2a1810", "#6a4024", "#d09050"),
                 bangle_col="#d8404a")
 
 

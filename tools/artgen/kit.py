@@ -260,22 +260,26 @@ def garland(g, pts, s=1.0, flowers=("#d9506a", "#fbf3e6", "#eea04a", "#efa3b8"),
     """Vanamālā: slender cord of tulasī-like leaves with forest flowers along a curve."""
     from geom import resample
     c = curve_pts(pts, 80)
-    step = step or 5.0 * s
+    step = step or 5.6 * s
     nodes = resample(c, step)
     ns = normals(nodes)
     lc_sh = shade(leafc, 0.8)
     lc_ink = mix(leafc, "#1e3a1e", 0.6)
     g.add(brush(c, 1.6 * s, "flat", n=60), lc_ink)
+    leaves = {leafc: [], lc_sh: []}
+    ribs = []
     for i, (p, n) in enumerate(zip(nodes, ns)):
         if i + 1 < len(nodes):
             d = norm(sub(nodes[i + 1], p))
         side = 1 if i % 2 else -1
-        base_a = math.atan2(d[1], d[0])
-        a = base_a + side * 0.75
-        lp = leaf(p, a, 8.0 * s, 3.6 * s)
-        g.add(lp, leafc if i % 3 else lc_sh, lc_ink, 0.55 * s)
-        g.add(brush([p, lerp(p, (p[0] + math.cos(a) * 6 * s, p[1] + math.sin(a) * 6 * s), 1.0)], 0.5 * s, "taper", n=4),
-              lc_ink, opacity=0.6)
+        a = math.atan2(d[1], d[0]) + side * 0.75
+        leaves[leafc if i % 3 else lc_sh].append(leaf(p, a, 8.0 * s, 3.6 * s))
+        ribs.append(brush([p, (p[0] + math.cos(a) * 6 * s, p[1] + math.sin(a) * 6 * s)], 0.5 * s, "taper", n=4))
+    for col, lst in leaves.items():
+        for lp in lst:
+            g.add(lp, col, lc_ink, 0.55 * s)
+    for r in ribs:
+        g.add(r, lc_ink)
     for i, p in enumerate(nodes):
         if i % density == 1:
             col = flowers[(i // density + seed) % len(flowers)]

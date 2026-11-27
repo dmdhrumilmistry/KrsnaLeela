@@ -580,7 +580,7 @@ class Biped:
                      (br, hy - 4 * k), (lerp((bl, 0), (br, 0), 0.8)[0], hy + 3 * k), (lerp((bl, 0), (br, 0), 0.55)[0], hy - 1 * k),
                      (lerp((bl, 0), (br, 0), 0.3)[0], hy + 3 * k), (bl, hy - 2 * k), (bl + 12 * k, (wy + hy) * 0.55),
                      (wl - 5 * k, wy + 30 * k)], True)
-        g.add(sk, col)
+        g.add(sk, silk(col, csh))
         shade_in(g, sk, halfplane((wr - 6 * k, wy - 20), (br - 26 * k, hy + 20)), csh)
         # pleat folds
         for i in range(7):
@@ -592,13 +592,20 @@ class Biped:
             g.add(brush([(x0 + 1, wy + 16 * k), ((x0 + x1) / 2 + 1.5, (wy + hy) / 2 + 8 * k), (x1 + 1.5, hy - 12 * k)], 1.1 * k,
                         "taper", n=10), L.ink, opacity=0.25)
         if motif:
-            for i in range(6):
-                for j in range(3):
-                    t = (i + 0.5) / 6
-                    yy = wy + 40 * k + j * (hy - wy - 70 * k) / 2.5
-                    f = (yy - wy) / (hy - wy)
-                    x = lerp((lerp((wl, 0), (bl, 0), f)[0], 0), (lerp((wr, 0), (br, 0), f)[0], 0), t)[0]
-                    g.add(circle((x + (j % 2) * 6 * k, yy), 1.8 * k), motif, opacity=0.85)
+            rows = 4
+            for j in range(rows):
+                yy = wy + 34 * k + j * (hy - wy - 64 * k) / (rows - 1)
+                f = (yy - wy) / (hy - wy)
+                xl = lerp((wl, 0), (bl, 0), f)[0] + 8 * k
+                xr = lerp((wr, 0), (br, 0), f)[0] - 8 * k
+                n = 4 + j
+                for i in range(n):
+                    x = xl + (xr - xl) * (i + 0.5 + (0.5 if j % 2 else 0)) / (n + 0.5)
+                    for a in range(4):
+                        an = a * math.pi / 2 + 0.4
+                        g.add(ellipse((x + math.cos(an) * 1.7 * k, yy + math.sin(an) * 1.7 * k), 1.5 * k, 0.9 * k, an), motif,
+                              opacity=0.9)
+                    g.add(circle((x, yy), 0.8 * k), mix(motif, "#a0402a", 0.5))
         # border band(s)
         if border:
             hemline = [(bl, hy - 2 * k), (lerp((bl, 0), (br, 0), 0.3)[0], hy + 3 * k), (lerp((bl, 0), (br, 0), 0.55)[0], hy - 1 * k),
@@ -608,6 +615,7 @@ class Biped:
             g.add(brush([(p[0], p[1] - 9 * k) for p in hemline], 1.2 * k, "flat", n=30), L.ink, opacity=0.5)
             if border2:
                 g.add(brush([(p[0], p[1] - 5 * k) for p in hemline], 2.4 * k, "flat", n=30), border2)
+            g.add(brush([(p[0], p[1] - 13 * k) for p in hemline], 1.6 * k, "flat", n=30), border, opacity=0.9)
         if apron:
             # front pleated panel in another colour
             mx = wr - 14 * k

@@ -72,6 +72,8 @@ func _init() -> void:
 		print("preview ", id)
 	if not only_some:
 		_save(_sheet(thumbs, ids), out_abs.path_join("_sheet.png"))
+	else:
+		_save(_sheet(thumbs, ids), out_abs.path_join("_subset.png"))
 	print("done; svg errors: ", errors)
 	quit()
 

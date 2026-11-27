@@ -75,7 +75,7 @@ class Quad:
         elif foot == "pad":  # elephant
             pc = mix(c, "#8a8090", 0.3)
             for i in range(3):
-                g.add(ellipse(add(end, (-r * 0.5 + r * 0.5 * i, r * 0.55)), r * 0.22, r * 0.14), "#efe6da", self.ink, 0.6)
+                g.add(ellipse((end[0] - r * 0.3 + r * 0.42 * i, -r * 0.16), r * 0.17, r * 0.12), "#efe6da", self.ink, 0.6)
         return g
 
     # ------------------------------------------------------------- tail
@@ -317,3 +317,453 @@ def vatsasura():
 def arista():
     return build_cow("arista", "Ariṣṭāsura", 1.45, coat="#3a3040", coat_sh="#262030", horns="bull", hump=True,
                      glow="#e8402a", bell=False, muzzle="#6a5258", ink="#1e161c", demon=True)
+
+
+# ----------------------------------------------------------------- equines
+def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, mane="#1a1014", mane_tip="#c8302a",
+                 glow="#e8402a", belly=None, ink="#1e161c"):
+    q = Quad(cid, name, s, coat, coat_sh, ink=ink, hoof="#2a2224")
+    S = s
+    ch = q.ch
+    body = ch.part("body", "", (0, 0), 0)
+    if kind == "horse":
+        bpts = [(120, -250), (60, -262), (-20, -252), (-100, -262), (-150, -250), (-170, -222), (-168, -186), (-146, -160),
+                (-80, -150), (0, -146), (70, -150), (112, -166), (138, -196), (140, -232)]
+        legs_y = -170
+    else:
+        bpts = [(110, -214), (50, -222), (-20, -214), (-100, -220), (-140, -208), (-156, -182), (-152, -150), (-130, -128),
+                (-70, -118), (0, -114), (60, -120), (100, -136), (124, -162), (128, -196)]
+        legs_y = -140
+    bp = smooth(_P(bpts, S), True)
+    _fill(body, bp, coat, q.sh, ellipse_region((0, -40 * S), 230 * S, 110 * S if kind == "horse" else 85 * S, n=40),
+          ink=ink, sw=q.sw)
+    if belly:
+        pp = clip(ellipse_pts((-10 * S, (legs_y + 18) * S), 120 * S, 24 * S, 30), bp.poly(8))
+        body.add(pp, belly, opacity=0.9)
+        body.ink(bp, q.sw, ink)
+    body.add(brush(_P([(80, -240), (60, -200), (70, -168)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.6)
+    body.add(brush(_P([(-120, -248), (-150, -224)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.5)
+    ly = 1.0 if kind == "horse" else 0.82
+    q.leg("leg_fb", [(78, legs_y + 4), (86, -96 * ly), (88, -30 * ly), (90, -8)], [17, 9, 7.5, 8], -2, far=True, top_ink_from=0)
+    q.leg("leg_bb", [(-112, legs_y - 6), (-104, -120 * ly), (-128, -70 * ly), (-122, -28 * ly), (-120, -8)],
+          [24, 14, 8.5, 7.5, 8], -2, far=True, top_ink_from=0)
+    q.leg("leg_ff", [(102, legs_y + 2), (106, -96 * ly), (108, -30 * ly), (110, -8)], [18, 9.5, 8, 8.5], -1, top_ink_from=0)
+    q.leg("leg_bf", [(-134, legs_y - 4), (-124, -120 * ly), (-150, -70 * ly), (-144, -28 * ly), (-142, -8)],
+          [26, 15, 9, 8, 8.5], -1, top_ink_from=0)
+    # tail: long hair
+    tail = ch.part("tail", "body", ((-160 if kind == "horse" else -150) * S, (-232 if kind == "horse" else -196) * S), -1)
+    tr = tail and None
+    tp0 = (-160 if kind == "horse" else -150, -232 if kind == "horse" else -196)
+    if kind == "horse":
+        locks = [[tp0, (-190, -200), (-200, -140), (-188, -90)], [tp0, (-180, -196), (-176, -140), (-170, -96)],
+                 [tp0, (-196, -210), (-214, -160), (-214, -110)]]
+        for i, L in enumerate(locks):
+            lp = brush(_P(L, S), 16 * S, lambda t: (1 - t ** 1.4) * 0.9 + 0.1, n=20)
+            tail.add(lp, mane, ink, q.sw * 0.8)
+        for i, L in enumerate(locks):
+            tip = _P(L, S)[-1]
+            tail.add(brush([_P(L, S)[-2], tip], 7 * S, "out", n=8), mane_tip, opacity=0.85)
+    else:
+        tl = brush(_P([tp0, (-164, -170), (-166, -130)], S), 5 * S, "flat", n=12)
+        tail.add(tl, coat, ink, q.sw * 0.8)
+        tf = smooth(_P([(-170, -136), (-160, -136), (-158, -110), (-166, -96, "s"), (-174, -110)], S), True)
+        tail.add(tf, mane, ink, q.sw * 0.8)
+    # head + neck
+    pv = (112 * S, (-226 if kind == "horse" else -192) * S)
+    head = ch.part("head", "body", pv, 2)
+    T = frame(pv, S)
+    hg = Group()
+    if kind == "horse":
+        hp = [(-30, -30), (10, -90), (50, -142), (74, -160), (96, -152), (120, -118), (148, -84), (160, -66), (156, -50),
+              (138, -46), (116, -60), (98, -70), (76, -40), (44, 10), (14, 40), (-20, 30)]
+        ears = [[(72, -156), (70, -186), (84, -160)], [(82, -154), (86, -182), (94, -152)]]
+        ec = (102, -124)
+        mz = [(130, -86), (158, -78), (160, -52), (138, -46), (126, -60)]
+    else:
+        hp = [(-26, -24), (12, -64), (46, -100), (70, -112), (90, -104), (114, -74), (138, -46), (146, -28), (140, -14),
+              (122, -12), (104, -24), (88, -30), (66, -10), (36, 20), (10, 34), (-20, 24)]
+        ears = [[(60, -110), (36, -178), (74, -116)], [(72, -110), (62, -176), (86, -108)]]
+        ec = (92, -82)
+        mz = [(116, -48), (142, -42), (146, -20), (124, -12), (110, -26)]
+    hpath = smooth(hp, True)
+    hg.add(hpath, coat)
+    shade_in(hg, hpath, ellipse_pts((40, 40), 70, 50, 30), q.sh)
+    mzp = clip(smooth(mz, True).poly(8), hpath.poly(8))
+    hg.add(mzp, belly or mix(coat, "#000", 0.25))
+    poly = hpath.poly(8)
+    i0 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[1]))
+    i1 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[-2]))
+    hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(80, -60))
+    nost = (mz[1][0] - 6, mz[1][1] + 8)
+    hg.add(ellipse(nost, 4, 2.6, 0.5), mix(coat, "#000", 0.6))
+    hg.add(brush([(mz[3][0] + 4, mz[3][1] - 4), (mz[3][0] - 10, mz[3][1] - 8)], 1.5, "taper"), ink, opacity=0.7)
+    for e in ears:
+        ep = smooth([(e[0][0], e[0][1]), (e[1][0], e[1][1], "s"), (e[2][0], e[2][1])], True)
+        hg.add(ep, coat, ink, q.sw * 0.9)
+        hg.add(brush([lerp(e[0], e[2], 0.5), lerp(lerp(e[0], e[2], 0.5), e[1], 0.7)], 3, "taper", n=6), mix(coat, "#e8a0a0", 0.4))
+    # mane
+    mane_pts = [(-24, -36), (4, -80), (36, -124), (64, -152)] if kind == "horse" else [(-18, -30), (14, -62), (44, -96), (64, -108)]
+    for i, p in enumerate(mane_pts + [lerp(mane_pts[j], mane_pts[j + 1], 0.5) for j in range(len(mane_pts) - 1)]):
+        if kind == "horse":
+            tip = add(p, (-50 - 10 * (i % 3), 10 + 14 * (i % 2)))
+            lk = brush([p, add(lerp(p, tip, 0.5), (0, -14)), tip], 22, lambda t: (1 - t ** 1.3), n=14)
+            hg.add(lk, mane, ink, q.sw * 0.8)
+            hg.add(brush([lerp(p, tip, 0.55), tip], 9, "out", n=8), mane_tip, opacity=0.9)
+        else:
+            tip = add(p, (-14, -18))
+            hg.add(brush([p, tip], 9, "head", n=6), mane, ink, q.sw * 0.6)
+    if kind == "horse":
+        fl = brush([(70, -160), (90, -176), (104, -150)], 14, lambda t: 1 - t, n=10)
+        hg.add(fl, mane, ink, q.sw * 0.7)
+    head.extend(hg.mapped(T))
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
+        animal_eye(eg, ec, 24, 15 * (0.6 if st == "half" else 1), state=stt, glow=glow, ang=-0.35, ink=ink, lashes=False)
+        if glow and stt == "open":
+            eg.add(brush([(ec[0] - 16, ec[1] - 6), (ec[0], ec[1] - 12), (ec[0] + 14, ec[1] - 20)], 4.5, "taper"), ink)
+        layers["eyes"][st] = eg.mapped(T)
+    ch.set_layers(layers)
+    return ch
+
+
+@character("kesi")
+def kesi():
+    return build_equine("kesi", "Keśī (horse demon)", 1.55, "horse", coat="#3e3242", coat_sh="#2a2230",
+                        mane="#1a0e14", mane_tip="#d8402a")
+
+
+@character("dhenuka")
+def dhenuka():
+    return build_equine("dhenuka", "Dhenukāsura (donkey demon)", 1.3, "donkey", coat="#7a6e72", coat_sh="#5a5054",
+                        mane="#2a2224", mane_tip="#2a2224", belly="#c8beb8", ink="#2a1e22")
+
+
+# ----------------------------------------------------------------- elephant
+@character("kuvalayapida")
+def kuvalayapida():
+    S = 1.0
+    coat, sh, ink = "#7a7688", "#5e5a6e", "#2a2230"
+    q = Quad("kuvalayapida", "Kuvalayāpīḍa", S, coat, sh, ink=ink, hoof=coat)
+    ch = q.ch
+    body = ch.part("body", "", (0, 0), 0)
+    bp = smooth([(150, -330), (80, -392), (-40, -400), (-150, -370), (-210, -300), (-214, -220), (-180, -170),
+                 (-60, -150), (60, -156), (140, -190), (170, -260)], True)
+    _fill(body, bp, coat, sh, ellipse_region((0, -60), 260, 150, n=40), ink=ink, sw=q.sw * 1.3)
+    # caparison (decorated blanket)
+    cp = smooth([(110, -360), (-120, -372), (-150, -250), (-20, -226), (110, -246)], True)
+    body.add(cp, vgrad((0, "#b8283a"), (1, "#7a1a2a")))
+    body.add(brush([(-150, -250), (-20, -226), (110, -246)], 10, "flat"), GOLD, GOLD_INK, 0.8)
+    for i in range(9):
+        x = -140 + i * 30
+        body.add(circle((x, -236 + (abs(x + 20) / 40)), 4), GOLD, GOLD_INK, 0.6)
+        body.add(brush([(x, -232), (x, -214)], 2, "taper", n=4), GOLD)
+    for i in range(4):
+        body.add(circle((-80 + i * 55, -310), 9), GOLD, GOLD_INK, 0.6)
+        body.add(circle((-80 + i * 55, -310), 4.5), RUBY)
+    body.ink(cp, q.sw, ink)
+    for nm, pts, z, far in (("leg_fb", [(70, -200), (74, -90), (76, -14)], -2, True), ("leg_bb", [(-130, -200), (-126, -90), (-124, -14)], -2, True),
+                            ("leg_ff", [(110, -200), (112, -90), (114, -14)], -1, False), ("leg_bf", [(-170, -200), (-164, -90), (-162, -14)], -1, False)):
+        q.leg(nm, [pts[0], pts[1], (pts[2][0], -2)], [44, 38, 36], z, far=far, foot="pad", top_ink_from=0)
+    q.tail([(-208, -300), (-226, -250), (-228, -200)], 6, z=-1)
+    pv = (150, -290)
+    head = ch.part("head", "body", pv, 2)
+    T = frame(pv, 1.0)
+    hg = Group()
+    hp = smooth([(-40, -90), (20, -130), (80, -120), (120, -70), (130, -10), (126, 60), (124, 140), (130, 210),
+                 (144, 250), (120, 262), (100, 220), (96, 150), (90, 80), (60, 60), (20, 40), (-30, 20)], True)
+    hg.add(hp, coat)
+    shade_in(hg, hp, halfplane((110, 400), (110, -200)), sh)
+    hg.ink(hp, q.sw * 1.3, ink)
+    for y in range(80, 240, 22):
+        hg.add(brush([(100, y), (112, y + 3), (124, y)], 1.4, "taper", n=5), mix(sh, ink, 0.4), opacity=0.7)
+    # tusks
+    tk = brush([(80, 70), (120, 110), (160, 100), (178, 70)], 13, lambda t: 1 - 0.85 * t, n=16)
+    hg.add(tk, "#f6efe0", ink, q.sw)
+    # ear
+    ear = smooth([(10, -90), (-60, -110), (-100, -40), (-80, 60), (-30, 70), (10, 20)], True)
+    hg.add(ear, coat)
+    shade_in(hg, ear, halfplane((-60, -200), (-40, 200)), sh)
+    hg.ink(ear, q.sw * 1.2, ink)
+    hg.add(brush([(-20, -70), (-70, -40), (-60, 30)], 2, "taper"), mix(sh, ink, 0.4), opacity=0.7)
+    # headdress
+    hd = smooth([(20, -126), (90, -118), (124, -60), (100, -20), (40, -60)], True)
+    hg.add(hd, "#b8283a", ink, q.sw)
+    hg.add(brush([(20, -126), (90, -118), (124, -60)], 7, "flat"), GOLD, GOLD_INK, 0.6)
+    hg.add(circle((80, -70), 10), GOLD, GOLD_INK, 0.8)
+    hg.add(circle((80, -70), 5), RUBY)
+    for i in range(5):
+        p = (40 + i * 16, -60 + i * 10)
+        hg.add(circle(p, 3), PEARL, GOLD_INK, 0.4)
+    head.extend(hg.mapped(T))
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
+        animal_eye(eg, (90, -24), 22, 12 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ink=ink, lashes=False)
+        if stt == "open":
+            eg.add(brush([(72, -40), (92, -36), (110, -44)], 4, "taper"), ink)
+        layers["eyes"][st] = eg.mapped(T)
+    ch.set_layers(layers)
+    return ch
+
+
+# ----------------------------------------------------------------- creatures
+@character("peacock")
+def peacock():
+    ch = Character("peacock", "Peacock", "creature")
+    ink = "#1e2a3a"
+    blue, blue_sh = "#2a5ab8", "#1e3e8a"
+    body = ch.part("body", "", (0, 0), 0)
+    bp = smooth([(40, -110), (20, -128), (-20, -120), (-50, -96), (-56, -70), (-30, -56), (10, -58), (36, -76)], True)
+    body.add(bp, vgrad((0, "#3a7ad0"), (1, blue)))
+    shade_in(body, bp, ellipse_region((10, -40), 60, 30), blue_sh)
+    body.ink(bp, 1.8, ink)
+    # wing (brown-barred)
+    wg = ch.part("wing_f", "body", (10, -100), 1)
+    wp = smooth([(14, -104), (-10, -110), (-52, -94), (-70, -76), (-40, -70), (0, -78)], True)
+    wg.add(wp, "#c8a870")
+    for i in range(4):
+        wg.add(brush([(-6 - i * 14, -104 + i * 2), (-14 - i * 14, -76)], 2.2, "taper", n=6), "#5a4a3a", opacity=0.7)
+    shade_in(wg, wp, halfplane((-80, -78), (40, -86)), "#a08050")
+    wg.ink(wp, 1.6, ink)
+    # train (tail) trailing behind on the ground
+    tail = ch.part("tail", "body", (-46, -84), -1)
+    tr = smooth([(-40, -96), (-120, -90), (-210, -60), (-250, -22), (-236, -6), (-150, -16), (-60, -56)], True)
+    tail.add(tr, vgrad((0, "#3a8a5a"), (1, "#2a6a48"), x1=1, y1=0, x2=0, y2=0))
+    shade_in(tail, tr, halfplane((-260, -14), (0, -60)), "#245a3e")
+    tail.ink(tr, 1.8, ink)
+    for i in range(14):
+        t = i / 13
+        x = -70 - 170 * t + (8 if i % 2 else -6)
+        y = -78 + 64 * t - (6 if i % 2 else 0)
+        c = (x, y)
+        tail.add(ellipse(c, 7, 5.5, 0.4), "#c8a040")
+        tail.add(ellipse(c, 5.2, 4.2, 0.4), "#2fae9a")
+        tail.add(ellipse(add(c, (0.5, 0)), 3.4, 2.8, 0.4), "#1d4fb0")
+        tail.add(ellipse(add(c, (0.8, 0)), 1.8, 1.6, 0.4), "#122a66")
+    for i in range(10):
+        a = (-50 - i * 18, -86 + i * 5)
+        tail.add(brush([a, add(a, (-24, 8))], 1.2, "taper", n=4), "#9bc94a", opacity=0.7)
+    # legs
+    for nm, x, z, col in (("leg_b", 0, -1, "#8a7a6a"), ("leg_f", 14, 1, "#a8988a")):
+        lg = ch.part(nm, "body", (x, -64), z)
+        lg.add(brush([(x, -64), (x + 2, -30), (x - 2, -4)], 4, "flat", n=6), col, ink, 1.2)
+        lg.add(brush([(x - 2, -3), (x + 12, -2)], 2.4, "flat", n=4), col, ink, 0.9)
+        lg.add(brush([(x - 2, -3), (x - 10, -1)], 2, "flat", n=4), col, ink, 0.9)
+    # neck + head
+    head = ch.part("head", "body", (24, -112), 2)
+    nk = smooth([(14, -110), (22, -150), (28, -176), (40, -186), (52, -180), (48, -168), (40, -150), (40, -116)], True)
+    head.add(nk, vgrad((0, "#3a7ad0"), (1, blue)))
+    shade_in(head, nk, halfplane((40, -200), (46, -100)), blue_sh)
+    head.ink(nk, 1.8, ink)
+    head.add(smooth([(50, -180), (62, -176, "s"), (50, -172)], True), "#d8c8a8", ink, 1.0)
+    head.add(brush([(30, -180), (44, -178)], 1.4, "taper", n=4), "#ffffff")
+    for i in range(5):
+        base = (36 + i * 2, -184)
+        tip = (28 + i * 5, -208)
+        head.add(brush([base, tip], 0.9, "flat", n=3), "#2a5ab8")
+        head.add(ellipse(tip, 2.2, 1.8), "#2fae9a", ink, 0.5)
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        if st in ("closed", "happy"):
+            eg.add(brush([(38, -178), (44, -176)], 1.4, "taper", n=4), ink)
+        else:
+            eg.add(circle((41, -178), 2.4 if st != "half" else 1.6), "#1a1414")
+            eg.add(circle((40.3, -178.8), 0.8), "#ffffff")
+        layers["eyes"][st] = eg
+    ch.set_layers(layers)
+    return ch
+
+
+@character("bakasura")
+def bakasura():
+    ch = Character("bakasura", "Bakāsura (crane demon)", "creature")
+    ink = "#1e1a22"
+    w, wsh = "#e8e4ea", "#b8b0c4"
+    body = ch.part("body", "", (0, 0), 0)
+    bp = smooth([(120, -560), (40, -600), (-100, -590), (-220, -520), (-260, -470), (-160, -440), (-20, -430),
+                 (90, -470)], True)
+    _fill(body, bp, w, wsh, ellipse_region((-40, -380), 260, 110), ink=ink, sw=3.0)
+    for i in range(6):
+        body.add(brush([(-140 + i * 40, -520), (-170 + i * 40, -450)], 2.4, "taper"), mix(wsh, ink, 0.4), opacity=0.6)
+    # legs (long, reddish)
+    for nm, x, z, col in (("leg_b", -40, -2, "#8a3a3a"), ("leg_f", 0, 1, "#b04a42")):
+        lg = ch.part(nm, "body", (x, -450), z)
+        lg.add(brush([(x, -450), (x + 10, -260), (x - 8, -30)], 14, "flat", n=10), col, ink, 2.4)
+        lg.add(circle((x + 10, -260), 11), col, ink, 2.2)
+        for dx, dy in ((70, 0), (-50, 4), (30, 6)):
+            lg.add(brush([(x - 8, -24), (x - 8 + dx, dy - 6)], 9, "head", n=6), col, ink, 2)
+    # wings
+    for nm, z, col, dx, dy in (("wing_b", -3, mix(w, "#5a5a6a", 0.35), 40, -40), ("wing_f", 2, w, 0, 0)):
+        wg = ch.part(nm, "body", (40 + dx, -560 + dy), z)
+        P = lambda x, y: (x + dx, y + dy)
+        lead = [P(50, -560), P(0, -700), P(-90, -800), P(-230, -850), P(-360, -840)]
+        trail = [P(-380, -800), P(-330, -740), P(-300, -680), P(-250, -620), P(-180, -570), P(-90, -520)]
+        wp = smooth(lead + trail, True)
+        wg.add(wp, col)
+        shade_in(wg, wp, halfplane(P(-420, -700), P(80, -520)), shade(col, 0.82))
+        # primary feathers (scalloped trailing edge) with dark tips
+        for i, (fx, fy) in enumerate(trail[:-1]):
+            ang = 2.0 + i * 0.12
+            c0 = (fx - 10, fy + 14)
+            fe = ellipse(c0, 62, 22, ang)
+            wg.add(fe, col, ink, 2.2)
+            tipc = add(c0, (math.cos(ang) * 40, math.sin(ang) * 40))
+            tp_ = clip(ellipse_pts(tipc, 30, 18, 20, ang), fe.poly(8))
+            if len(tp_) > 2:
+                wg.add(tp_, "#2a2632")
+            wg.ink(fe, 2.2, ink)
+        wg.add(smooth(lead + trail, True), col)
+        shade_in(wg, smooth(lead + trail, True), halfplane(P(-420, -700), P(80, -520)), shade(col, 0.82))
+        for i in range(5):
+            p0 = P(-40 - i * 60, -770 + i * 8)
+            wg.add(brush([p0, add(p0, (-20, 90))], 3, "taper"), mix(shade(col), ink, 0.4), opacity=0.7)
+        wg.ink(wp, 3.0, ink)
+    # neck + head (upper beak) and jaw (lower beak)
+    head = ch.part("head", "body", (100, -540), 3)
+    nk = smooth([(70, -560), (130, -660), (150, -760), (190, -830), (250, -850), (290, -820), (270, -790), (220, -780),
+                 (190, -720), (170, -600), (150, -500)], True)
+    head.add(nk, w)
+    shade_in(head, nk, halfplane((160, -900), (230, -480)), wsh)
+    head.ink(nk, 3.0, ink)
+    beak = smooth([(270, -830), (470, -812, "s"), (280, -808)], True)
+    head.add(beak, vgrad((0, "#e8c040"), (1, "#c08a20")), ink, 2.4)
+    head.add(ellipse((236, -846), 26, 14, -0.3), "#d8303a", ink, 2.0)
+    jaw = ch.part("jaw", "head", (280, -808), 4)
+    jw = smooth([(278, -812), (460, -806, "s"), (282, -796)], True)
+    jaw.add(jw, "#c89028", ink, 2.2)
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
+        animal_eye(eg, (250, -824), 22, 13 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ang=0.1, ink=ink,
+                   lashes=False)
+        if stt == "open":
+            eg.add(brush([(228, -840), (250, -834), (272, -842)], 5, "taper"), ink)
+        layers["eyes"][st] = eg
+    ch.set_layers(layers)
+    return ch
+
+
+@character("aghasura_head")
+def aghasura_head():
+    ch = Character("aghasura_head", "Aghāsura (python head)", "creature")
+    ink = "#141e12"
+    g0, gsh, belly = "#4a6a3a", "#344e2a", "#c8b878"
+    # root: the upper head/skull. pivot at ground below the back of the skull
+    head = ch.part("head", "", (0, 0), 0)
+    up = smooth([(-420, -260), (-300, -520), (0, -640), (300, -600), (520, -470), (640, -380), (650, -330),
+                 (560, -320), (300, -360), (0, -350), (-300, -280)], True)
+    head.add(up, vgrad((0, light(g0, 0.15)), (1, g0)))
+    shade_in(head, up, halfplane((700, -340), (-500, -280)), gsh)
+    for i, (cx, cy, r) in enumerate([(-200, -440, 60), (0, -520, 70), (220, -500, 60), (400, -430, 46), (-320, -340, 40),
+                                     (100, -420, 40)]):
+        pp = clip(ellipse_pts((cx, cy), r, r * 0.6, 20, 0.2), up.poly(8))
+        if len(pp) > 2:
+            head.add(pp, "#2a3e22", opacity=0.6)
+            pp2 = clip(ellipse_pts((cx, cy), r * 0.55, r * 0.32, 16, 0.2), up.poly(8))
+            head.add(pp2, "#8a9a4a", opacity=0.7)
+    head.ink(up, 4.0, ink)
+    # upper fangs + mouth interior edge
+    for x in (430, 560, 250):
+        f = smooth([(x - 18, -330), (x + 18, -330), (x + 2, -240, "s")], True)
+        head.add(f, "#f6f0e0", ink, 2.2)
+    head.add(ellipse((600, -400), 10, 6), "#0a0a08")
+    # jaw (lower) with tongue, pivot at the hinge
+    jaw = ch.part("jaw", "head", (-300, -280), 1)
+    jp = smooth([(-320, -300), (0, -300), (300, -250), (560, -180), (600, -130), (500, -80), (200, -40), (-200, -60),
+                 (-380, -160)], True)
+    jaw.add(jp, belly)
+    shade_in(jaw, jp, halfplane((-400, -100), (700, -100)), shade(belly))
+    inner = smooth([(-200, -280), (100, -290), (400, -230), (560, -170), (300, -150), (0, -170), (-200, -220)], True)
+    jaw.add(inner, vgrad((0, "#3a0a14"), (1, "#8a2a2a")))
+    tg = brush([(-100, -220), (200, -200), (500, -170), (640, -220), (700, -190)], 30, lambda t: 1 - 0.6 * t, n=20)
+    jaw.add(tg, "#c8303a", ink, 2.0)
+    for x in (380, 500):
+        f = smooth([(x - 14, -200), (x + 14, -205), (x, -270, "s")], True)
+        jaw.add(f, "#f6f0e0", ink, 2.0)
+    jaw.ink(jp, 4.0, ink)
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        c = (330, -500)
+        if st in ("closed", "happy"):
+            eg.add(brush([(270, -500), (330, -486), (390, -502)], 10, "taper"), ink)
+        else:
+            e = smooth([(260, -500, "s"), (320, -548), (390, -510, "s"), (320, -470)], True)
+            eg.add(e, "#f0c838", ink, 5)
+            sp = e.poly(8)
+            eg.add(clip(ellipse_pts((326, -506), 8, 34 * (0.6 if st == "half" else 1), 16), sp), "#0a0a08")
+            eg.add(brush([(250, -540), (320, -566), (400, -530)], 14, "taper"), ink)
+        layers["eyes"][st] = eg
+    ch.set_layers(layers)
+    return ch
+
+
+@character("kaliya")
+def kaliya():
+    ch = Character("kaliya", "Kāliya", "creature")
+    ink = "#0e1220"
+    sk, ssh, belly = "#2a3458", "#1a2240", "#a8b0a0"
+    body = ch.part("body", "", (0, 0), 0)
+    # stacked coils on the water
+    for i, (cx, cy, rx, ry) in enumerate([(-40, -60, 220, 60), (20, -150, 180, 56), (-10, -240, 140, 52)]):
+        c = smooth(ellipse_pts((cx, cy), rx, ry, 24), True)
+        body.add(c, vgrad((0, light(sk, 0.2)), (1, sk)))
+        shade_in(body, c, ellipse_region((cx + rx * 0.4, cy + ry * 0.8), rx * 0.9, ry * 0.7), ssh)
+        bl = clip(ellipse_pts((cx, cy + ry * 0.7), rx * 0.85, ry * 0.4, 20), c.poly(8))
+        body.add(bl, belly, opacity=0.85)
+        for j in range(8):
+            a = math.pi * (0.1 + 0.8 * j / 7)
+            p = (cx - math.cos(a) * rx * 0.75, cy - math.sin(a) * ry * 0.4)
+            body.add(ellipse(p, 10, 6), "#3e4a78", opacity=0.8)
+        body.ink(c, 3.0, ink)
+    # neck rising
+    nk = smooth([(-70, -250), (-90, -360), (-60, -470), (-40, -560), (40, -560), (40, -470), (30, -360), (40, -260)], True)
+    body.add(nk, sk)
+    for j in range(6):
+        body.add(ellipse((-30 + (j % 2) * 20, -300 - j * 45), 12, 7), "#3e4a78", opacity=0.8)
+    bl = clip(smooth([(0, -260), (16, -380), (24, -520), (40, -540), (40, -260)], True).poly(8), nk.poly(8))
+    body.add(bl, belly)
+    body.ink(nk, 3.0, ink)
+    # tail
+    tail = ch.part("tail", "body", (200, -60), -1)
+    tp = brush([(200, -60), (300, -110), (320, -200), (280, -260)], 40, lambda t: 1 - 0.95 * t, n=20)
+    tail.add(tp, sk, ink, 3.0)
+    # hoods (head)
+    head = ch.part("head", "body", (-10, -520), 2)
+    hoods = [(-170, -560, 70, -0.5), (170, -570, 70, 0.5), (-100, -600, 80, -0.25), (100, -605, 80, 0.25), (0, -630, 95, 0.0)]
+    for (cx, cy, r, a) in hoods:
+        hp = smooth([(cx, cy - r * 1.1), (cx + r * 0.95, cy - r * 0.3), (cx + r * 0.7, cy + r * 0.6), (cx, cy + r * 1.2),
+                     (cx - r * 0.7, cy + r * 0.6), (cx - r * 0.95, cy - r * 0.3)], True)
+        hp = hp.map(lambda p, c=(cx, cy), a=a: rot(p, a, c))
+        head.add(hp, vgrad((0, light(sk, 0.15)), (1, sk)))
+        inner = smooth([(cx, cy - r * 0.5), (cx + r * 0.5, cy), (cx, cy + r * 0.9), (cx - r * 0.5, cy)], True).map(
+            lambda p, c=(cx, cy), a=a: rot(p, a, c))
+        head.add(inner, belly, opacity=0.9)
+        sp = smooth([(cx - r * 0.25, cy - r * 0.1), (cx, cy - r * 0.35), (cx + r * 0.25, cy - r * 0.1), (cx, cy + r * 0.15)],
+                    True).map(lambda p, c=(cx, cy), a=a: rot(p, a, c))
+        head.add(sp, "#2a3458", opacity=0.8)
+        head.ink(hp, 3.0, ink)
+        # little snake head on top of each hood with a jewel
+        hc = rot((cx, cy - r * 1.15), a, (cx, cy))
+        sh = ellipse(hc, r * 0.32, r * 0.2, a)
+        head.add(sh, sk, ink, 2.2)
+        head.add(circle(add(hc, rot((r * 0.08, -r * 0.03), a)), r * 0.05), "#e8302a")
+        head.add(circle(add(hc, rot((-r * 0.02, -r * 0.2), a)), r * 0.07), "#4ad8e8", ink, 1.0)
+        head.add(brush([add(hc, rot((r * 0.3, 0.0), a)), add(hc, rot((r * 0.5, r * 0.05), a))], 3, "taper", n=4), "#c8303a")
+    layers = {"eyes": {}}
+    for st in ("open", "half", "closed", "wide", "happy"):
+        eg = Group()
+        c = (0, -630 - 95 * 1.15)
+        if st in ("closed", "happy"):
+            eg.add(brush([(-14, c[1] - 4), (10, c[1] - 4)], 3, "taper"), ink)
+        else:
+            eg.add(ellipse((-4, c[1] - 6), 9, 6 * (0.6 if st == "half" else 1)), "#f0c030", ink, 1.5)
+            eg.add(ellipse((-3, c[1] - 6), 2, 5 * (0.6 if st == "half" else 1)), "#0a0a08")
+        layers["eyes"][st] = eg
+    ch.set_layers(layers)
+    return ch

@@ -365,20 +365,38 @@ def crown(R, hair, ink=INK, feather=True, gem=RUBY, tall=1.0, locks=True, gold=G
         back, front = short(R, hair, ink)
     k = HairKit(R, gold, ink)
     T = tall
-    cr = k.mass([(-0.98, -0.32), (-1.02, -0.70), (-0.85, -1.05), (-0.60, -1.05 - 0.45 * T), (-0.30, -1.20 - 0.10 * T),
-                 (0.02, -1.25 - 0.85 * T, "s"), (0.34, -1.20 - 0.10 * T), (0.62, -1.05 - 0.45 * T), (0.86, -1.02),
-                 (1.02, -0.62), (1.00, -0.30), (0.40, -0.55), (-0.30, -0.55)])
-    k.draw(front, [cr], union=False, sh=GOLD_SH, shade_region=halfplane(k.r(0.2, -3.0), k.r(0.2, 1.0)))
-    # bands and jewels
-    front.add(brush(k.P([(-1.0, -0.42), (-0.3, -0.62), (0.4, -0.62), (1.0, -0.40)]), 0.12 * R, "flat", n=20), gold, INK, 0.6 * R / 46)
-    bead_chain(front, k.P([(-0.95, -0.42), (-0.3, -0.60), (0.4, -0.60), (0.98, -0.40)]), 0.03 * R, PEARL, hi=False)
-    front.add(ellipse(k.r(0.02, -0.98 - 0.25 * T), 0.13 * R, 0.17 * R), gem, INK, 0.6 * R / 46)
-    front.add(circle(k.r(-0.02, -1.03 - 0.25 * T), 0.04 * R), "#ffffff", opacity=0.85)
-    for x, c in ((-0.55, EMERALD), (0.58, EMERALD)):
-        front.add(circle(k.r(x, -0.88 - 0.15 * T), 0.07 * R), c, INK, 0.5 * R / 46)
-    front.add(brush(k.P([(-0.75, -0.75), (-0.62, -1.0 - 0.3 * T)]), 0.05 * R, "taper"), GOLD_HI, opacity=0.8)
+    gi = "#8a5a1e"
+    # crown body: tapering dome with lotus-petal points
+    cr = k.mass([(-0.80, -0.62), (-0.82, -0.95), (-0.62, -1.10), (-0.50, -1.10 - 0.22 * T, "s"), (-0.32, -1.16),
+                 (-0.16, -1.30 - 0.18 * T), (0.04, -1.42 - 0.55 * T, "s"), (0.22, -1.30 - 0.18 * T), (0.40, -1.16),
+                 (0.56, -1.10 - 0.22 * T, "s"), (0.70, -1.08), (0.88, -0.92), (0.86, -0.60)])
+    front.add(cr, vgrad((0, GOLD_HI), (0.25, gold), (1, mix(gold, GOLD_SH, 0.5))))
+    shade_in(front, cr, halfplane(k.r(0.30, -3.0), k.r(0.42, 1.0)), GOLD_SH)
+    front.ink(cr, k.sw * 0.9, gi)
+    # tiers, petals and jewels
+    for y in (-0.98, -1.16):
+        front.add(brush(k.P([(-0.62, y + 0.02), (0.04, y - 0.06), (0.70, y)]), 0.03 * R, "taper", n=16), gi, opacity=0.6)
+    for x in (-0.48, -0.20, 0.30, 0.58):
+        front.add(brush(k.P([(x, -0.86), (x + 0.02, -1.02)]), 0.05 * R, "taper", n=6), GOLD_HI, opacity=0.8)
+    lot = k.r(0.04, -1.16 - 0.22 * T)
+    for i in range(5):
+        an = math.radians(-90 + (i - 2) * 32)
+        tip = add(lot, (math.cos(an) * 0.20 * R, math.sin(an) * 0.20 * R))
+        front.add(smooth([(lot[0], lot[1], "s"), add(lerp(lot, tip, 0.5), (0.04 * R * math.cos(an + 1.57), 0.04 * R * math.sin(an + 1.57))),
+                          (tip[0], tip[1], "s"), add(lerp(lot, tip, 0.5), (-0.04 * R * math.cos(an + 1.57), -0.04 * R * math.sin(an + 1.57)))], True),
+                  GOLD_HI, gi, 0.4 * R / 46)
+    front.add(ellipse(lot, 0.09 * R, 0.11 * R), gem, gi, 0.5 * R / 46)
+    front.add(circle(add(lot, (-0.025 * R, -0.035 * R)), 0.03 * R), "#ffffff", opacity=0.85)
+    for x, c in ((-0.50, EMERALD), (0.58, EMERALD), (-0.20, PEARL), (0.30, PEARL)):
+        front.add(circle(k.r(x, -1.04), 0.05 * R), c, gi, 0.4 * R / 46)
+    # broad band across the forehead with pearls
+    bp = k.P([(-0.98, -0.30), (-0.70, -0.60), (-0.20, -0.76), (0.40, -0.76), (0.86, -0.58), (1.0, -0.36)])
+    front.add(brush(bp, 0.14 * R, lambda t: 0.6 + 0.4 * math.sin(math.pi * t), n=30), vgrad((0, GOLD_HI), (0.5, gold), (1, GOLD_SH)),
+              gi, 0.5 * R / 46)
+    bead_chain(front, [add(p, (0, 0.05 * R)) for p in bp[1:5]], 0.025 * R, PEARL, hi=False, ink="#9a8a7a")
+    front.add(ellipse(k.r(0.12, -0.74), 0.07 * R, 0.09 * R), gem, gi, 0.4 * R / 46)
     if feather:
-        _feather_tie(front, k, (0.25, -1.30 - 0.5 * T), (0.10, -2.40 - 0.6 * T))
+        _feather_tie(front, k, (0.36, -1.12 - 0.2 * T), (0.30, -2.25 - 0.4 * T))
     return back, front
 
 

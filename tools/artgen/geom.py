@@ -558,6 +558,7 @@ def emit_svg(group, x0, y0, W, H):
     defs = []
     body = []
     gids = {}
+    items = []
     for e in group.els:
         attrs = []
         fill = e.fill
@@ -569,11 +570,23 @@ def emit_svg(group, x0, y0, W, H):
             fill = "url(#%s)" % gids[id(fill)]
         attrs.append(f'fill="{fill}"')
         if e.stroke and e.sw > 0:
-            attrs.append(f'stroke="{e.stroke}" stroke-width="{fmt(max(e.sw, 0.2)) if e.sw >= 0.2 else "0.2"}"')
+            attrs.append(f'stroke="{e.stroke}" stroke-width="{fmt(max(e.sw, 0.2))}"')
             attrs.append(f'stroke-linecap="{e.cap}" stroke-linejoin="round"')
         if e.opacity < 0.999:
             attrs.append(f'opacity="{e.opacity:.2f}"')
-        body.append(f'<path d="{e.path.d(x0, y0)}" {" ".join(attrs)}/>')
+        items.append((" ".join(attrs), e.path.d(x0, y0), e.opacity < 0.999))
+    # merge runs of identically styled paths into one <g> (opacity must stay per path)
+    i = 0
+    while i < len(items):
+        st, d, has_op = items[i]
+        j = i
+        while j + 1 < len(items) and items[j + 1][0] == st and not has_op:
+            j += 1
+        if j > i:
+            body.append(f'<g {st}>' + "".join(f'<path d="{items[k][1]}"/>' for k in range(i, j + 1)) + '</g>')
+        else:
+            body.append(f'<path d="{d}" {st}/>')
+        i = j + 1
     d = "<defs>" + "".join(defs) + "</defs>" if defs else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">'
             + d + "".join(body) + "</svg>")
