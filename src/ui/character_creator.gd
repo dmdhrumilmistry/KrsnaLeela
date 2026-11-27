@@ -14,11 +14,11 @@ const HAIRS := ["#1e1714", "#3a2618", "#5a3a22"]
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var ui: UI = main.ui
 	var dim := ColorRect.new()
 	dim.color = Color(0.1, 0.07, 0.06, 0.5)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.5
@@ -27,18 +27,21 @@ func _ready() -> void:
 	panel.anchor_bottom = 0.5
 	panel.offset_left = -560
 	panel.offset_right = 560
-	panel.offset_top = -330
-	panel.offset_bottom = 330
+	panel.offset_top = -340
+	panel.offset_bottom = 340
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 20)
 	panel.add_child(h)
 	_portrait = Portrait.new()
-	_portrait.custom_minimum_size = Vector2(400, 600)
+	_portrait.custom_minimum_size = Vector2(380, 560)
 	_portrait.clip_contents = true
+	_portrait.z_index = 1
 	h.add_child(_portrait)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 6)
 	v.custom_minimum_size = Vector2(600, 0)
 	h.add_child(v)
 	v.add_child(ui.label("Who are you in Vraja?", 36, UI.VERMILION, Art.fonts.display))

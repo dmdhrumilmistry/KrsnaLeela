@@ -42,6 +42,10 @@ func _ready() -> void:
 			_debug_vignette(a.substr(11))
 			return
 	title()
+	if "--creator" in args:
+		new_game()
+	elif "--book" in args:
+		open_book()
 
 
 func _unhandled_input(e: InputEvent) -> void:

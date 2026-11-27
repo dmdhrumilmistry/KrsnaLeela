@@ -726,7 +726,7 @@ func _build_caption() -> void:
 	caption_label.scroll_active = false
 	caption_label.anchor_left = 0.1
 	caption_label.anchor_right = 0.9
-	caption_label.anchor_top = 0.12
+	caption_label.anchor_top = 0.17
 	caption_label.add_theme_font_size_override("normal_font_size", 32)
 	caption_label.add_theme_font_size_override("italics_font_size", 32)
 	caption_label.add_theme_color_override("default_color", Color("fff3e2"))

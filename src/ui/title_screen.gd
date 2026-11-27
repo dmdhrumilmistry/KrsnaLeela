@@ -7,13 +7,23 @@ var _mandala: TextureRect
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ui: UI = main.ui
-	var shade := ColorRect.new()
-	shade.color = Color(0.1, 0.06, 0.08, 0.35)
-	shade.anchor_right = 0.46
+	# a soft wash behind the menu that fades into the scene
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(0.1, 0.06, 0.08, 0.5), Color(0.1, 0.06, 0.08, 0.3), Color(0.1, 0.06, 0.08, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(1, 0)
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.anchor_right = 0.6
 	shade.anchor_bottom = 1.0
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
 	_mandala = TextureRect.new()

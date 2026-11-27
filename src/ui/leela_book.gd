@@ -21,11 +21,11 @@ const ERAS := [
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var ui: UI = main.ui
 	var dim := ColorRect.new()
 	dim.color = Color(0.1, 0.07, 0.06, 0.6)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var panel := PanelContainer.new()
 	panel.anchor_right = 1.0

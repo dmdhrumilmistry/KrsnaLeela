@@ -308,6 +308,14 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 			return null
 	if opts.has("color") and kind != "petals" and kind != "glow":
 		p.color = opts.color
+	# The GL Compatibility renderer does not apply per-particle scale to
+	# billboarded particles, so bake the intended size into the quad and keep
+	# only the relative variation in scale_amount.
+	var avg := (p.scale_amount_min + p.scale_amount_max) * 0.5
+	if avg > 0.0 and p.mesh is QuadMesh:
+		(p.mesh as QuadMesh).size = Vector2(avg, avg) if kind != "rain" else Vector2(avg * 0.25, avg)
+		p.scale_amount_min /= avg
+		p.scale_amount_max /= avg
 	p.emitting = true
 	root.add_child(p)
 	if p.one_shot:
