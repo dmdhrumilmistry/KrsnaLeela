@@ -750,6 +750,10 @@ func caption(text: String, dur := 2.5) -> void:
 ## Full-screen ornate card: used for chapter openings and closings.
 func card(kicker: String, title: String, sub := "", body := "", button := "Continue") -> void:
 	busy = true
+	# a card can follow a fade to black (new game, chapter change): lift the
+	# black first or the card would sit unseen and unclickable beneath it
+	if fade_rect.modulate.a > 0.01:
+		await fade_in(0.4)
 	var dim := ColorRect.new()
 	dim.color = Color(0.1, 0.07, 0.06, 0.78)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)

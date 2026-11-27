@@ -21,7 +21,7 @@ var _t := randf() * TAU
 func _ready() -> void:
 	_marker = Sprite3D.new()
 	_marker.texture = Art.icon(icon)
-	_marker.pixel_size = 0.0045
+	_marker.pixel_size = 0.0032
 	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_marker.no_depth_test = true
 	_marker.render_priority = 10
@@ -43,4 +43,4 @@ func _process(delta: float) -> void:
 func set_highlight(on: bool) -> void:
 	if _marker:
 		_marker.modulate = Color(1, 0.95, 0.7, 1.0) if on else Color(1, 1, 1, 0.92)
-		_marker.pixel_size = 0.0058 if on else 0.0045
+		_marker.pixel_size = 0.0042 if on else 0.0032
