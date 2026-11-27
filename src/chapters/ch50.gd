@@ -30,9 +30,9 @@ func play() -> void:
 	var b := actor("balarama_prince", "center+1,1.5")
 	var j := actor("jarasandha", "gate+0,-2", {"name": "Jarāsandha", "scale": 1.3})
 	await cam("center", 10.0, 0.01)
-	await narrate("Twenty-three armies of horses, elephants, chariots and foot soldiers ring Mathurā. The brothers ride out, break the lines like Indra breaking mountains. Balarāma seizes Jarāsandha and is about to finish him — but Kṛṣṇa stops Him. 'Let him go, Brother. He will bring other armies, and those armies will come to be broken.' So the Lord lets the wicked king live, so that the earth's burden might be gathered up and removed.")
+	await narrate("Twenty-three full armies of horses, elephants, chariots and foot soldiers ring Mathurā. The brothers ride out, break the lines like Indra breaking mountains. Balarāma seizes Jarāsandha and is about to finish him — but Kṛṣṇa stops Him. 'Let him go, Brother. He will bring other armies, and those armies will come to be broken.' So the Lord lets the wicked king live, so that the earth's burden might be gathered up and removed.")
 	await say(j, "I will come again. I will come again!", "angry")
-	await narrate("Seventeen times this happens. Then, as the eighteenth army forms, a new enemy arrives, from the west: Kālayavana, who had been told by Nārada that only the Yadus could challenge him, and who now stood at Mathurā's gates with three crores of barbarian soldiers.")
+	await narrate("Seventeen times this happens. Then, as the eighteenth army forms, a new enemy arrives, from the west: Kālayavana, whom Nārada had sent against the Yadus, and who now stood at Mathurā's gates with three crores of barbarian soldiers.")
 	await say(k, "Brother, two armies at once, and our people will be caught in the middle. Mathurā is a land-city. We need a fortress they cannot reach, where no mortal siege can touch the Yadus.", "worried")
 	var d := await ask("Pilgrim from Dvārakā", "If you could pick a place for a city that no army could reach, where would you put it?", [
 		{"text": "On top of a mountain.", "aff": {"forest": 1}, "reply": "Very natural. But the sea is better.", "reply_expr": "smile"},

@@ -30,11 +30,11 @@ func play() -> void:
 	await cam("before_throne", 9.0, 0.01)
 	await narrate("In the court of Hastināpura, Akrūra meets Bhīṣma, the old grandsire; Vidura, the wise; Droṇa; Karṇa; Duryodhana. And he meets Kuntī, who is both the aunt of Kṛṣṇa and the mother of the five Pāṇḍavas. She runs to him when she hears he is from Mathurā.")
 	var ku := actor("gopi_elder", "left+0,1", {"name": "Kuntī"})
-	await say(ku, "Does my brother Vasudeva remember me? Does my nephew Kṛṣṇa remember me? When will He come to see my five sons, who have no father? We are surrounded, like a doe among wolves.", "cry")
+	await say(ku, "Does my brother Vasudeva remember me? Does my nephew Kṛṣṇa remember me? When will He come to see my five sons, who have no father? We are in great trouble.", "cry")
 	await say(ku, "Kṛṣṇa, Govinda, Lord of yogīs — I take refuge in You. My sons are in danger.", "cry")
 	await say(ak, "Do not weep, Aunt. Those two are the Lord of the universe, and Their love for you is great.", "calm")
 	await say("Teller (Nanda)", "Akrūra lived a few months in Hastināpura. He saw that Dhṛtarāṣṭra was kind to his own sons, and not to the Pāṇḍavas.", "sad")
-	await narrate("The Pāṇḍavas were poisoned, or fed with trickery, or driven out of their palaces. People whispered the story. Akrūra went to the king himself.")
+	await narrate("Kuntī and Vidura told Akrūra how the Pāṇḍavas had been poisoned and cheated by Dhṛtarāṣṭra's sons, and how the people whispered about it. Akrūra went to the king himself.")
 	await say(ak, "O king, to be good is to be fair. If you love your own sons, love your nephews as well. Do not let the best of the family be cast out.", "calm")
 	await say(dh, "Akrūra, what you say is very true. And I will tell you what I know: my heart is like the lightning, here and gone. I cannot help my attachment. I know what is right, and I cannot do it.", "sad")
 	var d := await ask("Nanda", "What would you say to such a king, {name}?", [

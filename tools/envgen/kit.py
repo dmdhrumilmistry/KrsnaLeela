@@ -174,23 +174,57 @@ def jitter_col(h, rng, amt=0.04):
 # --------------------------------------------------------------- path data
 
 
+def _q(v):
+    """Quantise to the current precision as an integer number of units."""
+    return int(round(v * (10 if _PREC[0] else 1)))
+
+
+def _fq(q):
+    if _PREC[0] == 0:
+        return str(q)
+    s = "%d" % (abs(q) // 10) if q % 10 == 0 or True else ""
+    sign = "-" if q < 0 else ""
+    a = abs(q)
+    if a % 10 == 0:
+        return sign + str(a // 10)
+    return sign + str(a // 10) + "." + str(a % 10) if a >= 10 else sign + "." + str(a % 10)
+
+
+def _pair(dx, dy):
+    sy = _fq(dy)
+    return _fq(dx) + ("" if sy.startswith("-") else ",") + sy
+
+
 def poly_d(pts, closed=True):
+    """Polyline path data with relative coordinates (compact, exact after quantising)."""
     if not pts:
         return ""
-    s = "M" + P(pts[0])
-    if len(pts) > 1:
-        s += "L" + " ".join(P(p) for p in pts[1:])
+    qs = [(_q(p[0]), _q(p[1])) for p in pts]
+    out = ["M" + _pair(*qs[0])]
+    if len(qs) > 1:
+        rel = []
+        px, py = qs[0]
+        for x, y in qs[1:]:
+            if x == px and y == py:
+                continue
+            rel.append(_pair(x - px, y - py))
+            px, py = x, y
+        if rel:
+            out.append("l" + " ".join(rel))
     if closed:
-        s += "Z"
-    return s
+        out.append("z")
+    return "".join(out)
 
 
 def smooth_d(pts, closed=True, t=1.0):
     n = len(pts)
     if n < 3:
         return poly_d(pts, closed)
-    out = ["M" + P(pts[0])]
+    q0 = (_q(pts[0][0]), _q(pts[0][1]))
+    out = ["M" + _pair(*q0), "c"]
+    cur = q0
     segs = range(n) if closed else range(n - 1)
+    parts = []
     for i in segs:
         p1 = pts[i]
         p2 = pts[(i + 1) % n]
@@ -202,9 +236,15 @@ def smooth_d(pts, closed=True, t=1.0):
             p3 = pts[i + 2] if i + 2 < n else p2
         c1 = (p1[0] + (p2[0] - p0[0]) * t / 6, p1[1] + (p2[1] - p0[1]) * t / 6)
         c2 = (p2[0] - (p3[0] - p1[0]) * t / 6, p2[1] - (p3[1] - p1[1]) * t / 6)
-        out.append("C" + P(c1) + " " + P(c2) + " " + P(p2))
+        q1 = (_q(c1[0]), _q(c1[1]))
+        q2 = (_q(c2[0]), _q(c2[1]))
+        q3 = (_q(p2[0]), _q(p2[1]))
+        parts.append(_pair(q1[0] - cur[0], q1[1] - cur[1]) + " " + _pair(q2[0] - cur[0], q2[1] - cur[1]) + " "
+                     + _pair(q3[0] - cur[0], q3[1] - cur[1]))
+        cur = q3
+    out.append(" ".join(parts))
     if closed:
-        out.append("Z")
+        out.append("z")
     return "".join(out)
 
 

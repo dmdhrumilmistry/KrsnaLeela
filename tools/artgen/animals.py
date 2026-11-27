@@ -31,8 +31,22 @@ def _fill(g, path, col, sh_col, region, ink=INK, sw=SW, grad=False, hi=None):
     g.ink(path, sw, ink)
 
 
+def dress(g, path, coat, sh, ink, s=1.0, demon=None, seed=1, sw=2.0, fur_n=26, fur_ang=2.6, light_rim=True):
+    """Texture + light for a coat: fur strokes, soft back highlight, ember rim for demons; re-inks."""
+    from kit import fur
+    fur(g, path, mix(sh, ink, 0.25), n=fur_n, length=16 * s, w=1.6 * s, ang=fur_ang, spread=0.35, seed=seed, op=0.55)
+    fur(g, path, mix(coat, "#ffffff", 0.35), n=fur_n // 2, length=12 * s, w=1.3 * s, ang=fur_ang, spread=0.35,
+        seed=seed + 11, op=0.45)
+    if light_rim:
+        g.rim(path, 6 * s, mix(coat, "#fff6e0", 0.55), 0.7)
+    if demon:
+        g.rim(path, 7 * s, demon, 0.55, side=(0.55, 0.83))
+    g.ink(path, sw, ink)
+
+
 class Quad:
-    def __init__(self, cid, name, s=1.0, coat="#f4efe6", coat_sh=None, ink=INK, hoof="#5a4a44", kind="quadruped"):
+    def __init__(self, cid, name, s=1.0, coat="#f4efe6", coat_sh=None, ink=INK, hoof="#5a4a44", kind="quadruped",
+                 ember=None):
         self.ch = Character(cid, name, kind)
         self.s = s
         self.coat = coat
@@ -40,6 +54,7 @@ class Quad:
         self.ink = ink
         self.hoof = hoof
         self.sw = SW * (0.85 + 0.15 * s)
+        self.ember = ember
 
     def back(self, c):
         return mix(c, shade(c, 0.7), 0.45)
@@ -57,6 +72,8 @@ class Quad:
         g.add(t["path"], c)
         lo = lerp(P[0], P[1], 0.6)
         shade_in(g, t["path"], halfplane(add(lo, (Rr[1] * 0.25, 0)), add(P[-1], (Rr[-1] * 0.3, 50))), self.sh if not far else self.back(self.sh))
+        if self.ember and not far:
+            g.rim(t["path"], 4 * s, self.ember, 0.5, side=(0.55, 0.83))
         n = len(t["left"])
         i0 = int(n * top_ink_from)
         g.ink(smooth(t["left"][i0:], False), self.sw, self.ink, out=lerp(P[1], P[-1], 0.5))
@@ -145,13 +162,14 @@ def animal_eye(g, c, w, h, iris=("#2a1a14", "#5a3624", "#a8703c"), state="open",
 def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horns="cow", hump=True, calf=False,
               iris=("#2a1a14", "#5a3624", "#a8703c"), glow=None, ornaments=False, bell=True, muzzle="#e9c6be",
               ink=INK, demon=False):
-    q = Quad(cid, name, s, coat, coat_sh, ink=ink)
+    q = Quad(cid, name, s, coat, coat_sh, ink=ink, ember="#ff7a3a" if demon else None)
     S = s
     ch = q.ch
     hs = 1.25 if calf else 1.0  # calf: bigger head relative
     # ---------------- body
     body = ch.part("body", "", (0, 0), 0)
-    bpts = [(118, -236), (104, -272 if hump else -248), (74, -276 if hump else -248), (48, -248), (0, -240), (-80, -238),
+    hy_ = -298 if horns == "bull" else -272
+    bpts = [(118, -236), (104, hy_ if hump else -248), (74, hy_ - 4 if hump else -248), (40, -250), (0, -240), (-80, -238),
             (-140, -248), (-172, -228), (-186, -192), (-178, -150), (-150, -126), (-90, -116), (0, -112), (70, -120),
             (112, -138), (138, -168), (142, -206)]
     if calf:
@@ -159,6 +177,13 @@ def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horn
                 (-140, -146), (-80, -138), (0, -132), (70, -138), (110, -152), (134, -174), (140, -206)]
     bp = smooth(_P(bpts, S), True)
     _fill(body, bp, coat, q.sh, ellipse_region((10 * S, -40 * S), 230 * S, 120 * S, n=40), ink=ink, sw=q.sw)
+    if demon:
+        dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=5, sw=q.sw, fur_n=40)
+        for pts in ([(60, -246), (30, -200), (44, -150)], [(-120, -232), (-150, -190), (-130, -146)], [(-20, -238), (-30, -200)]):
+            body.add(brush(_P(pts, S), 2.4 * S, "taper"), mix(q.sh, ink, 0.4), opacity=0.7)
+    else:
+        body.rim(bp, 5 * S, "#ffffff", 0.6)
+        body.ink(bp, q.sw, ink)
     if patches:
         for (cx, cy, rx, ry, a) in [(-60, -200, 46, 30, 0.3), (40, -215, 30, 20, -0.2), (-140, -205, 24, 30, 0.2)]:
             pp = clip(ellipse_pts((cx * S, cy * S), rx * S, ry * S, 24, a), bp.poly(8))
@@ -216,6 +241,16 @@ def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horn
     poly = head_path.poly(8)
     i0 = min(range(len(poly)), key=lambda i: dist(poly[i], (10, -66)))
     i1 = min(range(len(poly)), key=lambda i: dist(poly[i], (12, 64)))
+    if demon:
+        from kit import fur as _fur
+        _fur(hg, head_path, mix(q.sh, ink, 0.3), n=16, length=12, w=1.4, ang=2.2, spread=0.4, seed=9, op=0.6)
+        hg.rim(head_path, 5, q.ember, 0.5, side=(0.55, 0.83))
+        # flared, steaming nostrils
+        for i in range(3):
+            p0 = (136 + i * 8, -8 + i * 5)
+            hg.add(brush([p0, (p0[0] + 16, p0[1] - 10), (p0[0] + 30, p0[1] - 4)], 4 - i, "taper", n=8), "#e8e0e8", opacity=0.55)
+    else:
+        hg.rim(head_path, 4, "#ffffff", 0.6)
     hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(70, -30))
     hg.add(brush([(120, -16), (126, -10), (123, -3)], 2.4, "taper", n=6), mix(muzzle, ink, 0.6))
     hg.add(brush([(110, 6), (120, 8), (128, 5)], 1.3, "taper", n=6), mix(muzzle, ink, 0.5), opacity=0.8)
@@ -239,9 +274,12 @@ def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horn
         for c in ((64, -88), (80, -90)):
             hg.add(ellipse(c, 4, 3), hc, ink, 1.0)
     elif horns == "bull":
-        for base, mid, tip, w in (((62, -88), (26, -118), (36, -160), 15), ((84, -90), (112, -118), (104, -156), 12)):
-            hn = brush([base, mid, tip], w, lambda t: 1 - 0.9 * t, n=16)
-            hg.add(hn, vgrad((0, hc), (1, "#6a5a50")))
+        for base, mid, tip, w in (((62, -88), (14, -112), (34, -172), 22), ((84, -90), (122, -114), (108, -166), 18)):
+            hn = brush([base, mid, tip], w, lambda t: 1 - 0.92 * t, n=18)
+            hg.add(hn, vgrad((0, "#f4ead4"), (0.6, hc), (1, "#4a3a34")))
+            for t_ in (0.12, 0.22, 0.32):
+                p_ = lerp(base, mid, t_ * 2)
+                hg.add(brush([add(p_, (-w * 0.4, 0)), add(p_, (w * 0.4, -2))], 1.6, "taper", n=4), "#8a7a68", opacity=0.8)
             hg.ink(hn, q.sw * 0.9, ink)
     # forehead tilak / ornaments
     if ornaments:
@@ -278,7 +316,8 @@ def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horn
         animal_eye(eg, ec, ew * (1.1 if st == "wide" else 1), eh * (0.6 if st == "half" else 1.0), iris, stt,
                    glow=glow, ang=-0.12, ink=ink)
         if glow and stt == "open":
-            eg.add(brush([(ec[0] - 16, ec[1] - 14), (ec[0] + 2, ec[1] - 8), (ec[0] + 14, ec[1] - 12)], 4, "taper"), ink)
+            eg.add(ellipse(ec, ew * 0.95, eh * 1.25, -0.12), glow, opacity=0.22)
+            eg.add(brush([(ec[0] - 18, ec[1] - 16), (ec[0] + 2, ec[1] - 9), (ec[0] + 16, ec[1] - 14)], 5, "taper"), ink)
         layers["eyes"][st] = eg.mapped(T)
     ch.set_layers(layers)
     return ch
@@ -322,7 +361,7 @@ def arista():
 # ----------------------------------------------------------------- equines
 def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, mane="#1a1014", mane_tip="#c8302a",
                  glow="#e8402a", belly=None, ink="#1e161c"):
-    q = Quad(cid, name, s, coat, coat_sh, ink=ink, hoof="#2a2224")
+    q = Quad(cid, name, s, coat, coat_sh, ink=ink, hoof="#2a2224", ember="#ff7a3a")
     S = s
     ch = q.ch
     body = ch.part("body", "", (0, 0), 0)
@@ -343,6 +382,12 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
         body.ink(bp, q.sw, ink)
     body.add(brush(_P([(80, -240), (60, -200), (70, -168)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.6)
     body.add(brush(_P([(-120, -248), (-150, -224)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.5)
+    for pts in ([(96, -244), (70, -206), (88, -170)], [(-110, -246), (-140, -206), (-120, -170)], [(-30, -250), (-10, -200)]):
+        body.add(brush(_P(pts, S), 2.6 * S, "taper"), mix(q.sh, ink, 0.4), opacity=0.7)
+    if kind == "donkey":
+        body.add(brush(_P([(70, -216), (30, -212), (-60, -210)], S), 6 * S, "taper"), mane, opacity=0.7)
+        body.add(brush(_P([(60, -214), (64, -180)], S), 5 * S, "taper"), mane, opacity=0.6)
+    dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=8, sw=q.sw, fur_n=34, fur_ang=2.8)
     ly = 1.0 if kind == "horse" else 0.82
     q.leg("leg_fb", [(78, legs_y + 4), (86, -96 * ly), (88, -30 * ly), (90, -8)], [17, 9, 7.5, 8], -2, far=True, top_ink_from=0)
     q.leg("leg_bb", [(-112, legs_y - 6), (-104, -120 * ly), (-128, -70 * ly), (-122, -28 * ly), (-120, -8)],
@@ -355,14 +400,13 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
     tr = tail and None
     tp0 = (-160 if kind == "horse" else -150, -232 if kind == "horse" else -196)
     if kind == "horse":
-        locks = [[tp0, (-190, -200), (-200, -140), (-188, -90)], [tp0, (-180, -196), (-176, -140), (-170, -96)],
-                 [tp0, (-196, -210), (-214, -160), (-214, -110)]]
+        locks = [[tp0, (-196, -214), (-226, -170), (-236, -110), (-220, -70)], [tp0, (-190, -200), (-200, -140), (-188, -84)],
+                 [tp0, (-180, -196), (-176, -140), (-166, -96)], [tp0, (-200, -226), (-246, -206), (-262, -160)],
+                 [tp0, (-186, -210), (-214, -150), (-206, -100)]]
         for i, L in enumerate(locks):
-            lp = brush(_P(L, S), 16 * S, lambda t: (1 - t ** 1.4) * 0.9 + 0.1, n=20)
-            tail.add(lp, mane, ink, q.sw * 0.8)
-        for i, L in enumerate(locks):
-            tip = _P(L, S)[-1]
-            tail.add(brush([_P(L, S)[-2], tip], 7 * S, "out", n=8), mane_tip, opacity=0.85)
+            lp = brush(_P(L, S), (18 - i) * S, lambda t: (1 - t ** 1.4) * 0.9 + 0.1, n=22)
+            tail.add(lp, vgrad((0, mane), (0.55, mane), (1, mane_tip)), ink, q.sw * 0.8)
+            tail.add(brush(_P(L[1:-1], S), 2 * S, "taper", n=10), mix(mane, "#ffffff", 0.25), opacity=0.6)
     else:
         tl = brush(_P([tp0, (-164, -170), (-166, -130)], S), 5 * S, "flat", n=12)
         tail.add(tl, coat, ink, q.sw * 0.8)
@@ -393,6 +437,10 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
     poly = hpath.poly(8)
     i0 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[1]))
     i1 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[-2]))
+    from kit import fur as _fur
+    _fur(hg, hpath, mix(q.sh, ink, 0.3), n=14, length=12, w=1.4, ang=2.4, spread=0.4, seed=4, op=0.55)
+    hg.rim(hpath, 5, mix(coat, "#fff6e0", 0.5), 0.6)
+    hg.rim(hpath, 5, q.ember, 0.5, side=(0.55, 0.83))
     hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(80, -60))
     nost = (mz[1][0] - 6, mz[1][1] + 8)
     hg.add(ellipse(nost, 4, 2.6, 0.5), mix(coat, "#000", 0.6))
@@ -405,16 +453,27 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
     mane_pts = [(-24, -36), (4, -80), (36, -124), (64, -152)] if kind == "horse" else [(-18, -30), (14, -62), (44, -96), (64, -108)]
     for i, p in enumerate(mane_pts + [lerp(mane_pts[j], mane_pts[j + 1], 0.5) for j in range(len(mane_pts) - 1)]):
         if kind == "horse":
-            tip = add(p, (-50 - 10 * (i % 3), 10 + 14 * (i % 2)))
-            lk = brush([p, add(lerp(p, tip, 0.5), (0, -14)), tip], 22, lambda t: (1 - t ** 1.3), n=14)
-            hg.add(lk, mane, ink, q.sw * 0.8)
-            hg.add(brush([lerp(p, tip, 0.55), tip], 9, "out", n=8), mane_tip, opacity=0.9)
+            for jj, (dx_, dy_, ww) in enumerate(((-84, 18, 34), (-56, 50, 26))):
+                tip = add(p, (dx_ - 12 * (i % 3), dy_ + 14 * (i % 2)))
+                mid = add(lerp(p, tip, 0.5), (8, -18 if jj == 0 else -6))
+                tip2 = add(tip, (-14, 16))
+                lk = brush([p, mid, tip, tip2], ww, lambda t: (1 - t ** 1.3), n=16)
+                hg.add(lk, vgrad((0, mane), (0.5, mane), (1, mane_tip)), ink, q.sw * 0.8)
+                hg.add(brush([lerp(p, mid, 0.4), mid, tip], 2.2, "taper", n=8), mix(mane, "#ffffff", 0.3), opacity=0.55)
         else:
             tip = add(p, (-14, -18))
             hg.add(brush([p, tip], 9, "head", n=6), mane, ink, q.sw * 0.6)
     if kind == "horse":
-        fl = brush([(70, -160), (90, -176), (104, -150)], 14, lambda t: 1 - t, n=10)
-        hg.add(fl, mane, ink, q.sw * 0.7)
+        for fl_pts in ([(70, -160), (98, -170), (112, -138)], [(74, -158), (106, -160), (110, -124)]):
+            fl = brush(fl_pts, 16, lambda t: 1 - t, n=10)
+            hg.add(fl, vgrad((0, mane), (1, mane_tip)), ink, q.sw * 0.7)
+        for i in range(3):
+            p0 = (166 + i * 6, -60 + i * 6)
+            hg.add(brush([p0, (p0[0] + 18, p0[1] - 8), (p0[0] + 32, p0[1] + 2)], 5 - i, "taper", n=8), "#f0e8f0", opacity=0.5)
+    else:
+        for i in range(4):
+            x = 124 + i * 5
+            hg.add(smooth([(x, -15), (x + 4, -15), (x + 2, -7, "s")], True), "#f4ecd8", ink, 0.6)
     head.extend(hg.mapped(T))
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
@@ -422,6 +481,7 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
         stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
         animal_eye(eg, ec, 24, 15 * (0.6 if st == "half" else 1), state=stt, glow=glow, ang=-0.35, ink=ink, lashes=False)
         if glow and stt == "open":
+            eg.add(ellipse(ec, 26, 18, -0.35), glow, opacity=0.22)
             eg.add(brush([(ec[0] - 16, ec[1] - 6), (ec[0], ec[1] - 12), (ec[0] + 14, ec[1] - 20)], 4.5, "taper"), ink)
         layers["eyes"][st] = eg.mapped(T)
     ch.set_layers(layers)
@@ -430,8 +490,8 @@ def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, m
 
 @character("kesi")
 def kesi():
-    return build_equine("kesi", "Keśī (horse demon)", 1.55, "horse", coat="#3e3242", coat_sh="#2a2230",
-                        mane="#1a0e14", mane_tip="#d8402a")
+    return build_equine("kesi", "Keśī (horse demon)", 1.55, "horse", coat="#5a4a64", coat_sh="#3e3248",
+                        mane="#1a0e14", mane_tip="#ff6a2a")
 
 
 @character("dhenuka")

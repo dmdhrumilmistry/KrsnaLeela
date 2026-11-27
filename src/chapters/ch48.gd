@@ -36,7 +36,7 @@ func play() -> void:
 	await say(k, "I came, as I promised. It was a small promise, but I kept it.", "smile")
 	await say(t, "Stay with me a while, dear one. Don't go! Please don't leave me alone tonight.", "cry")
 	var c := await ask("Yadu messenger", "What would you have done in Kṛṣṇa's place?", [
-		{"text": "Stayed a little to keep her happy.", "aff": {"gopi": 1}, "reply": "He gave her a little time, and a lot of love. He took the dust of her house to His head.", "reply_expr": "smile"},
+		{"text": "Stayed a little to keep her happy.", "aff": {"gopi": 1}, "reply": "He gave her a little time, and a lot of love.", "reply_expr": "smile"},
 		{"text": "Said, \"Another day, I have work.\"", "aff": {"elders": 1}, "reply": "He said something like that, with such sweetness she did not feel refused.", "reply_expr": "smile"},
 		{"text": "Brought her to Vraja.", "aff": {"sakha": 1}, "reply": "A lovely thought. But her home was in Mathurā, so He stayed and promised again.", "reply_expr": "smile"},
 	])
@@ -44,14 +44,14 @@ func play() -> void:
 	await narrate("Next the brothers go to the house of Akrūra, the uncle who came to Vraja to fetch them. He receives them with joy.")
 	var a := actor("akrura", "palace+-1,1", {"name": "Akrūra"})
 	remove(t)
-	await say(a, "Lord! It is a blessing that You came to my house. Your very feet purify the Ganges. I have only done what Kaṁsa asked — and I shall not forget it. Now, I ask You — go to Hastināpura, to the Pāṇḍavas, and see how they are being treated.", "cry")
+	await say(a, "Lord! It is a blessing that You came to my house. You and Balarāma have ended Kaṁsa and lifted the earth's burden, and now You honour my house with Your feet. I am the luckiest man in Mathurā.", "cry")
 	var r := await play_game("offer", {"title": "Welcome Kṛṣṇa to Akrūra's house", "items": [
 		{"icon": "keep_lotus", "name": "Lotus flowers", "good": true},
 		{"icon": "keep_lamp", "name": "A lamp", "good": true},
 		{"icon": "keep_garland", "name": "A garland", "good": true},
 		{"icon": "keep_ball", "name": "A rough dice game", "good": false},
 		{"icon": "keep_horn", "name": "A war horn", "good": false}], "need": 3})
-	await say(k, "Uncle, you are a friend of the Pāṇḍavas, and they are My aunt Kuntī's sons. Go and see them. See how things are in Hastināpura, and bring Me news.", "smile")
+	await say(k, "Uncle, you are like a father and a teacher to Us, and We depend on you. The Pāṇḍavas, My aunt Kuntī's sons, live in Hastināpura now under Dhṛtarāṣṭra, and I hear they are not treated fairly. Go and see them. See how things are in Hastināpura, and bring Me news.", "smile")
 	await narrate("That is how Kṛṣṇa honours devotees: with His time, with His presence, and with an errand that makes them feel important.")
 	await scene("gokula", {"time": "afternoon", "music": "vraja_day", "mood": "warm"})
 	m = actor("soldier", "courtyard", {"name": "Yadu messenger"})

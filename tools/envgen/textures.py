@@ -14,6 +14,7 @@ def base(doc, col, W=S, H=S):
 
 
 def mottle(doc, rng, cols, n, rmin, rmax, op, W=S, H=S, wrap_y=True):
+    """Soft-edged colour patches: each blob is three nested translucent shapes."""
     by = {c: [] for c in cols}
     for _ in range(n):
         c = (rng.uniform(0, W), rng.uniform(0, H))
@@ -21,7 +22,10 @@ def mottle(doc, rng, cols, n, rmin, rmax, op, W=S, H=S, wrap_y=True):
         pts = wobble_closed(ellipse_pts(c, r * rng.uniform(0.8, 1.3), r, 22, rng.uniform(0, 6)), r * 0.15, rng)
         by[rng.choice(cols)].append(pts)
     for col, ps in by.items():
-        doc.polys(tiled(ps, W, H, True, wrap_y), col, op=op, smooth=True)
+        for k in (1.0, 0.72, 0.45):
+            sc = [[(cc[0] + (p[0] - cc[0]) * k, cc[1] + (p[1] - cc[1]) * k) for p in P]
+                  for P in ps for cc in [(sum(q[0] for q in P) / len(P), sum(q[1] for q in P) / len(P))]]
+            doc.polys(tiled(sc, W, H, True, wrap_y), col, op=op * 0.4, smooth=True)
 
 
 def blades(doc, rng, cols, n, L=(8, 16), w=(2.4, 4.0), ang=(-math.pi / 2, 0.55), W=S, H=S, wrap_y=True, ops=None):
@@ -140,7 +144,17 @@ def tex_dirt():
             pts.append(add(pts[-1], (rng.uniform(-14, 14), rng.uniform(-14, 14))))
         cr += ink_open(pts, 1.1, rng, kind="taper")
     doc.polys(tiled(cr, S, S), INK, op=0.25)
-    pebbles(doc, rng, 46, ["#b9a68a", "#a89580", "#cdbb9c", "#9c8a76"], (2.5, 7))
+    # faint cow hoof prints
+    hp = []
+    for k in range(9):
+        c = (rng.uniform(0, S), rng.uniform(0, S))
+        a = rng.uniform(-0.4, 0.4)
+        for side in (-1, 1):
+            q = polar(c, 3.2, a + side * math.pi / 2)
+            hp.append(wobble_closed(ellipse_pts(q, 2.6, 6, 10, a), 0.4, rng))
+    doc.polys(tiled(hp, S, S), "#9c7a50", op=0.45)
+    pebbles(doc, rng, 40, ["#c9b48e", "#b89f7c", "#d8c6a2", "#a8927a"], (2.5, 6.5))
+    pebbles(doc, rng, 6, ["#c9b48e", "#b89f7c"], (8, 12))
     # a few dry grass blades and fallen leaves at the edges of use
     blades(doc, rng, ["#a39652", "#8f8648"], 60, L=(5, 10), w=(1.4, 2.2))
     return doc
@@ -335,26 +349,27 @@ def tex_stone():
     doc = Doc(S, S)
     mortar = "#8a5a44"
     base(doc, mortar)
-    rows = 8
+    rows = 4
     bh = S / rows
     for r in range(rows):
         y0 = r * bh
-        off = (r % 2) * 64 + rng.uniform(-8, 8)
-        x = off - 128
-        while x < S + 128:
-            w = rng.choice([96, 128, 128, 160])
+        off = (r % 2) * 128 + rng.uniform(-16, 16)
+        x = off - 256
+        while x < S + 256:
+            w = rng.choice([192, 256, 256, 320])
             x0 = x + 3
             x1 = x + w - 3
             pts = [(x0 + 3, y0 + 3), (x1 - 2, y0 + 3), (x1, y0 + bh - 4), (x0 + 1, y0 + bh - 3)]
-            pts = wobble_closed(resample(pts, 6, True), 1.2, rng)
+            pts = wobble_closed(resample(pts, 8, True), 1.6, rng)
             col = rng.choice(["#cf8f6a", "#c98466", "#d69b74", "#c27c5e", "#d4a07a"])
             for P in tiled([pts], S, S):
                 doc.fill(P, col)
-                doc.polys(edge_band(P, 6, SHADOW_DIR, 0.2, max_k=0), shade(col, 0.82))
-                doc.polys(edge_band(P, 3, LIGHT, 0.4, max_k=0), tint(col, 0.35))
+                doc.polys(edge_band(P, 9, SHADOW_DIR, 0.2, max_k=0), shade(col, 0.84))
+                doc.polys(edge_band(P, 4, LIGHT, 0.4, max_k=0), tint(col, 0.35))
+                doc.lines(hatch(Region(edge_band(P, 9, SHADOW_DIR, 0.2, max_k=0)), rng, -1.0, 5), INK, 0.8, op=0.2)
             # chisel marks
             cm = []
-            for k in range(rng.randint(2, 5)):
+            for k in range(rng.randint(5, 10)):
                 p = (rng.uniform(x0 + 8, x1 - 8), rng.uniform(y0 + 8, y0 + bh - 10))
                 cm.append((p, add(p, (rng.uniform(4, 9), rng.uniform(-2, 2)))))
             doc.lines(tiled_segs(cm, S, S), shade(col, 0.8), 1.0, op=0.6)
@@ -510,7 +525,7 @@ TEXTURES = {
     "tex_mud_wall": _t(tex_mud_wall, 2.0),
     "tex_wall_band": _t(tex_wall_band, 2.0, "512x256, tiles horizontally only; one tile = 2 m wide x 1 m tall"),
     "tex_thatch": _t(tex_thatch, 2.0, "straw runs along -y (down the slope): map v down the roof"),
-    "tex_stone": _t(tex_stone, 2.0, "8 courses per tile (25 cm blocks)"),
+    "tex_stone": _t(tex_stone, 2.0, "red sandstone ashlar, 4 courses per tile (50 cm courses)"),
     "tex_marble": _t(tex_marble, 2.0, "2x2 slabs with inlay at the joints"),
     "tex_wood": _t(tex_wood, 1.0, "4 vertical planks; grain along y"),
 }

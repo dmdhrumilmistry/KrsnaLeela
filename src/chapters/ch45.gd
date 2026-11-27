@@ -55,7 +55,7 @@ func play() -> void:
 	await cam("center", 9.0, 0.01)
 	await narrate("The brothers served their teacher as Their duty. They learned the four Vedas, the sixty-four arts, archery, politics, logic. When the lessons were done, They asked what They should give as tuition. The wise teacher, seeing Their power, asked for something no one could give.")
 	await say(sg, "My son died in the sea at Prabhāsa, taken by a demon, a conch-shaped sea-monster. Bring him back to me.", "sad")
-	var q := await quiz(kv, "{name}, do you know what we did, in the ocean?", ["Asked the sea-god Varuṇa politely, then found the demon Pañcajana", "Built a bridge over the waves", "Waited for the tide to give the boy back"], 0,
+	var q := await quiz(kv, "{name}, do you know what we did, in the ocean?", ["Asked the ocean politely, then found the demon Pañcajana", "Built a bridge over the waves", "Waited for the tide to give the boy back"], 0,
 		"Right! The sea offered his respects, but the child was with a conch-demon. We took the demon's shell.",
 		"We asked the ocean. The ocean pointed us to the demon Pañcajana, who lived inside a conch. That conch is now My Pāñcajanya.")
 	await narrate("They did not find the boy inside the demon, so They went to the city of Yama, the lord of death. Yama bowed to the brothers. They brought Sāndīpani's son back, just as he had been, and gave him to his father.")

@@ -353,8 +353,10 @@ def broadleaf(seed, W, H, pal, sty, bark=BARK, env=(0.5, 0.36, 0.44, 0.3), count
     set_precision(0)
     doc = Doc(W, H)
     gy = H - 22
-    C = (W * env[0], H * env[1])
-    RX, RY = W * env[2], H * env[3]
+    C = (W * env[0] + lean * W * 0.04, H * (env[1] + 0.035))
+    RX, RY = W * env[2], H * env[3] * 1.08
+    trunk_w *= 1.15
+    flare *= 1.2
     cx = W * 0.5
     ground_base(doc, rng, cx, gy, base_w or trunk_w * 1.6, tufts=0, stones=0)
     clumps = layout(rng, C, RX, RY, *counts, kr=kr, bottom_flat=under_flat)
@@ -567,7 +569,7 @@ def banyan_roots(doc, rng, wood, clumps, gy, phase):
         x = W * rng.uniform(0.1, 0.9)
         if abs(x - W / 2) < 70:
             continue
-        y0 = rng.uniform(0.38, 0.5) * doc.h
+        y0 = rng.uniform(0.5, 0.6) * doc.h
         reach = rng.random() < 0.22 and abs(x - W / 2) > 140
         y1 = gy + 2 if reach else y0 + rng.uniform(80, 300)
         pts = [(x, y0), (x + rng.uniform(-6, 6), (y0 + y1) / 2), (x + rng.uniform(-10, 10), y1)]
