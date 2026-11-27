@@ -28,17 +28,17 @@ func play() -> void:
 	var sa := actor("king", "left+0,1", {"name": "Satrājit", "state": "sleep"})
 	await cam("center", 10.0, 0.01)
 	await narrate("The princes Akrūra and Kṛtavarmā, who had wanted to marry Satyabhāmā, were angry that Satrājit gave her to Kṛṣṇa. They urged a man called Śatadhanvā to steal the jewel.")
-	await narrate("One night, while Satrājit slept, Śatadhanvā crept into his house and killed him, taking the jewel. The household cried out. Satyabhāmā rode to Hastināpura, where Kṛṣṇa was visiting the Pāṇḍavas, and told Him what happened.")
+	await narrate("One night, while Satrājit slept, Śatadhanvā crept into his house and killed him, taking the jewel. The household cried out. Kṛṣṇa was away in Hastināpura, mourning with the Kauravas over a false report that the Pāṇḍavas had burned in the lac house. Satyabhāmā went there and told Him what had happened.")
 	await say("Nanda", "He is the first person she has run to. Does that tell you something?", "smile")
 	var d := await ask("Nanda", "What would Kṛṣṇa do, hearing this news?", [
 		{"text": "Return at once.", "aff": {"elders": 1}, "prema": 1, "reply": "He did. With Balarāma, at once.", "reply_expr": "happy"},
 		{"text": "Stay and finish His visit.", "aff": {"sakha": 1}, "reply": "He cannot. Nothing is more important than justice.", "reply_expr": "smile"},
 	])
-	await narrate("Śatadhanvā, afraid, went to Akrūra for help. But Akrūra, the same Akrūra who wept at the Yamunā, would not shelter a murderer against Kṛṣṇa. He refused. Śatadhanvā fled on a mare that could run a hundred leagues in a day, leaving the jewel with Akrūra, to be safe.")
+	await narrate("Śatadhanvā, afraid, went to Akrūra for help. But Akrūra, the same Akrūra who wept at the Yamunā, would not shelter a murderer against Kṛṣṇa. He refused. Śatadhanvā fled on a mare that could run a hundred leagues, leaving the jewel with Akrūra, to be safe.")
 	var r := await play_game("dodge", {"hazard": "debris", "seconds": 8.0, "density": 0.5})
 	await narrate("Kṛṣṇa and Balarāma chased him in a chariot until the mare dropped dead of exhaustion. Śatadhanvā ran on foot. Kṛṣṇa ran after him on foot, and killed him with His discus. Searching his clothes, they found nothing: no jewel.")
 	await say("Balarāma", "Kṛṣṇa, he gave it to Akrūra. I'm sure of it. Go to the city and look. I will go to Mithilā and visit our old friend King Janaka.", "calm")
-	await narrate("Balarāma went to Mithilā and stayed for a time. There He taught the mace to Duryodhana. Meanwhile, in Dvārakā, bad omens grew: no rain, sickness, and famine.")
+	await narrate("Balarāma went to Mithilā and stayed for a time. There He taught the mace to Duryodhana. Meanwhile, in Dvārakā, calamities of body and mind began to plague the city.")
 	await scene("hall", {"vision": true, "time": "morning", "music": "story", "mood": "gold"})
 	var kk := actor("krsna_prince", "before_throne+0,1.5")
 	var ak := actor("akrura", "center+0,1.5", {"name": "Akrūra"})

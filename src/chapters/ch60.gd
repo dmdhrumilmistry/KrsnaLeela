@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("Rukmiṇī's palace is full of jewels, pearl canopies, lamps, and fragrance. Kṛṣṇa is sitting on a couch. Rukmiṇī, His chief queen, stands by with a white chowrī in her hand, fanning Him. Her servants wait on the walls.")
 	await narrate("Kṛṣṇa, who always knows the nicest way to speak, begins to laugh. He wants to hear her say something she has never said out loud.")
 	await say(k, "Princess, kings desired you: Śiśupāla, Jarāsandha, many more. They were strong, rich, handsome. Why did you choose Me instead? I am afraid of the kings, I live in the sea, I have no throne. Might you not have done better?", "mischief")
-	await say(k, "Your brother meant well. And I'm an odd husband: I'm poor in friends, I do not follow custom, I have no riches… Perhaps you should find someone who suits you.", "mischief")
+	await say(k, "And I'm an odd husband: I'm poor in friends, I do not follow custom, I have no riches… Perhaps you should find someone who suits you.", "mischief")
 	await narrate("Rukmiṇī, who had never heard such words from her husband, stops fanning. Her heart sinks. Her eyes fill with tears, and she can hardly breathe. She drops the fan, and sinks to the floor.")
 	var d := await ask("Pilgrim from Dvārakā", "What should Kṛṣṇa do, now that she has fainted?", [
 		{"text": "Run to her at once and lift her.", "aff": {"gopi": 1}, "prema": 1, "reply": "He did. He leapt from the couch.", "reply_expr": "happy"},

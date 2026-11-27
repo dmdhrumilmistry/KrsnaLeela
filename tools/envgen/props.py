@@ -742,29 +742,40 @@ def mortar():
 def peacock():
     rng = random.Random(611)
     set_precision(1)
-    W, H = 420, 300
+    W, H = 500, 300
     doc = Doc(W, H)
     gy = H - 10
-    contact(doc, 170, gy, 180)
-    # tail trailing to the right on the ground
-    tail = []
-    for k in range(9):
-        a = 0.08 + (k - 4) * 0.05
-        L = rng.uniform(230, 270)
-        tail.append((a, L))
-    base = (170, gy - 50)
-    for a, L in sorted(tail, key=lambda t: -abs(t[0])):
-        end = (base[0] + math.cos(a) * L, min(gy - 8, base[1] + math.sin(a) * L + 30))
-        lp = leaf(base, math.atan2(end[1] - base[1], end[0] - base[0]), dist(base, end), 44, 0.02, n=8, wide_at=0.7,
-                  tip=0.6)
-        doc.path(smooth_d(lp), "#3e7a4a", INK, 1.3)
-        # eye spots along the feather
-        for t in (0.55, 0.78, 0.97):
-            p = lerp(base, end, t)
-            doc.path(ellipse_d(p, 9, 6), "#e2b83a")
-            doc.path(ellipse_d(p, 6, 4), "#2a8a8a")
-            doc.path(ellipse_d(p, 3.2, 2.4), "#1b2e6a")
-        doc.open_lines([[base, end]], "#c7b45a", 1.0, op=0.8)
+    contact(doc, 200, gy, 300)
+    # train of long feathers trailing to the right and resting on the ground
+    base = (176, gy - 52)
+    feathers = []
+    for k in range(15):
+        u = k / 14
+        L = 150 + 140 * math.sin(math.pi * u * 0.9) + rng.uniform(-12, 12)
+        end = (base[0] + L, gy - 8 - 46 * (1 - u) ** 1.5 + rng.uniform(-4, 4))
+        feathers.append((u, end))
+    for u, end in sorted(feathers, key=lambda f: -abs(f[0] - 0.5)):
+        mid = lerp(base, end, 0.5)
+        mid = (mid[0], mid[1] + 10 + 8 * u)
+        spine = cr_sample([base, mid, end], False, 8)
+        m = len(spine)
+        ws = [3 + 16 * (i / (m - 1)) ** 1.6 for i in range(m)]
+        poly = brush_poly(spine, ws)
+        col = mix("#2f6a46", "#4f8a3e", u)
+        doc.path(poly_d(poly), col, INK, 1.1)
+        barbs = []
+        for i in range(2, m - 2, 2):
+            p = spine[i]
+            d = norm(sub(spine[i + 1], spine[i - 1]))
+            nn = (-d[1], d[0])
+            for sd in (-1, 1):
+                barbs.append((p, add(p, add(mul(nn, sd * ws[i] * 0.5), mul(d, 4)))))
+        doc.lines(barbs, "#a8b84a", 0.8, op=0.7)
+        e = spine[-3]
+        ang = math.atan2(end[1] - spine[-5][1], end[0] - spine[-5][0])
+        for rr, cc in ((11, "#d9b13a"), (8, "#2a9a8a"), (5, "#1d3f8a"), (2.4, "#0f1f3a")):
+            doc.path(smooth_d(ellipse_pts(e, rr * 1.25, rr * 0.85, 16, ang)), cc)
+        doc.path(smooth_d(ellipse_pts(e, 11 * 1.25, 11 * 0.85, 16, ang)), "none", INK, 0.9)
     # body
     body = [(120, gy - 30), (150, gy - 76), (196, gy - 88), (230, gy - 64), (226, gy - 36), (190, gy - 24)]
     shaded_shape(doc, resample(cr_sample(body, True, 4), 4, True), "#2160a8", rng, sh="#143c78", band=18,
@@ -787,7 +798,7 @@ def peacock():
         tip = polar((156, gy - 156), 22, a)
         doc.path(poly_d([(156, gy - 156), tip], False), "none", INK, 1.0)
         doc.circles([(tip, 2.6)], "#2a6ab0")
-    doc.anchor = (190, gy)
+    doc.anchor = (230, gy)
     return doc
 
 

@@ -2,8 +2,8 @@
 Dvārakā and Kurukṣetra characters."""
 import math
 from body import Biped, Look
-from geom import Group, smooth, ellipse, circle, add, halfplane
-from kit import brush, shade_in, W_SIL
+from geom import Group, smooth, ellipse, circle, add, halfplane, vgrad
+from kit import brush, shade_in, W_SIL, fur
 from palette import (INK, SKIN, GOLD, YELLOW_SILK, RUBY, EMERALD, PEARL, SAPPHIRE, shade, light, mix)
 from characters import character, EYES_BROWN, EYES_AMBER, EYES_HAZEL, EYES_KRSNA, EYES_DARK, EYES_BLUEGREY
 import hair as H
@@ -77,23 +77,29 @@ def narada():
 
 
 def _brahma_faces(hg, f, an):
-    """Two extra faces (profiles) behind the main face."""
+    """Two serene side faces (profiles, eyes closed in meditation) behind the main face."""
     R = f.R
     side = Group()
-    for sx, cx in ((-1, -0.80), (1, 0.98)):
-        def P(x, y):
-            return (cx * R + sx * -x * R * 0.78, (y * 0.85 + 0.22) * R)
-        pts = [P(0.2, -0.95), P(-0.45, -0.75), P(-0.62, -0.35), P(-0.66, -0.05), (P(-0.80, 0.22)[0], P(-0.80, 0.22)[1]),
-               P(-0.63, 0.32), P(-0.66, 0.44), P(-0.58, 0.56), P(-0.62, 0.68), P(-0.42, 0.88), P(0.1, 0.88), P(0.6, 0.5),
-               P(0.75, 0.0), P(0.6, -0.6)]
+    for sx, cx, cy in ((-1, -0.86, 0.16), (1, 1.04, 0.14)):
+        def P(x, y, s_=None):
+            q = (cx * R + sx * -x * R * 0.72, (y * 0.78 + cy) * R)
+            return q + ((s_,) if s_ else ())
+        pts = [P(0.40, -0.95), P(-0.30, -0.82), P(-0.58, -0.45), P(-0.62, -0.18), P(-0.70, -0.10), P(-0.64, 0.02),
+               P(-0.80, 0.28, "s"), P(-0.64, 0.36), P(-0.67, 0.46), P(-0.60, 0.52), P(-0.64, 0.62), P(-0.50, 0.80),
+               P(0.10, 0.85), P(0.55, 0.45), P(0.70, -0.10), P(0.62, -0.62)]
         fp = smooth(pts, True)
-        side.add(fp, mix(f.skin, f.skin_sh, 0.35))
-        side.ink(fp, W_SIL * R / 46, f.ink)
-        side.add(brush([P(-0.52, 0.0), P(-0.40, 0.06), P(-0.28, 0.02)], 0.05 * R, "taper"), f.ink)
-        side.add(brush([P(-0.56, -0.16), P(-0.30, -0.20)], 0.035 * R, "taper"), f.ink, opacity=0.8)
-        bd = smooth([P(-0.62, 0.50), P(-0.20, 0.70), P(0.25, 0.60), P(0.10, 1.25), (P(-0.25, 1.55)[0], P(-0.25, 1.55)[1], "s"),
-                     P(-0.55, 1.05)], True)
-        side.add(bd, "#f4f1ea", f.ink, 0.9)
+        side.add(fp, vgrad((0, mix(f.skin, f.skin_hi, 0.3)), (1, mix(f.skin, f.skin_sh, 0.45))))
+        shade_in(side, fp, halfplane(P(0.2, -1.2), P(0.2, 1.2)) if sx > 0 else halfplane(P(0.2, 1.2), P(0.2, -1.2)), f.skin_sh)
+        side.ink(fp, W_SIL * R / 46 * 0.9, f.ink)
+        side.add(brush([P(-0.50, 0.0), P(-0.38, 0.06), P(-0.24, 0.02)], 0.045 * R, "lash", n=10), f.ink)
+        side.add(brush([P(-0.50, -0.18), P(-0.36, -0.24), P(-0.22, -0.20)], 0.035 * R, "taper"), "#ece6dc")
+        side.add(brush([P(-0.66, 0.44), P(-0.58, 0.46)], 0.03 * R, "taper", n=4), "#b0705a")
+        side.add(brush([P(-0.12, -0.36), P(-0.14, -0.16)], 0.05 * R, "taper"), "#d0242f")
+        bd = smooth([P(-0.62, 0.40), P(-0.30, 0.55), P(0.20, 0.50), P(0.18, 1.10), P(-0.10, 1.55, "s"), P(-0.48, 1.05),
+                     P(-0.66, 0.62)], True)
+        side.add(bd, vgrad((0, "#fbf8f2"), (1, "#d8d2c6")), mix("#f4f1ea", f.ink, 0.55), 0.8)
+        for k_ in range(3):
+            side.add(brush([P(-0.40 + k_ * 0.2, 0.70), P(-0.30 + k_ * 0.18, 1.15)], 0.02 * R, "taper"), "#b8b0a4", opacity=0.8)
     hg.els[0:0] = side.els
 
 
@@ -388,7 +394,8 @@ def jambavan():
     fur, fur_sh = "#5a3e2e", "#402a1e"
     L = Look(fur, fur_sh, hair=fur, ink="#2a1a14")
     b = Biped("jambavan", "Jāmbavān", "man", L, s=1.25, wide=1.3, belly=14)
-    b.head(dict(iris=EYES_AMBER, blush_op=0.0, lips="#3a2018", brow_col="#2a1a14", snout="#8a6a50", eye_scale=0.8),
+    b.head(dict(iris=EYES_AMBER, blush_op=0.0, lips="#3a2018", brow_col="#e8e0d4", snout="#9a7a5e", eye_scale=0.8,
+                no_ear=True, elder=True),
            lambda R: H.bear(R, fur), earrings=None)
     b.torso_skin(navel=False, chest_lines=False)
     b.dhoti("#c8892e", "#9a6a22", border="#6a2a2a", sash="#6a2a2a", hem=-80)

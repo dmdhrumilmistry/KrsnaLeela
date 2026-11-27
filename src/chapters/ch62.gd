@@ -27,7 +27,7 @@ func play() -> void:
 	var us := actor("rukmini", "before_throne+0,1", {"name": "Ūṣā", "state": "sleep"})
 	var ci := actor("gopi_b", "left+0,1", {"name": "Citralekhā"})
 	await cam("center", 8.0, 0.01)
-	await narrate("In the city of Śoṇitapura lives King Bāṇa, who has a thousand arms and a great devotion to Śiva. He has a daughter, Ūṣā. One night she dreams of a young man, dark and beautiful, with lotus eyes and long arms. She sees him; she even marries him, in the dream. Then she wakes, and he is not there.")
+	await narrate("In the city of Śoṇitapura lives King Bāṇa, who has a thousand arms and a great devotion to Śiva. He has a daughter, Ūṣā. One night she dreams of a young man, dark and beautiful, with lotus eyes and long arms. She sees him, and is with him in the dream. Then she wakes, and he is not there.")
 	await say(us, "Where are you? Where did you go, my love? Where are you?", "cry")
 	await say(ci, "Ūṣā, who are you speaking to?", "surprised")
 	await narrate("Ūṣā's friend Citralekhā, the minister's daughter, is a gifted artist, with a kind of magic in her brush. She says: 'I will paint every young man in the three worlds, and you must show me which one.'")

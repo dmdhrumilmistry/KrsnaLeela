@@ -45,11 +45,11 @@ func play() -> void:
 		{"text": "He gave too many cows.", "aff": {"elders": 1}, "reply": "That is not a sin. Try again.", "reply_expr": "smile"},
 		{"text": "He forgot who he gave to.", "aff": {"forest": 1}, "reply": "Close. A cow was given twice.", "reply_expr": "smile"},
 	])
-	await say(ng, "One day a cow of a poor brāhmaṇa strayed into my herd, and I gave her away, by mistake. The first brāhmaṇa found her with the second. They quarrelled over her in front of me. I begged them to take a hundred thousand cows each, but neither would take anything but his own.", "sad")
+	await say(ng, "One day a cow of a worthy brāhmaṇa strayed into my herd, and I gave her away, by mistake. The first brāhmaṇa found her with the second. They quarrelled over her in front of me. I begged them to forgive me and offered a hundred thousand of my best cows in her place, and then ten thousand more, but neither would take anything but his own.", "sad")
 	await say(ng, "Later I died, and was brought before Yama, the judge. He said: 'Which will you face first, your good or your bad?' I said, 'The bad.' And so I fell, as a lizard in a well, to live with my guilt for a very long time. But through it all, I remembered You.", "cry")
 	await narrate("Nṛga bows his head to Kṛṣṇa's feet. A celestial chariot comes down for him, and he rises to heaven, folding his hands.")
 	await say(kk, "My friends. Look at what happened. A king who gave more cows than anyone, and yet suffered, just because he took one cow that wasn't his. If this is what happens to a king for a mistake, what happens to those who knowingly take a brāhmaṇa's wealth?", "calm")
-	await say(kk, "Never take what belongs to the poor, or to a teacher, or to someone who has no one to protect them. Even by accident, the weight stays. I tell you this so you don't fall into it.", "calm")
+	await say(kk, "Never take what belongs to a brāhmaṇa, or to a teacher, or to anyone who has no one to protect them. Even by accident, the weight stays. I tell you this so you don't fall into it.", "calm")
 	var q := await quiz("Ghee-Uncle", "{name}, what was the lesson?", ["Never take what belongs to others, least of all the poor", "Never look in wells", "Give no cows at all"], 0,
 		"Yes! A good-hearted king still lost much for one careless gift.",
 		"Never take what belongs to others. And — secondly, perhaps — look in wells carefully.")

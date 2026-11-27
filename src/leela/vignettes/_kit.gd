@@ -151,8 +151,9 @@ func earned(keys: Array, need: int) -> bool:
 	return s >= need
 
 
+## Does the player have this keepsake? (`--keeps` says yes, to test.)
 func has_keep(id: String) -> bool:
-	if "--generous" in OS.get_cmdline_user_args():
+	if "--keeps" in OS.get_cmdline_user_args():
 		return true
 	return id in Game.keepsakes
 

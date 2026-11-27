@@ -29,7 +29,7 @@ func _play() -> Dictionary:
 	var area := make_panel(params.get("title", "Where is the butter?"), params.get("hint", "Watch the pots, then pick the one hiding the butter!"), Vector2(860, 500))
 	await get_tree().process_frame
 	var spacing := minf(210.0, (area.size.x - 100.0) / n)
-	var y := area.size.y * 0.5 - 20.0
+	var y := area.size.y * 0.5 - 60.0
 	for s in n:
 		_slots.append(Vector2(area.size.x * 0.5 + (s - (n - 1) * 0.5) * spacing - POT * 0.5, y))
 		_order.append(s)

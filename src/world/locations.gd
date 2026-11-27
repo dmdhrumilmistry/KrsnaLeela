@@ -411,7 +411,7 @@ static func _pasture(s: Stage, opts: Dictionary) -> void:
 static func _yamuna(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = opts.get("seed", 51)
-	_ground(s, {"river_z": -6.5, "river_w": 11.0, "seed": rng.seed, "grass": SAND.lerp(GRASS, 0.5), "grass2": SAND, "bump": 0.15, "sand": 0.45})
+	_ground(s, {"river_z": -6.5, "river_w": 11.0, "seed": rng.seed, "grass": SAND.lerp(GRASS, 0.5), "grass2": SAND, "bump": 0.15, "sand": 0.1})
 	s.bounds = Rect2(-17, -2.2, 34, 9)
 	_far_hills(s, rng, Color(0.56, 0.64, 0.52), -45, false)
 	var kd := M.kadamba(13, 6.0)
@@ -466,7 +466,7 @@ static func _govardhana(s: Stage, opts: Dictionary) -> void:
 	_far_hills(s, rng, Color(0.56, 0.62, 0.52), -55)
 	if Art.env_manifest.cards.has("govardhana"):
 		# the illustrated hill: a card that can be lifted like an umbrella
-		var card := s.add_card("govardhana", Vector3(0, -0.6, -13.0), {"ground": false, "keep_y": true, "scale": 0.55})
+		var card := s.add_card("govardhana", Vector3(0, -0.4, -26.0), {"ground": false, "keep_y": true, "scale": 0.6})
 		card.name = "Govardhana"
 		s.set_meta("hill", card)
 		_scatter_trees(s, rng, 20, Rect2(-36, -20, 18, 30), Rect2())

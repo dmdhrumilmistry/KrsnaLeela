@@ -18,7 +18,7 @@ func play() -> void:
 	await cam(m, 8.0, 0.01)
 	await narrate("The Yadu messenger shakes the dust off his cloak. In Dvārakā, he says, news came from Indra, king of heaven: a demon named Naraka had stolen the earrings of Aditi, the mother of the gods, and snatched sixteen thousand princesses from their homes.")
 	await say(s, "Sixteen thousand? How big is his palace?", "surprised")
-	await say(m, "A fortress, Śrīdāmā. Six walls, one inside another: first of stone, then water, then fire, then wind, then a belt of iron spikes and poison, and the last of mountains. And demons guarding every gate.", "calm")
+	await say(m, "A fortress, Śrīdāmā. Layer on layer of defences: hills of rock, machines that shot weapons, barriers of water, fire and wind, and a net of wire cables. And a five-headed demon sleeping in the moat.", "calm")
 	var c := await ask(m, "If you had to break into a fortress like that, what would you bring?", [
 		{"text": "A very big club.", "aff": {"sakha": 1}, "reply": "Good. Kṛṣṇa's club and discus are both ready.", "reply_expr": "smile"},
 		{"text": "A friend who can fly.", "aff": {"forest": 1}, "prema": 1, "reply": "Yes! He called Garuḍa, the great eagle.", "reply_expr": "happy"},
@@ -29,8 +29,8 @@ func play() -> void:
 	var sb := actor("satyabhama", "center+1.6,1.5", {"name": "Satyabhāmā"})
 	var ga := actor("demigod", "left+0,1", {"name": "Garuḍa"})
 	await cam("center", 10.0, 0.01)
-	await narrate("Kṛṣṇa mounts Garuḍa, the king of birds, with His wife Satyabhāmā beside Him. Together they fly over the sea and the mountains to the island of Prāgjyotiṣa. Satyabhāmā is the one who has asked to go: Naraka is the son of the Earth, and she is the Earth's descendant in a way.")
-	await narrate("At the first wall, Kṛṣṇa smashes the stone gate with His club. At the second, His arrows split the water. At the third, they cut through fire. Garuḍa beats his wings and blows away the wind of the fourth. Kṛṣṇa's discus cuts the iron spikes. At the sixth, Mura the five-headed demon rises and attacks.")
+	await narrate("Kṛṣṇa mounts Garuḍa, the king of birds, with His wife Satyabhāmā beside Him. Together they fly over the sea and the mountains to Prāgjyotiṣa, Naraka's city.")
+	await narrate("Kṛṣṇa smashes the rock hills with His club and the weapon-machines with His arrows. His discus cuts through the fire, water and wind, and His sword slices the wire cables. Then He blows His conch, and the fortress's spells shatter. Out of the moat, Mura the five-headed demon rises and attacks.")
 	var r := await play_game("dodge", {"hazard": "fire", "seconds": 9.0, "density": 0.7})
 	await narrate("Mura swallows the world with his five mouths and roars. Kṛṣṇa takes aim with His discus, and in an instant, Mura's heads are gone. His seven sons rush out to avenge him. They, too, are finished.")
 	await narrate("Naraka himself comes out on a huge elephant, with a spear in his hand, and fights. Satyabhāmā watches, smiling at the sight of her Lord facing an army alone. Kṛṣṇa's discus flies.")
@@ -59,5 +59,5 @@ func play() -> void:
 		{"text": "Yes, I'm sure He does.", "aff": {"gopi": 1}, "prema": 1, "reply": "He asks about Vraja every day. I swear it.", "reply_expr": "smile"},
 		{"text": "I don't know.", "aff": {"sakha": 1}, "reply": "He does. He says so, to anyone who will listen.", "reply_expr": "smile"},
 	])
-	remember("The Yadu messenger told how Kṛṣṇa broke six walls of fortress and freed sixteen thousand princesses. For each of them, He has a palace and a place. Surely, then, He has one for Vraja too.")
+	remember("The Yadu messenger told how Kṛṣṇa broke through the fortress's defences and freed sixteen thousand princesses. For each of them, He has a palace and a place. Surely, then, He has one for Vraja too.")
 	await close_card()

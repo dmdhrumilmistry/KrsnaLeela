@@ -33,7 +33,7 @@ func play() -> void:
 		go(p, b.global_position + Vector3(0, 0, 0.8), true)
 		pose(p, "hug")
 	await wait(0.6)
-	await narrate("The whole village runs. Nanda, who knows Balarāma's steps in the dust from far away, hurries out. Yaśodā, who was churning curd, drops the rope. Rohiṇī, His own mother, comes out last, because she is crying.")
+	await narrate("The whole village runs. Nanda, who knows Balarāma's steps in the dust from far away, hurries out. Yaśodā, who was churning curd, drops the rope.")
 	await walk_all([[b, "courtyard+-0.5,1.5"], [n, "courtyard+0.8,1.4"], [y, "courtyard+-1.8,1.4"]])
 	await say(n, "Rāma! Rāma, my son! You have come!", "cry")
 	await say(b, "Bābā. Mā. My dear father, my dear mother. I've come home.", "cry")
@@ -68,10 +68,10 @@ func play() -> void:
 	var g2 := actor("gopi_b", "bank+2,1")
 	var pl := me("bank+-1,2.4")
 	await cam(bl, 9.0, 0.01)
-	await narrate("The Yamunā glitters under the moon. The air is sweet, the water cool. Balarāma is happy, and a little more playful than usual. He turns to the river and calls.")
+	await narrate("The Yamunā glitters under the moon. The air is sweet, the water cool. Balarāma, who has been sipping the sweet vāruṇī that a hollow tree nearby sends down for Him, is happy, and a little more playful than usual. He turns to the river and calls.")
 	await say(bl, "Yamunā! Come here! I want to bathe with the gopīs!", "happy")
 	await wait(1.0)
-	await narrate("The river does not come. She laughs a little, in ripples, but she does not move. She thinks He is just playing.")
+	await narrate("The river does not come. She laughs a little, in ripples, but she does not move. She thinks the sweet drink has gone to His head.")
 	await say(bl, "You disobey Me? Then I'll drag you with My plough.", "mischief")
 	var r := await ask("", "The Yamunā is the gopīs' friend, and she is not coming. What does {name} do?", [
 		{"text": "Whisper to the river: \"Please come. He means it.\"", "aff": {"forest": 1}, "prema": 1},

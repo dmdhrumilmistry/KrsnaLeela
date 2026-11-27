@@ -202,11 +202,11 @@ def clump(doc, rng, c, rx, ry, pal, f, sty, out_dir, ink_w=2.4, blossoms=None, r
     # 4. hatching in the shadow (base minus lit); cross-hatch the darkest
     if f < 0.85:
         reg = Region([base], [lit])
-        segs = hatch(reg, rng, -1.0, sty.hatch_sp, shrink=0.25, minlen=6)
-        doc.lines(segs, INK, 1.0, op=0.3)
-    if f < 0.45:
+        segs = hatch(reg, rng, -1.0, sty.hatch_sp * 1.25, shrink=0.25, minlen=7)
+        doc.lines(segs, INK, 1.1, op=0.32)
+    if f < 0.32:
         deep = scallop((c[0] - rx * 0.3, c[1] - ry * 0.36), rx * 1.05, ry * 1.0, n, sty.depth, rng, per=5)
-        segs = hatch(Region([base], [deep]), rng, 0.4, sty.hatch_sp * 1.1, shrink=0.25, minlen=6)
+        segs = hatch(Region([base], [deep]), rng, 0.4, sty.hatch_sp * 1.4, shrink=0.25, minlen=7)
         doc.lines(segs, INK, 0.9, op=0.28)
     # 5. leaf rosettes / marks on the lit mass
     lfill = {}
@@ -335,9 +335,9 @@ def underside(doc, rng, C, RX, RY, pal, k=(0.7, 0.4), dy=0.3, sty=None):
             fills.smooth(_leaf_shape(sty.kind, b0, a, L, sty.W * rng.uniform(0.8, 1.1), rng))
         doc.path(fills.d(), ramp(R, 0.35), INK, 1.1)
     doc.fill(pts, ramp(R, 0.2))
-    segs = hatch(Region([pts]), rng, -1.0, 7.0, shrink=0.2)
+    segs = hatch(Region([pts]), rng, -1.0, 8.0, shrink=0.2)
     doc.lines(segs, INK, 1.0, op=0.3)
-    segs = hatch(Region([pts]), rng, 0.45, 8.0, shrink=0.3)
+    segs = hatch(Region([pts]), rng, 0.45, 10.0, shrink=0.3)
     doc.lines(segs, INK, 0.9, op=0.22)
     doc.ink(ink_contour(pts, 2.2, rng, runs=(0.3, 0.6)))
     return pts
@@ -603,7 +603,7 @@ def banyan(seed):
     sty = Leafy("broad", L=30, W=17, sil_every=1.0, rosettes=2, ros_n=6, marks=8, droop=0.35, depth=0.17,
                 bumps=(9, 12), hatch_sp=7.0)
     return broadleaf(seed, 1180, 860, BANYAN, sty, bark=BARK_GREY, env=(0.5, 0.33, 0.46, 0.27),
-                     counts=(14, 7, 3), kr=0.27, trunk_w=120, flare=70, n_branch=6, roots=banyan_roots,
+                     counts=(12, 6, 3), kr=0.29, trunk_w=120, flare=70, n_branch=6, roots=banyan_roots,
                      branch_spread=0.95, fork_k=0.45, under_k=(0.78, 0.45), base_w=200, tufts=4)
 
 # ------------------------------------------------------------------ palmyra (tala) palm

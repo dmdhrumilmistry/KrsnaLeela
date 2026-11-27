@@ -316,13 +316,13 @@ def tex_thatch():
     for row in range(4):
         y_bot = layer_h * (row + 1)
         by = {c: [] for c in cols}
-        for k in range(330):
+        for k in range(190):
             x = rng.uniform(0, S)
             yb = y_bot + rng.uniform(-6, 8)
             L = rng.uniform(70, 150)
             a = -math.pi / 2 + rng.uniform(-0.12, 0.12)
             pts = [(x, yb), polar((x, yb), L * 0.5, a + rng.uniform(-0.05, 0.05)), polar((x, yb), L, a)]
-            by[rng.choice(cols)].append(stroke(pts, rng.uniform(2.2, 4), "in", per=3))
+            by[rng.choice(cols)].append(stroke(pts, rng.uniform(3, 5.5), "in", per=2))
         for col, ps in by.items():
             doc.polys(tiled(ps, S, S), col)
         # shadow under the next layer's ragged edge + its edge ink
@@ -330,7 +330,7 @@ def tex_thatch():
         sh = brush_poly(edge, [14] * len(edge))
         doc.polys(tiled([translate(sh, (0, 6))], S, S), "#5e4a26", op=0.45)
         tips = []
-        for x in range(0, S, 5):
+        for x in range(0, S, 7):
             yb = y_bot + rng.uniform(-2, 8)
             tips.append(((x, yb - 10), (x + rng.uniform(-2, 2), yb)))
         doc.lines(tiled_segs(tips, S, S), "#7a6232", 1.0, op=0.6)

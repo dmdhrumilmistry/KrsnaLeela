@@ -43,7 +43,7 @@ func play() -> void:
 	await say(ba, "…!", "surprised")
 	await narrate("Then Lord Śiva himself steps forward, folds his hands, and prays to Kṛṣṇa: 'You are the Supreme Truth. I have given Bāṇa my word to protect him. Please spare his life, and I will bow to You.'")
 	await say("Lord Śiva", "Kṛṣṇa, he is my devotee. He is foolish, but he is mine. Let him live.", "calm")
-	await say(k, "Since you ask, Lord Śiva, so be it. He is the grandson of Prahlāda, and for that reason, I will not kill him. The arms are gone; he will keep four, and be free of pride.", "smile")
+	await say(k, "Since you ask, Lord Śiva, so be it. He is Prahlāda's descendant, and for that reason, I will not kill him. The arms are gone; he will keep four, and be free of pride.", "smile")
 	await narrate("Bāṇa bows to Kṛṣṇa, and in humility brings Aniruddha and Ūṣā out in a chariot, richly dressed. The Yadus take them home with a great procession of drums and horns.")
 	var q := await quiz("Yadu messenger", "How many arms did Kṛṣṇa leave Bāṇa?", ["Four", "One", "A hundred"], 0,
 		"Four. He was left to dance for Śiva — with four hands.",

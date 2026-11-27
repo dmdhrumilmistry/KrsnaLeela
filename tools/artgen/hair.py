@@ -535,6 +535,9 @@ def bear(R, fur, ink=INK, crown=True):
         a = math.radians(100 + i * 25)
         sh.append(k.lk((math.cos(a) * 1.0, math.sin(a) * 1.0 + 0.3), (math.cos(a) * 1.45, math.sin(a) * 1.4 + 0.35), 0.4, 0.1, 0.2))
     k.draw(back, sh, grad=False)
+    from kit import fur as _fur
+    _fur(back, sh[0], mix(fur, "#000000", 0.35), n=40, length=0.22 * R, w=0.035 * R, ang=1.9, spread=0.8, seed=3, op=0.6)
+    _fur(back, sh[0], mix(fur, "#ffffff", 0.3), n=24, length=0.18 * R, w=0.03 * R, ang=1.9, spread=0.8, seed=5, op=0.5)
     ears = [k.mass([(-0.80, -0.70), (-1.05, -1.05), (-0.75, -1.30), (-0.45, -1.05)]),
             k.mass([(0.45, -0.95), (0.62, -1.30), (0.95, -1.15), (0.85, -0.80)])]
     k.draw(front, ears, grad=False)

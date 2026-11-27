@@ -38,7 +38,7 @@ class Face:
     def __init__(self, R=46, style="boy", skin="#f6d9bd", skin_sh=None, iris=("#24140f", "#5a3424", "#c08454"),
                  ink=INK, blush="#ff8a8a", blush_op=0.38, lips=None, elder=False, beard=None, tilak=None,
                  sindura=False, bindi=None, nose_ring=None, eye_scale=1.0, fierce=False, brow_col=None,
-                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, rim=None, **over):
+                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, rim=None, no_ear=False, **over):
         self.R = R
         self.P = dict(STYLES[style])
         self.P.update(over)
@@ -68,6 +68,7 @@ class Face:
         self.eye_shape = eye_shape
         self.fangs = fangs
         self.rim = rim
+        self.no_ear = no_ear
         self.snout = snout
         if self.lips is None:
             self.lips = mix(skin, "#d0607a", 0.45)
@@ -144,14 +145,17 @@ class Face:
         g.ink(face, W_SIL * R / 46, self.ink)
         # ---- ear
         ex, ey, el = P["ear"]
-        ear = smooth([self.r(ex + 0.14, ey - el * 0.46), self.r(ex + 0.0, ey - el * 0.62), self.r(ex - 0.13, ey - el * 0.42),
+        if self.no_ear:
+            el = 0.0
+        ear = None if self.no_ear else smooth([self.r(ex + 0.14, ey - el * 0.46), self.r(ex + 0.0, ey - el * 0.62), self.r(ex - 0.13, ey - el * 0.42),
                       self.r(ex - 0.16, ey + el * 0.02), self.r(ex - 0.10, ey + el * 0.42), self.r(ex + 0.01, ey + el * 0.60),
                       self.r(ex + 0.12, ey + el * 0.50)], True)
-        g.add(ear, self.skin)
-        shade_in(g, ear, ellipse_pts(self.r(ex + 0.06, ey + 0.02), 0.12 * R, el * 0.44 * R, 20), self.skin_sh)
-        g.ink(ear, W_IN * R / 46 * 1.2, self.ink)
-        g.add(brush([self.r(ex + 0.03, ey - el * 0.40), self.r(ex - 0.08, ey - el * 0.12), self.r(ex - 0.05, ey + el * 0.24),
-                     self.r(ex + 0.03, ey + el * 0.34)], 0.032 * R, "taper"), self.detail, opacity=0.9)
+        if ear is not None:
+            g.add(ear, self.skin)
+            shade_in(g, ear, ellipse_pts(self.r(ex + 0.06, ey + 0.02), 0.12 * R, el * 0.44 * R, 20), self.skin_sh)
+            g.ink(ear, W_IN * R / 46 * 1.2, self.ink)
+            g.add(brush([self.r(ex + 0.03, ey - el * 0.40), self.r(ex - 0.08, ey - el * 0.12), self.r(ex - 0.05, ey + el * 0.24),
+                         self.r(ex + 0.03, ey + el * 0.34)], 0.032 * R, "taper"), self.detail, opacity=0.9)
         # ---- nose: a tiny shadow hook on the far side + light on the bridge
         ny = P["nose_y"]
         if self.style in ("man", "woman", "youth_m"):
@@ -225,6 +229,9 @@ class Face:
             g.add(sn, sc)
             shade_in(g, sn, halfplane(self.r(1.4, 0.95), self.r(0.0, 1.05)), shade(sc))
             g.ink(sn, W_SIL * R / 46, self.ink)
+            tip = clip(ellipse_pts(self.r(1.02, 0.80), 0.24 * R, 0.30 * R, 20), sn.poly(8))
+            if len(tip) > 2:
+                g.add(tip, "#d8ccbc", opacity=0.75)
             g.add(ellipse(self.r(1.08, 0.66), 0.13 * R, 0.09 * R), "#2a1e1e", self.ink, 0.5)
             g.add(ellipse(self.r(1.05, 0.63), 0.04 * R, 0.025 * R), "#ffffff", opacity=0.6)
             g.add(brush([self.r(1.06, 0.76), self.r(1.0, 0.92), self.r(0.78, 0.98)], 0.04 * R, "taper"), self.ink)
