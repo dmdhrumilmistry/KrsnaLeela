@@ -8,7 +8,7 @@ func play() -> void:
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.6, 0.8)
 	await walk(player, "riverside+0.6,2")
-	await cam("riverside+0,1.2", 4.2, 1.0)
+	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 1.0)
 	ambience("water_loop", true)
 	var s: Figure = cast["sridama"]
 	await walk(s, "riverside+-1,2.2")

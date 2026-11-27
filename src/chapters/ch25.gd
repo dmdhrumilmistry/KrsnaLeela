@@ -6,7 +6,7 @@ const INFO := {
 	"remembrance": "For seven days the sky fell, and a seven-year-old boy held up a mountain with one hand, smiling at us.",
 }
 
-const LIFT_SCALE := 0.62
+const LIFT_SCALE := 0.42
 
 var _hill_home := Transform3D.IDENTITY
 
@@ -106,7 +106,7 @@ func play() -> void:
 	fx("dust", "under", {"amount": 60, "radius": 6.0})
 	fx("light", k2.head_position() + Vector3(0, 1.0, 0), {"amount": 20})
 	music("victory")
-	await cam("under+0,1.5", 14.0, 1.5)
+	await cam(Vector3(0, 2.6, 0.5), 15.0, 1.5)
 	await caption("Giridhārī — the lifter of the hill.", 3.0)
 	await say(k2, "Mother! Father! Everyone of Vraja — come under! Bring the cows, the carts, everything. Don't be afraid — this hill won't fall. I'm holding it. Your rescue was arranged long ago.", "happy")
 	music("kirtan")
@@ -207,13 +207,13 @@ func play() -> void:
 func _lift(hill: Node3D, k: Figure, dur: float, down := false) -> void:
 	var to := _hill_home
 	if not down:
-		var mi := hill as MeshInstance3D
-		var aabb: AABB = mi.get_aabb() if mi else AABB(Vector3(-15, -9, -10), Vector3(30, 18, 21))
-		var s := LIFT_SCALE
+		# Govardhana's mesh is an ellipsoid (radii ~15 x 9 x 10.5 m) centred on
+		# the node. Lifted, it is shown a little smaller and flatter so that the
+		# camera can still see Kṛṣṇa's raised hand under it and everyone sheltering.
+		var sc := Vector3(LIFT_SCALE, LIFT_SCALE * 0.82, LIFT_SCALE)
 		var hand_y := k.global_position.y + k.height_m() * 1.3
-		var basis := Basis().scaled(Vector3.ONE * s)
-		var pos := Vector3(k.global_position.x, hand_y + 0.15 - aabb.position.y * s, k.global_position.z - aabb.get_center().z * s - 1.5)
-		to = Transform3D(basis, pos)
+		var pos := Vector3(k.global_position.x, hand_y + 9.0 * sc.y + 0.1, k.global_position.z - 0.5)
+		to = Transform3D(Basis().scaled(sc), pos)
 	if Game.fast():
 		hill.transform = to
 		return

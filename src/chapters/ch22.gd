@@ -82,7 +82,7 @@ func _vow_gopi() -> void:
 		await say(k, "My servants? Then do as I say.", "smile")
 	await say(k, "If you really are Mine, come with a smile and each take her own. Otherwise — I'll just keep them.", "mischief")
 	await narrate("This is His test. Not of their bodies — of their hearts: will they give up everything, even their shyness, for Him?")
-	await ui.fade_out(0.8)
+	await cam(Vector3(-4.5, 6.5, -3.0), 9.0, 1.4)  # look up at the tree and sky, away from the water
 	await caption("They did as He asked.", 2.5)
 	await narrate("Kṛṣṇa told them gently that bathing unclothed during a sacred vow was a small fault toward the gods; to set it right, they should bow with joined palms raised above their heads. They bowed, and He gave each girl back her cloth, pleased with their simple love.")
 

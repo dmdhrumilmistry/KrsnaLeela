@@ -8,11 +8,11 @@ func play() -> void:
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.6, 0.8)
 	await walk(player, "riverside+0,2")
-	await cam("riverside+0,1.2", 4.2, 1.0)
+	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 1.0)
 	ambience("water_loop", true)
 	var spots := {
-		"print": {"at": "riverside+-2.2,0.8", "label": "Something in the clay", "icon": "question"},
-		"reed": {"at": "riverside+2.2,0.6", "label": "A broken reed", "icon": "flute"},
+		"print": {"at": "riverside+-1.3,0.8", "label": "Something in the clay", "icon": "question"},
+		"reed": {"at": "riverside+1.3,0.6", "label": "A broken reed", "icon": "flute"},
 	}
 	await explore_all("Look along the riverbank", spots, _found)
 	var c := await ask("", "The footprint is His. You're sure of it. What will you do?", [
@@ -25,7 +25,7 @@ func play() -> void:
 		1:
 			var gp: Figure = cast["gopi_a"]
 			await walk(gp, "riverside+-1.0,1.6")
-			face(gp, "riverside+-2.2,0.8")
+			face(gp, "riverside+-1.3,0.8")
 			rename(gp, "Lalitā")
 			await say(gp, "Oh… oh, {name}. Look at the little flag on the sole. That's Him. That's His foot.", "cry")
 		2: await think("The dust is cool, and smells of the river. For a moment it's as if He just walked past.")

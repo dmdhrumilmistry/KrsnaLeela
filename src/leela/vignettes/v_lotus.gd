@@ -9,13 +9,13 @@ func play() -> void:
 	await begin(pk, -1.6, 0.8)
 	await say("me", "The river's calling. I can smell the lotuses from here.", "smile")
 	await walk(player, "riverside+0,1.6")
-	await cam("riverside+0,1.2", 4.2, 1.0)
+	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 1.0)
 	ambience("water_loop", true)
 	await narrate("Where the water was black and poisoned not so long ago, the Yamunā is clear again — and full of lotuses, pink and white and blue, nodding on their long stems.")
 	var spots := {
-		"pink": {"at": "riverside+-2.4,0.6", "label": "A pink lotus, wide open", "icon": "lotus"},
+		"pink": {"at": "riverside+-1.4,0.6", "label": "A pink lotus, wide open", "icon": "lotus"},
 		"white": {"at": "riverside+0,0.4", "label": "A white lotus, half asleep", "icon": "lotus"},
-		"blue": {"at": "riverside+2.4,0.6", "label": "A blue lotus, the colour of Him", "icon": "lotus"},
+		"blue": {"at": "riverside+1.4,0.6", "label": "A blue lotus, the colour of Him", "icon": "lotus"},
 	}
 	var pick := await explore("Choose one lotus to pick", spots)
 	sfx("splash", 0.5)
