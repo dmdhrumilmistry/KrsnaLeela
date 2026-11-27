@@ -35,6 +35,7 @@ func play() -> void:
 
 
 func _found(id: String) -> void:
+	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 0.6)
 	match id:
 		"print":
 			await narrate("A footprint, small and perfect, baked hard in the clay since the last rains. On its sole: tiny marks, like a flag, a lotus, a thunderbolt.")

@@ -175,7 +175,13 @@ func _shade(c: Color) -> Color:
 func display_name(id: String) -> String:
 	if id.begins_with("player"):
 		return Game.profile.get("name", "You")
-	return rig(id).get("name", id.capitalize())
+	var n: String = rig(id).get("name", id.capitalize())
+	# rig names carry artist notes in brackets ("Gopī (Lalitā-like)"); speakers don't
+	n = n.split(" (")[0]
+	return NAME_OVERRIDES.get(id, n)
+
+
+const NAME_OVERRIDES := {"gopi_c": "Gopī", "krsna_baby": "Kṛṣṇa", "dhenuka": "Dhenuka", "kamsa": "Kaṁsa"}
 
 
 # --------------------------------------------------------------------------

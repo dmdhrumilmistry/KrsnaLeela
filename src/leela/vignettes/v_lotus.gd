@@ -18,6 +18,7 @@ func play() -> void:
 		"blue": {"at": "riverside+1.4,0.6", "label": "A blue lotus, the colour of Him", "icon": "lotus"},
 	}
 	var pick := await explore("Choose one lotus to pick", spots)
+	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 0.6)
 	sfx("splash", 0.5)
 	match pick:
 		"pink":
