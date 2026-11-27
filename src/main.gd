@@ -41,7 +41,7 @@ func _ready() -> void:
 		if a.begins_with("--vignette="):
 			_debug_vignette(a.substr(11))
 			return
-	title()
+	await _load_everything()
 	if "--creator" in args:
 		new_game()
 	elif "--book" in args:
@@ -63,6 +63,20 @@ func _unhandled_input(e: InputEvent) -> void:
 # --------------------------------------------------------------------------
 # Screens
 # --------------------------------------------------------------------------
+
+## The loading screen rasterises every illustration and the core cast, then
+## the title scene is built underneath it so shaders compile out of sight.
+func _load_everything() -> void:
+	var loader := LoadingScreen.new()
+	loader.main = self
+	ui.root.add_child(loader)
+	await get_tree().process_frame
+	await loader.run()
+	title()
+	for i in 4:
+		await get_tree().process_frame
+	await loader.fade_away()
+
 
 func title() -> void:
 	in_story = false

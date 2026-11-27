@@ -40,7 +40,16 @@ All art and audio is generated from source in this repository:
 
 Fonts: EB Garamond and Tiro Devanagari Sanskrit, both under the SIL Open Font License.
 
-## Running
+## Installing
+
+Download a build for Windows, macOS, Linux or Android from the
+[latest release](https://github.com/dmdhrumilmistry/KrsnaLeela/releases/latest),
+or play in the browser at https://dmdhrumilmistry.github.io/KrsnaLeela/.
+**[INSTALL.md](INSTALL.md)** walks through each platform, including the
+one-time macOS step (`xattr -cr "/Applications/Krsna Leela.app"`) for an app
+that isn't notarised by Apple.
+
+## Running from source
 
 Install [Godot 4.7](https://godotengine.org/download), then:
 
@@ -78,6 +87,9 @@ headless as a test, then exports:
 - **Android:** a debug-signed APK.
 - **iOS:** an Xcode project. Open it in Xcode to sign it with your team.
 
+Publishing a GitHub release runs the **Release** workflow
+(`.github/workflows/release.yml`), which attaches the Windows, macOS, Linux and
+web zips, the Android APK, the iOS Xcode project and checksums to the release.
 Release signing for the stores is left to you. Set it in the Android and iOS
 presets.
 
