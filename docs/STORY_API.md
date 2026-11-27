@@ -120,7 +120,8 @@ opts: amount, radius, color, duration, once.
 | `await explore_all(objective, spots, func(id): ...)` | visit all |
 | `await play_game(name, params)` | Dictionary with `score` 0..1, `won` |
 
-Minigames (`src/games/`):
+Minigames (`src/games/` — each file's header comment lists its exact params
+and defaults; the table below is the summary):
 | name | params | result |
 |---|---|---|
 | `tap` | title, hint, icon, taps, seconds, sound | won, score |

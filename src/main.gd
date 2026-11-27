@@ -45,6 +45,9 @@ func _ready() -> void:
 	if "--creator" in args:
 		new_game()
 	elif "--book" in args:
+		close_overlay()
+		Game.next_chapter = 26
+		Game.completed = range(1, 26)
 		open_book()
 
 
