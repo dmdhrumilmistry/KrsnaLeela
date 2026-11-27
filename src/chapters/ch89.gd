@@ -46,8 +46,8 @@ func play() -> void:
 	await cam("center", 8.0, 0.01)
 	var h := await play_game("hold", {"title": "Hold steady through the darkness", "hint": "Hold the chariot steady", "seconds": 8.0, "difficulty": 0.5, "icon": "star"})
 	await narrate("Then, a great light, brighter than a million suns. A vast palace, a serpent bed with a hundred thousand hoods, and on it a gigantic Person, blue as a cloud, adorned with jewels.")
-	await say(kk, "I was the one who borrowed your children, dear brāhmaṇa. I wanted to see you. Now, give them back, please.", "smile")
-	await narrate("The great Person smiles and gives back all ten children, healthy and bright. Arjuna is astonished, as he had thought himself the greatest warrior. Kṛṣṇa tells him: all of this was only for you to see.")
+	await say(kk, "Great Person, You brought the brāhmaṇa's children here. Now, give them back, please.", "smile")
+	await narrate("The great Person smiles, says He took the children only because He longed to see the two of Them, and gives back all ten children, healthy and bright. Arjuna is astonished, and understands that any power anyone shows is only Kṛṣṇa's mercy.")
 	var q := await ask("", "Arjuna bows to the vast Person and to Kṛṣṇa. What do you think he feels?", [
 		{"text": "Humbled and amazed.", "aff": {"elders": 1}, "prema": 1},
 		{"text": "Afraid.", "aff": {"forest": 1}},

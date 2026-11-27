@@ -78,7 +78,7 @@ func play() -> void:
 		{"text": "That he has many customers!", "aff": {"sakha": 1}, "reply": "He will — everyone in Mathurā will want flowers by tomorrow.", "reply_expr": "mischief"},
 	])
 	await say(k, "Sudāmā, ask for any boon.", "smile")
-	await say(sd, "Only that I may be Your servant's servant, forever. And that I may be friend to Your friends.", "bliss")
+	await say(sd, "Only that my heart stays fixed on You, that I may be a friend to Your friends, and kind to every living creature.", "bliss")
 	flash(Color(1, 0.95, 0.8))
 	await narrate("The Lord grants him strength, long life, beauty and everything he could want — and a mind that rests on Kṛṣṇa. Sudāmā goes back to his flowers, a new man.")
 	keepsake("garland")

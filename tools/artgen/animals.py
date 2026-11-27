@@ -578,71 +578,119 @@ def peacock():
     return ch
 
 
+def _scallop_rows(g, path, col, edge, size, rows, y0, dy, x_step=None, op=1.0, ink=None, sw=1.4):
+    """Rows of rounded feather tips inside a shape (coverts)."""
+    from kit import inside
+    poly = path.poly(8)
+    xs = [p[0] for p in poly]
+    x_step = x_step or size * 1.4
+    for r_ in range(rows):
+        y = y0 + r_ * dy
+        x = min(xs) + (x_step * 0.5 if r_ % 2 else 0)
+        while x < max(xs):
+            c = (x, y)
+            if inside(c, poly) and inside((x - size * 0.7, y), poly) and inside((x + size * 0.7, y), poly):
+                arc = [(x - size * 0.7, y - size * 0.2), (x - size * 0.45, y + size * 0.35), (x, y + size * 0.5),
+                       (x + size * 0.45, y + size * 0.35), (x + size * 0.7, y - size * 0.2)]
+                g.add(brush(arc, sw * 1.2, "taper", n=8), edge, opacity=op)
+            x += x_step
+
+
 @character("bakasura")
 def bakasura():
+    from kit import fur, lock
     ch = Character("bakasura", "Bakāsura (crane demon)", "creature")
+    ch.precision = 0
     ink = "#1e1a22"
-    w, wsh = "#e8e4ea", "#b8b0c4"
+    w, wsh = "#ece8f0", "#b4abc4"
+    dark = "#2a2632"
+    edge = mix(wsh, ink, 0.35)
     body = ch.part("body", "", (0, 0), 0)
+    # drooping bustle plumes at the tail
+    for i, (tip, wd) in enumerate((((-360, -370), 40), ((-330, -340), 38), ((-290, -330), 34), ((-380, -420), 30))):
+        pl = lock((-170, -505), tip, wd, 0.12 + 0.04 * i, curl=0.4)
+        body.add(pl, vgrad((0, "#8a8698"), (1, dark)), ink, 2.2)
     bp = smooth([(120, -560), (40, -600), (-100, -590), (-220, -520), (-260, -470), (-160, -440), (-20, -430),
                  (90, -470)], True)
     _fill(body, bp, w, wsh, ellipse_region((-40, -380), 260, 110), ink=ink, sw=3.0)
-    for i in range(6):
-        body.add(brush([(-140 + i * 40, -520), (-170 + i * 40, -450)], 2.4, "taper"), mix(wsh, ink, 0.4), opacity=0.6)
-    # legs (long, reddish)
-    for nm, x, z, col in (("leg_b", -40, -2, "#8a3a3a"), ("leg_f", 0, 1, "#b04a42")):
+    _scallop_rows(body, bp, w, edge, 26, 3, -520, 28)
+    fur(body, bp, edge, n=14, length=26, w=2.2, ang=2.0, spread=0.3, seed=3, op=0.6)
+    body.rim(bp, 10, "#ffffff", 0.8)
+    body.ink(bp, 3.0, ink)
+    # legs (long, scaly, black talons)
+    for nm, x, z, col in (("leg_b", -40, -2, "#7a3434"), ("leg_f", 0, 1, "#b04a42")):
         lg = ch.part(nm, "body", (x, -450), z)
-        lg.add(brush([(x, -450), (x + 10, -260), (x - 8, -30)], 14, "flat", n=10), col, ink, 2.4)
-        lg.add(circle((x + 10, -260), 11), col, ink, 2.2)
-        for dx, dy in ((70, 0), (-50, 4), (30, 6)):
-            lg.add(brush([(x - 8, -24), (x - 8 + dx, dy - 6)], 9, "head", n=6), col, ink, 2)
-    # wings
+        lg.add(brush([(x, -450), (x + 10, -260), (x - 8, -30)], 15, "flat", n=10), vgrad((0, light(col, 0.15)), (1, col)), ink, 2.4)
+        for yy in range(-420, -40, 26):
+            xx = x + 10 * (1 - abs(yy + 260) / 190) - 2
+            lg.add(brush([(xx - 6, yy), (xx + 6, yy + 3)], 1.6, "taper", n=4), shade(col, 0.6), opacity=0.8)
+        lg.add(circle((x + 10, -260), 12), col, ink, 2.2)
+        for dx, dy in ((74, 0), (-52, 4), (34, 6)):
+            tip = (x - 8 + dx, dy - 6)
+            lg.add(brush([(x - 8, -24), tip], 10, "head", n=6), col, ink, 2)
+            hook = brush([tip, add(tip, (12 if dx > 0 else -12, 4)), add(tip, (16 if dx > 0 else -16, 14))], 5, "head", n=6)
+            lg.add(hook, "#1a1418", ink, 1)
+    # wings: coverts + dark-tipped primaries
     for nm, z, col, dx, dy in (("wing_b", -3, mix(w, "#5a5a6a", 0.35), 40, -40), ("wing_f", 2, w, 0, 0)):
         wg = ch.part(nm, "body", (40 + dx, -560 + dy), z)
         P = lambda x, y: (x + dx, y + dy)
         lead = [P(50, -560), P(0, -700), P(-90, -800), P(-230, -850), P(-360, -840)]
         trail = [P(-380, -800), P(-330, -740), P(-300, -680), P(-250, -620), P(-180, -570), P(-90, -520)]
-        wp = smooth(lead + trail, True)
-        wg.add(wp, col)
-        shade_in(wg, wp, halfplane(P(-420, -700), P(80, -520)), shade(col, 0.82))
-        # primary feathers (scalloped trailing edge) with dark tips
         for i, (fx, fy) in enumerate(trail[:-1]):
             ang = 2.0 + i * 0.12
             c0 = (fx - 10, fy + 14)
-            fe = ellipse(c0, 62, 22, ang)
-            wg.add(fe, col, ink, 2.2)
-            tipc = add(c0, (math.cos(ang) * 40, math.sin(ang) * 40))
-            tp_ = clip(ellipse_pts(tipc, 30, 18, 20, ang), fe.poly(8))
+            fe = ellipse(c0, 70, 22, ang)
+            wg.add(fe, vgrad((0, col), (1, shade(col, 0.85))))
+            tipc = add(c0, (math.cos(ang) * 44, math.sin(ang) * 44))
+            tp_ = clip(ellipse_pts(tipc, 32, 18, 20, ang), fe.poly(8))
             if len(tp_) > 2:
-                wg.add(tp_, "#2a2632")
+                wg.add(tp_, dark)
+            wg.add(brush([c0, tipc], 1.6, "taper", n=4), edge, opacity=0.8)
             wg.ink(fe, 2.2, ink)
-        wg.add(smooth(lead + trail, True), col)
-        shade_in(wg, smooth(lead + trail, True), halfplane(P(-420, -700), P(80, -520)), shade(col, 0.82))
-        for i in range(5):
-            p0 = P(-40 - i * 60, -770 + i * 8)
-            wg.add(brush([p0, add(p0, (-20, 90))], 3, "taper"), mix(shade(col), ink, 0.4), opacity=0.7)
+        wp = smooth(lead + trail, True)
+        wg.add(wp, vgrad((0, light(col, 0.1)), (1, col)))
+        shade_in(wg, wp, halfplane(P(-420, -700), P(80, -520)), shade(col, 0.84))
+        _scallop_rows(wg, wp, col, edge, 30, 4, -800 + dy, 40)
+        wg.rim(wp, 9, "#ffffff", 0.75)
         wg.ink(wp, 3.0, ink)
-    # neck + head (upper beak) and jaw (lower beak)
+    # neck with ruff, head with swept crest, long serrated beak
     head = ch.part("head", "body", (100, -540), 3)
-    nk = smooth([(70, -560), (130, -660), (150, -760), (190, -830), (250, -850), (290, -820), (270, -790), (220, -780),
-                 (190, -720), (170, -600), (150, -500)], True)
-    head.add(nk, w)
+    for i, (r0, t0, wd) in enumerate((((150, -610), (60, -640), 30), ((160, -650), (80, -700), 28), ((170, -690), (100, -760), 26),
+                                       ((175, -600), (240, -590), 26), ((180, -640), (250, -650), 24))):
+        head.add(lock(r0, t0, wd, 0.1 * (1 if i % 2 else -1), curl=0.3), vgrad((0, w), (1, wsh)), ink, 2.0)
+    nk = smooth([(70, -560), (130, -660), (150, -760), (190, -830), (250, -856), (296, -826), (276, -790), (222, -782),
+                 (192, -720), (172, -600), (150, -500)], True)
+    head.add(nk, vgrad((0, light(w, 0.2)), (1, w)))
     shade_in(head, nk, halfplane((160, -900), (230, -480)), wsh)
+    fur(head, nk, edge, n=16, length=20, w=1.8, ang=2.3, spread=0.3, seed=7, op=0.6)
+    head.rim(nk, 7, "#ffffff", 0.8)
     head.ink(nk, 3.0, ink)
-    beak = smooth([(270, -830), (470, -812, "s"), (280, -808)], True)
-    head.add(beak, vgrad((0, "#e8c040"), (1, "#c08a20")), ink, 2.4)
-    head.add(ellipse((236, -846), 26, 14, -0.3), "#d8303a", ink, 2.0)
+    for tip in ((120, -930), (100, -890), (140, -960)):
+        head.add(lock((240, -846), tip, 14, 0.18, curl=0.5), vgrad((0, w), (1, "#6a6478")), ink, 1.6)
+    head.add(ellipse((240, -848), 30, 15, -0.3), "#d8303a", ink, 2.0)
+    head.add(brush([(200, -822), (240, -826), (280, -822)], 9, "taper"), dark, opacity=0.85)
+    beak = smooth([(268, -836), (420, -824), (512, -812, "s"), (420, -810), (280, -806)], True)
+    head.add(beak, vgrad((0, "#f0cc50"), (1, "#b07a18")), ink, 2.4)
+    for i in range(7):
+        x = 300 + i * 26
+        head.add(smooth([(x, -809), (x + 12, -809), (x + 5, -798, "s")], True), "#fbf2d8", ink, 1.2)
+    head.add(brush([(440, -820), (512, -812)], 8, "out", n=6), "#5a3a10", opacity=0.8)
+    head.add(brush([(290, -830), (420, -822)], 3, "taper", n=6), "#fff3b0", opacity=0.8)
     jaw = ch.part("jaw", "head", (280, -808), 4)
-    jw = smooth([(278, -812), (460, -806, "s"), (282, -796)], True)
-    jaw.add(jw, "#c89028", ink, 2.2)
+    jw = smooth([(278, -810), (400, -804), (494, -800, "s"), (400, -792), (282, -794)], True)
+    jaw.add(jw, vgrad((0, "#d8a838"), (1, "#a8701a")), ink, 2.2)
+    for i in range(6):
+        x = 312 + i * 26
+        jaw.add(smooth([(x, -805), (x + 11, -805), (x + 5, -815, "s")], True), "#fbf2d8", ink, 1.1)
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
         stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
-        animal_eye(eg, (250, -824), 22, 13 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ang=0.1, ink=ink,
+        animal_eye(eg, (248, -832), 30, 17 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ang=0.1, ink=ink,
                    lashes=False)
         if stt == "open":
-            eg.add(brush([(228, -840), (250, -834), (272, -842)], 5, "taper"), ink)
+            eg.add(ellipse((248, -832), 40, 26), "#ff6a3a", opacity=0.18)
+            eg.add(brush([(218, -856), (250, -846), (284, -858)], 7, "taper"), ink)
         layers["eyes"][st] = eg
     ch.set_layers(layers)
     return ch

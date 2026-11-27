@@ -36,7 +36,7 @@ func play() -> void:
 		await say(b, "Even with missed steps, we won the beat. The crowd is with us.", "smile")
 	await narrate("Cāṇūra's blows land on Kṛṣṇa like flower garlands falling on an elephant. Kṛṣṇa, as if He were enjoying Himself, wrestles with every trick, throws Cāṇūra into the air, lets him fall — and the great wrestler's fight is over.")
 	await liberate(cn)
-	await narrate("Beside Him Balarāma strikes Muṣṭika with a fist, and the great wrestler falls, his strength spent. Then Kūṭa, then Śala, then Tośala come, and are finished like the rest. The remaining wrestlers run for their lives.")
+	await narrate("Beside Him Balarāma strikes Muṣṭika with his open palm, and the great wrestler falls, spent. Then Kūṭa, then Śala, then Tośala come, and are finished like the rest. The remaining wrestlers run for their lives.")
 	await liberate(mu)
 	music("mathura")
 	await narrate("The cowherd boys of Vraja, who have been waiting at the edge of the ring, run to the brothers and clasp them. Drums and trumpets beat. The Mathurā brāhmaṇas cry out blessings. But Kaṁsa is not happy.")
@@ -46,12 +46,12 @@ func play() -> void:
 		{"text": "Stand in front of Nanda to protect him.", "aff": {"elders": 1}, "reply": "Bābā will be proud of you. Stay with him, I'll come back.", "reply_expr": "smile"},
 		{"text": "Shout \"Kṛṣṇa!\" as loud as you can.", "aff": {"gopi": 1}, "reply": "I heard it. I always hear.", "reply_expr": "happy"},
 	])
-	await narrate("The Lord, angry now for the first time, leaps up onto the high royal dais. Kaṁsa draws his sword and shield, circling — but Kṛṣṇa catches him by the hair, knocks off his crown, and throws him down from the platform. Then He falls upon the king.")
+	await narrate("The Lord, in anger, leaps up onto the high royal dais. Kaṁsa draws his sword and shield, circling — but Kṛṣṇa catches him by the hair, knocks off his crown, and throws him down from the platform. Then He falls upon the king.")
 	shake(0.6)
 	sfx("thunder")
 	await wait(0.6)
 	await liberate(kam)
-	await narrate("Kaṁsa, who for years had thought of Kṛṣṇa with fear, as he ate, drank, and slept, gains a form like the Lord's. The Lord drags the body out and into the river bank, where He rests, and the people cheer so loud that the clouds seem to shake.")
+	await narrate("Kaṁsa, who for years had thought of Kṛṣṇa with fear, as he ate, drank, and slept, gains a form like the Lord's. The Lord drags the body across the ground, and the crowd cries out so loud that the clouds seem to shake.")
 	flower_rain(4.0)
 	await scene("arena", {"time": "morning", "music": "victory", "mood": "gold"})
 	k = actor("krsna", "dais+0,1.5")

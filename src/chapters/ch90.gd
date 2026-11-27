@@ -13,7 +13,7 @@ func play() -> void:
 	var rk := actor("rukmini", "palace+-2,0.4", {"state": "idle"})
 	var sb := actor("satyabhama", "palace+2,0.4", {"state": "idle"})
 	await cam("palace", 8.0, 0.01)
-	await narrate("In Dvārakā the sun sets over the sea. Kṛṣṇa lives there with His queens and a houseful of sons and daughters — more than a hundred and sixty thousand queens' children, it is said, and tens of thousands more of their children. Every one of them is as beautiful as their Father.")
+	await narrate("In Dvārakā the sun sets over the sea. Kṛṣṇa lives there with His more than sixteen thousand queens and a houseful of sons and daughters — about ten sons for each queen, it is said. Every one of them is as beautiful as their Father.")
 	await narrate("The Yadus protected by His arms live without fear. Even the gods in heaven envy those who live in that city. He is the husband of many queens, and yet the Lord of all hearts.")
 	await say(k, "Remember, dear ones: all this is a play. It is My joy to share it with those who love Me.", "smile")
 	await scene("gokula", {"time": "dusk", "music": "vraja_evening", "mood": "gold"})

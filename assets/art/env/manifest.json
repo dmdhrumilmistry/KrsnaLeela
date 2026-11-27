@@ -613,6 +613,21 @@
     900
    ]
   },
+  "path_stones": {
+   "w": 2.4,
+   "anchor": [
+    256,
+    256
+   ],
+   "sway": 0.0,
+   "solid": 0.0,
+   "kind": "decal",
+   "size": [
+    512,
+    512
+   ],
+   "note": "top-down; lay flat, path runs along y"
+  },
   "peacock_sit": {
    "w": 1.5,
    "anchor": [
@@ -654,6 +669,21 @@
     340,
     330
    ]
+  },
+  "rangoli_1": {
+   "w": 1.6,
+   "anchor": [
+    256,
+    256
+   ],
+   "sway": 0.0,
+   "solid": 0.0,
+   "kind": "decal",
+   "size": [
+    512,
+    512
+   ],
+   "note": "top-down; lay flat on the ground, anchor = centre"
   },
   "reeds_1": {
    "w": 1.2,
@@ -869,5 +899,83 @@
    ]
   }
  },
- "textures": {}
+ "textures": {
+  "tex_dirt": {
+   "metres": 3.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "streaks run along +x (orient along paths)"
+  },
+  "tex_grass": {
+   "metres": 4.0,
+   "size": [
+    512,
+    512
+   ]
+  },
+  "tex_grass_dry": {
+   "metres": 4.0,
+   "size": [
+    512,
+    512
+   ]
+  },
+  "tex_marble": {
+   "metres": 2.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "2x2 slabs with inlay at the joints"
+  },
+  "tex_mud_wall": {
+   "metres": 2.0,
+   "size": [
+    512,
+    512
+   ]
+  },
+  "tex_sand": {
+   "metres": 3.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "ripples run along x"
+  },
+  "tex_stone": {
+   "metres": 2.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "8 courses per tile (25 cm blocks)"
+  },
+  "tex_thatch": {
+   "metres": 2.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "straw runs along -y (down the slope): map v down the roof"
+  },
+  "tex_wall_band": {
+   "metres": 2.0,
+   "size": [
+    512,
+    256
+   ],
+   "note": "512x256, tiles horizontally only; one tile = 2 m wide x 1 m tall"
+  },
+  "tex_wood": {
+   "metres": 1.0,
+   "size": [
+    512,
+    512
+   ],
+   "note": "4 vertical planks; grain along y"
+  }
+ }
 }

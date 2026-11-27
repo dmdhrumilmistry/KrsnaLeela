@@ -24,10 +24,10 @@ func play() -> void:
 		{"text": "Sent a messenger back.", "aff": {"elders": 1}, "reply": "He came Himself, on His fastest horses.", "reply_expr": "smile"},
 		{"text": "Asked Balarāma to decide.", "aff": {"forest": 1}, "reply": "He asked no one. He simply came.", "reply_expr": "laugh"},
 	])
-	await say(sb, "Mine was a different tale. My father lost a jewel, the Syamantaka, and Kṛṣṇa was falsely blamed. He went into a cave, fought the bear king Jāmbavān for twenty-eight days, and returned with the jewel — and also with a bride, Jāmbavatī.", "happy")
+	await say(sb, "Mine was a different tale. My father lost a jewel, the Syamantaka, and Kṛṣṇa was falsely blamed. He went into a cave, fought the bear king Jāmbavān for many days, and returned with the jewel — and also with a bride, Jāmbavatī.", "happy")
 	await say(sb, "My father felt so guilty for the false blame, he gave me to Kṛṣṇa, and the jewel with me.", "smile")
 	var r := await play_game("memory", {"title": "Remember the queens' stories", "icons": ["keep_jewel", "keep_lotus", "keep_conch", "keep_garland", "keep_mirror"], "seconds": 45})
-	await narrate("Others spoke in turn. Kālindī, the Yamunā's own daughter, who performed austerities by the river for Kṛṣṇa's sake. Mitravindā, who chose Him at her own bride-choosing. Satyā, who won Him by seeing Him tame seven fierce bulls. Bhadrā, His cousin. Lakṣmaṇā, who shot an arrow at a fish by looking in its reflection.")
+	await narrate("Others spoke in turn. Kālindī, who performed austerities by the Yamunā for Kṛṣṇa's sake. Mitravindā, who chose Him at her own bride-choosing. Satyā, who won Him by seeing Him tame seven fierce bulls. Bhadrā, His cousin. Lakṣmaṇā, who shot an arrow at a fish by looking in its reflection.")
 	await say(ga, "(softly) Each story is a bright river. But to me they all run to the same sea.", "bliss")
 	var d := await ask(dr, "{name}, you've been very quiet. Which story do you like best?", [
 		{"text": "Rukmiṇī's — the letter and the horses.", "aff": {"gopi": 1}},

@@ -28,7 +28,7 @@ func play() -> void:
 	var k := actor("krsna_prince", "center+-1,1.2", {"state": "idle"})
 	var b := actor("balarama_prince", "center+1,1.2", {"state": "idle"})
 	await cam("throne", 8.0, 0.01)
-	await narrate("Devakī, His mother in Mathurā, has a quiet grief. Kaṁsa killed her first six children, one after another. She has never held them or fed them. She asks Kṛṣṇa and Balarāma: do you have the power to bring them to me, so I may see them?")
+	await narrate("Devakī, His mother, has a quiet grief. Kaṁsa killed her first six children, one after another. She has never held them or fed them. She asks Kṛṣṇa and Balarāma: do you have the power to bring them to me, so I may see them?")
 	await say(dv, "My sons, I have heard that You brought back the son of Your teacher from the realm of death. Please — bring my own.", "cry")
 	await narrate("Kṛṣṇa and Balarāma smile. They sink into the earth with Their power, to the world below the oceans, where the king Bali rules. Bali rises, welcoming Them with great honour.")
 	var r := await play_game("echo", {"title": "Kṛṣṇa's descent: repeat the notes", "rounds": 3, "start_len": 3})

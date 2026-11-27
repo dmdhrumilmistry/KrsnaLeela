@@ -16,7 +16,7 @@ func play() -> void:
 	pose(p, "sit")
 	await cam("ghat", 7.0, 0.01)
 	await narrate("Before sunrise, a few early risers sit by the river. The old sage has just finished his bath, and someone has asked: how can anyone speak about God, who has no body made of words?")
-	await say(sage, "A king of Videha once asked that of a wise man. The answer was a story older than the stars. Listen.", "smile")
+	await say(sage, "King Parīkṣit once asked that of the sage Śukadeva. The answer was a story older than the stars, told by Sanandana to his brother sages. Listen.", "smile")
 	var c := await ask(sage, "Before the world began, {name}, what do you think God was doing?", [
 		{"text": "Sleeping.", "aff": {"forest": 1}, "reply": "He seemed to, yes.", "reply_expr": "smile"},
 		{"text": "Thinking about what to make.", "aff": {"elders": 1}, "reply": "Close.", "reply_expr": "smile"},

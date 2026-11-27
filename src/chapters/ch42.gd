@@ -37,7 +37,7 @@ func play() -> void:
 
 	# street / merchants
 	await narrate("As the three friends walk, the merchants of Mathurā honour them with betel nut, garlands, gifts of all kinds. Women who see them forget their pots and their hair. Soon the brothers ask a passer-by where the great bow of sacrifice is kept.")
-	var q := await quiz(k, "{name}, quick — what do you think a king does with a bow that ten thousand soldiers guard?", ["Shows it off", "Hides it from thieves", "Lets cowherds play with it"], 0,
+	var q := await quiz(k, "{name}, quick — what do you think a king does with a bow that a crowd of guards watches day and night?", ["Shows it off", "Hides it from thieves", "Lets cowherds play with it"], 0,
 		"Yes, a big bow means a big ego. Let's go see it.",
 		"Mostly he shows it off. Let's see whether it likes visitors.")
 	await scene("arena", {"time": "afternoon", "music": "mathura", "mood": "warm"})
@@ -59,7 +59,7 @@ func play() -> void:
 	if d == 2:
 		var r := await play_game("tap", {"title": "Distract the guards", "hint": "Tap to shout and wave and make a ruckus!", "icon": "aff_sakha", "taps": 12, "seconds": 6.0, "sound": "laugh_child"})
 		await say(bow, "Who's making that noise? Ha — silly children!", "angry")
-	await narrate("Before the guards can act, Kṛṣṇa lifts the mighty bow with one hand, strings it as easily as a child strings a bean pod, pulls it back with a motion as swift as the elephant's flapping ear — and the bow snaps in two with a crack that shakes Mathurā to its walls.")
+	await narrate("Before the guards can act, Kṛṣṇa lifts the mighty bow with one hand, strings it in an instant, draws it, and snaps it in two as an elephant snaps a stalk of sugarcane — and the crack shakes Mathurā to its walls.")
 	sfx("thunder")
 	shake(0.7)
 	flash(Color(1, 1, 1))

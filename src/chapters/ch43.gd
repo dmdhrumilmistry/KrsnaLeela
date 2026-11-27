@@ -19,7 +19,7 @@ func play() -> void:
 	await say(k, "A lot of people. I hope they have saved space for cowherds.", "smile")
 	var e := actor("kuvalayapida", "gate+0,-2.5", {"scale": 2.2, "name": "Kuvalayāpīḍa"})
 	var m := actor("soldier", "gate+0.6,-1.2", {"name": "Mahout"})
-	await narrate("But the gateway is blocked. A huge elephant, Kuvalayāpīḍa, as strong as ten thousand elephants, stands there with a mahout on his neck. Kaṁsa has had him made wild with drink, and he has been told to crush whoever tries to enter.")
+	await narrate("But the gateway is blocked. A huge elephant, Kuvalayāpīḍa, stands there with a mahout on his neck. Kaṁsa has stationed him there, and his keeper is ready to drive him at whoever tries to enter.")
 	await say(m, "Move aside, children! The king's elephant needs the road. Move — or be trampled!", "angry")
 	await say(k, "Mahout, move your elephant. We are going to see the festival. I'm warning you — if you don't, you and your elephant will meet Yamarāja, the lord of death.", "angry")
 	sfx("rumble")
@@ -41,7 +41,7 @@ func play() -> void:
 	await narrate("He runs a few paces, lets the trunk almost touch Him, and then — He seizes the elephant's tail and pulls him back like Garuḍa pulling a snake. Twenty-five paces, and the elephant stumbles after like a bull-calf.")
 	await say(k, "Dada, did you see? He's getting dizzy!", "mischief")
 	shake(0.3)
-	await narrate("The elephant staggers. Kṛṣṇa strikes him with one hand, and the great beast falls on the ground. The mahout tumbles off. Kṛṣṇa takes hold of the tusk, and with a tug — the elephant, his strength finished, falls and is still.")
+	await narrate("The elephant staggers. Kṛṣṇa catches the trunk and hurls the great beast to the ground, then climbs on him, wrenches out a tusk — and with that tusk finishes the elephant and his keepers.")
 	await liberate(e)
 	flash(Color(1, 0.95, 0.85))
 	await say(b, "A fine pair of tusks, Kanhā. Take one — I'll take the other.", "happy")
@@ -61,7 +61,7 @@ func play() -> void:
 	var kam := actor("kamsa", "dais+0,0", {"name": "Kaṁsa"})
 	await cam("center", 12.0, 1.0)
 	await narrate("They walk in. The arena is full to the brim. And as the brothers step onto the sand, everyone looks — and everyone sees something different.")
-	await narrate("The wrestlers see a thunderbolt. The common people see the best of men. The women see Cupid himself. The cowherds see their own dear one. The wicked kings see a ruler who punishes. His parents see their child. The foolish see nothing special. Kaṁsa sees Death. The yogīs see the Absolute Truth.")
+	await narrate("The wrestlers see a thunderbolt. The common people see the best of men. The women see Cupid himself. The cowherds see their own dear one. The wicked kings see a ruler who punishes. His parents see their child. The foolish see the whole universe as His form. Kaṁsa sees Death. The yogīs see the Absolute Truth.")
 	var seen := await ask("", "How does {name} see Him as He walks in?", [
 		{"text": "As my friend and playmate.", "aff": {"sakha": 1}, "prema": 1},
 		{"text": "As my son, the child I love.", "aff": {"elders": 1}, "prema": 1},
