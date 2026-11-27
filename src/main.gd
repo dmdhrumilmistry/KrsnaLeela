@@ -167,6 +167,10 @@ func run_chapter(n: int, replay := false) -> void:
 		await ui.card("Chapter %d" % n, Catalog.title(n), "", Game.chapter_info(n).get("summary", ""), "Continue")
 		Game.complete_chapter(n)
 		return
+	if not sc.can_instantiate():
+		push_error("SCRIPT ERROR: chapter %d failed to compile" % n)
+		print("CHAPTER_FAIL ", n)
+		return
 	var l: Leela = sc.new()
 	l.chapter = n
 	await run_script(l, n)
@@ -200,6 +204,9 @@ func replay_chapter(n: int) -> void:
 func _debug_chapter(n: int) -> void:
 	if Game.profile.name == "":
 		Game.profile.name = "Madhu"
+	if "--gopi" in OS.get_cmdline_user_args():
+		Game.profile.role = "gopi"
+		Game.profile.name = "Mālatī"
 	in_story = true
 	ui.show_hud(true)
 	if "--interlude" in OS.get_cmdline_user_args():
@@ -247,13 +254,17 @@ func _test_all() -> void:
 
 
 func _capture_every(sec: float) -> void:
-	DirAccess.make_dir_recursive_absolute("res://build/capture")
+	var dir := "res://build/capture"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--capture-dir="):
+			dir = a.substr(14)
+	DirAccess.make_dir_recursive_absolute(dir)
 	var i := 0
 	while true:
 		await get_tree().create_timer(sec).timeout
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
-		img.save_png("res://build/capture/f%03d.png" % i)
+		img.save_png("%s/f%03d.png" % [dir, i])
 		i += 1
 
 

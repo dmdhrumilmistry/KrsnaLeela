@@ -19,7 +19,13 @@ static func index() -> Array:
 
 static func script_of(name: String) -> GDScript:
 	var p := DIR + name + ".gd"
-	return load(p) if ResourceLoader.exists(p) else null
+	if not ResourceLoader.exists(p):
+		return null
+	var sc: GDScript = load(p)
+	if sc == null or not sc.can_instantiate():
+		push_error("SCRIPT ERROR: vignette %s failed to compile" % name)
+		return null
+	return sc
 
 
 static func meta(name: String) -> Dictionary:
