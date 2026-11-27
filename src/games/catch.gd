@@ -6,7 +6,7 @@ extends MiniGame
 ##   stick or d-pad.
 ## result: caught, score = (caught - 0.5 * bad caught) / count, won (score >= 0.5)
 
-const BASKET := Vector2(120, 90)
+const BASKET := Vector2(120, 120)
 const ITEM := 54.0
 
 var _area: Control
