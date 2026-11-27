@@ -1,12 +1,12 @@
-node_modules/
-dist/
-.vite/
-*.local
-.DS_Store
-test-results/
-playwright-report/
-.env
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+android/build/
 
-# Local verification scratch
-probe*.mjs
-*.png
+# Exports and local scratch
+dist/
+build/
+*.tmp
+.DS_Store
+.env

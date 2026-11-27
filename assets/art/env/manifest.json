@@ -1,0 +1,201 @@
+{
+ "cards": {
+  "ashoka": {
+   "w": 4.6,
+   "anchor": [
+    310.0,
+    878
+   ],
+   "sway": 0.4,
+   "solid": 0.25,
+   "kind": "tree",
+   "size": [
+    620,
+    900
+   ]
+  },
+  "banyan": {
+   "w": 12.0,
+   "anchor": [
+    590.0,
+    838
+   ],
+   "sway": 0.2,
+   "solid": 0.8,
+   "kind": "tree",
+   "size": [
+    1180,
+    860
+   ]
+  },
+  "kadamba_1": {
+   "w": 7.0,
+   "anchor": [
+    410.0,
+    878
+   ],
+   "sway": 0.35,
+   "solid": 0.35,
+   "kind": "tree",
+   "size": [
+    820,
+    900
+   ]
+  },
+  "kadamba_2": {
+   "w": 6.4,
+   "anchor": [
+    380.0,
+    918
+   ],
+   "sway": 0.35,
+   "solid": 0.35,
+   "kind": "tree",
+   "size": [
+    760,
+    940
+   ]
+  },
+  "kadamba_3": {
+   "w": 7.5,
+   "anchor": [
+    440.0,
+    838
+   ],
+   "sway": 0.35,
+   "solid": 0.35,
+   "kind": "tree",
+   "size": [
+    880,
+    860
+   ]
+  },
+  "mango": {
+   "w": 7.5,
+   "anchor": [
+    430.0,
+    798
+   ],
+   "sway": 0.3,
+   "solid": 0.4,
+   "kind": "tree",
+   "size": [
+    860,
+    820
+   ]
+  },
+  "palm_1": {
+   "w": 6.2,
+   "anchor": [
+    330.0,
+    978
+   ],
+   "sway": 0.6,
+   "solid": 0.25,
+   "kind": "tree",
+   "size": [
+    660,
+    1000
+   ]
+  },
+  "palm_2": {
+   "w": 6.2,
+   "anchor": [
+    330.0,
+    1078
+   ],
+   "sway": 0.6,
+   "solid": 0.25,
+   "kind": "tree",
+   "size": [
+    660,
+    1100
+   ]
+  },
+  "palm_3": {
+   "w": 6.2,
+   "anchor": [
+    330.0,
+    878
+   ],
+   "sway": 0.6,
+   "solid": 0.25,
+   "kind": "tree",
+   "size": [
+    660,
+    900
+   ]
+  },
+  "peepal": {
+   "w": 8.5,
+   "anchor": [
+    460.0,
+    878
+   ],
+   "sway": 0.4,
+   "solid": 0.5,
+   "kind": "tree",
+   "size": [
+    920,
+    900
+   ]
+  },
+  "tamala_1": {
+   "w": 5.2,
+   "anchor": [
+    320.0,
+    878
+   ],
+   "sway": 0.35,
+   "solid": 0.3,
+   "kind": "tree",
+   "size": [
+    640,
+    900
+   ]
+  },
+  "tamala_2": {
+   "w": 5.6,
+   "anchor": [
+    350.0,
+    798
+   ],
+   "sway": 0.35,
+   "solid": 0.3,
+   "kind": "tree",
+   "size": [
+    700,
+    820
+   ]
+  },
+  "tree_bare_1": {
+   "w": 6.0,
+   "anchor": [
+    380.0,
+    798
+   ],
+   "sway": 0.1,
+   "solid": 0.35,
+   "kind": "tree",
+   "size": [
+    760,
+    820
+   ]
+  },
+  "tree_bare_2": {
+   "w": 5.4,
+   "anchor": [
+    340.0,
+    738
+   ],
+   "sway": 0.1,
+   "solid": 0.3,
+   "kind": "tree",
+   "size": [
+    680,
+    760
+   ]
+  }
+ },
+ "textures": {}
+}

@@ -1,0 +1,146 @@
+{
+  "music": {
+    "vraja_morning": {
+      "loop": true,
+      "bpm": 72,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "vraja_day": {
+      "loop": true,
+      "bpm": 96,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "vraja_evening": {
+      "loop": true,
+      "bpm": 60,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "forest": {
+      "loop": true,
+      "bpm": 80,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "danger": {
+      "loop": true,
+      "bpm": 100,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "battle": {
+      "loop": true,
+      "bpm": 120,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "rasa": {
+      "loop": true,
+      "bpm": 88,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "kirtan": {
+      "loop": true,
+      "bpm": 92,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "flute_call": {
+      "loop": true,
+      "bpm": 60,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "separation": {
+      "loop": true,
+      "bpm": 56,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "mathura": {
+      "loop": true,
+      "bpm": 90,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "dvaraka": {
+      "loop": true,
+      "bpm": 60,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "story": {
+      "loop": true,
+      "bpm": 64,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "title": {
+      "loop": true,
+      "bpm": 72,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    },
+    "victory": {
+      "loop": false,
+      "bpm": 96,
+      "beats_per_bar": 8,
+      "first_beat_sec": 0.0
+    }
+  },
+  "sfx": {
+    "ui_click": {},
+    "ui_hover": {},
+    "ui_page": {},
+    "ui_open": {},
+    "ui_close": {},
+    "choice": {},
+    "affinity_up": {},
+    "chime": {},
+    "temple_bell": {},
+    "conch": {},
+    "cow_moo": {},
+    "calf_moo": {},
+    "cow_bell": {},
+    "step_grass": {},
+    "step_dirt": {},
+    "splash": {},
+    "water_loop": {
+      "loop": true
+    },
+    "rain_loop": {
+      "loop": true
+    },
+    "wind_loop": {
+      "loop": true
+    },
+    "fire_loop": {
+      "loop": true
+    },
+    "birds_loop": {
+      "loop": true
+    },
+    "night_loop": {
+      "loop": true
+    },
+    "thunder": {},
+    "rumble": {},
+    "whoosh": {},
+    "pot_break": {},
+    "butter_squelch": {},
+    "sparkle": {},
+    "peacock": {},
+    "drum_dha": {},
+    "drum_na": {},
+    "drum_tin": {},
+    "kartal": {},
+    "miss": {},
+    "success": {},
+    "laugh_child": {},
+    "gasp": {},
+    "heartbeat": {}
+  }
+}
