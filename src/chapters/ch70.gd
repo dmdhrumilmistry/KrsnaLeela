@@ -29,7 +29,7 @@ func play() -> void:
 	await cam(k, 7.0, 0.01)
 	await narrate("A stranger enters, scratched with the road: a messenger of the twenty thousand kings that Jarāsandha, the king of Magadha, keeps in his mountain fort.")
 	await say(m, "O Kṛṣṇa, protector of those who surrender: the captive kings fold their hands. We are weary. Our pride is gone. Please free us, though we are small before You.", "cry")
-	await say(k, "Be at peace. I will see you freed.", "calm")
+	await say(k, "Your message is heard, friend.", "calm")
 	await narrate("In that very moment the sage Nārada steps in, bringing news of the Pāṇḍavas: Yudhiṣṭhira wishes to perform the Rājasūya, a royal sacrifice, and begs Kṛṣṇa to come.")
 	var d := await ask(k, "I am asked for two things at once: to help the Pāṇḍavas and to free the kings. Which of them should I do first?", [
 		{"text": "Free the kings.", "aff": {"gopi": 1}, "reply": "My heart goes there first too.", "reply_expr": "smile"},

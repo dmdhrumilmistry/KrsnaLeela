@@ -11,7 +11,7 @@ const INFO := {
 
 func play() -> void:
 	await open_card("Mārgaśīrṣa, the first month of winter. Before sunrise, a line of girls walks to the river, singing.")
-	if true: # TEMPVIS
+	if gopi():
 		await _vow_gopi()
 	else:
 		await _vow_gopa()

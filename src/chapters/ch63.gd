@@ -8,7 +8,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("The Yadu messenger returns, fresh from a battlefield, with a fever-fighting cloth around his arm.")
+	await open_card("The Yadu messenger returns, fresh from a battlefield, with a cloth tied round his arm.")
 	await scene("gokula", {"time": "morning", "music": "vraja_day", "mood": "warm"})
 	var m := actor("soldier", "courtyard", {"name": "Yadu messenger"})
 	var s := actor("sridama", "courtyard+2,1")

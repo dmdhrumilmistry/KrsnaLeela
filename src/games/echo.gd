@@ -11,7 +11,7 @@ signal pad_tapped(i: int)
 const PITCH := [0.84, 1.0, 1.19, 1.5]
 const COLORS := [Color("b8452e"), Color("c8963e"), Color("2f6f73"), Color("8a4f7d")]
 # diamond layout: 0 left, 1 top, 2 bottom, 3 right
-const OFFSETS := [Vector2(-190, 0), Vector2(0, -100), Vector2(0, 100), Vector2(190, 0)]
+const OFFSETS := [Vector2(-190, 0), Vector2(0, -92), Vector2(0, 92), Vector2(190, 0)]
 
 var _pads: Array[Control] = []
 var _glow: Array[float] = [0.0, 0.0, 0.0, 0.0]
@@ -28,7 +28,7 @@ func _autoplay() -> Dictionary:
 func _play() -> Dictionary:
 	var area := make_panel(params.get("title", "Kṛṣṇa's flute"), params.get("hint", "Listen to the flute, then play the same notes back."), Vector2(820, 580))
 	await get_tree().process_frame
-	var c := area.size * 0.5 + Vector2(0, 20)
+	var c := area.size * 0.5 + Vector2(0, -2)
 	for i in 4:
 		_make_pad(area, i, c + OFFSETS[i])
 	_flute = leela.ui.icon_rect("flute", 70)

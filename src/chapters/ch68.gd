@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("Sāmba fights bravely — but six against one is too many; they tie him and take him back to Hastināpura.")
 	await scene("hall", {"time": "noon", "music": "dvaraka", "mood": "gold", "vision": true})
 	var bal := actor("balarama_prince", "center", {"face": "front"})
-	await narrate("The Yadus are ready to march. Balarāma stops them. \"I will go alone,\" He says. \"Let there be peace if it can be had.\"")
+	await narrate("The Yadus are ready to march. Balarāma stops them. \"I will go myself, with the brāhmaṇas and elders,\" He says. \"Let there be peace if it can be had.\"")
 	await say(bal, "Hastināpura. Release the boy and the girl, and let there be a proper wedding.", "calm")
 	await narrate("The Kauravas answer rudely: \"Your family ate from our hands! Don't give orders!\" Balarāma is silent for a moment. His eyes are red as a rose. He lays His plough against the ground beneath the city's wall.")
 	var bc := await ask("", "What would you do if you were Balarāma?", [

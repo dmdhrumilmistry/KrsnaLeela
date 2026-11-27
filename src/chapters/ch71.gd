@@ -21,14 +21,14 @@ func play() -> void:
 		{"text": "Go to the sacrifice first.", "aff": {"sakha": 1}, "reply": "A kind thought. But the kings were waiting.", "reply_expr": "smile"},
 		{"text": "Free the kings first, no matter what.", "aff": {"gopi": 1}, "reply": "The same compassion He has. Yes.", "reply_expr": "smile"},
 	])
-	await say(u, "Kṛṣṇa embraced me and said I had spoken as a true friend. Then He ordered the chariots. Come see the journey.", "bliss")
+	await say(u, "Nārada, the elders and Kṛṣṇa all agreed. Then He ordered the chariots. Come see the journey.", "bliss")
 	await scene("dvaraka", {"time": "dawn", "music": "dvaraka", "mood": "gold", "vision": true})
 	var k := actor("krsna_prince", "street", {"state": "walk"})
 	actor("rukmini", "palace+-1,0", {"state": "idle"})
 	actor("soldier", "left", {"state": "idle"})
 	actor("soldier", "right", {"state": "idle"})
 	await cam(k, 7.0, 0.01)
-	await narrate("The conches blow. Queens, children and Kṛṣṇa's family are loaded into chariots. Elephants and horses, drums and trumpets. Kṛṣṇa Himself rides with Rukmiṇī at His side, crossing the land from the western sea to Indraprastha.")
+	await narrate("The conches blow. Kṛṣṇa takes leave of Balarāma and Ugrasena and rides out under the Garuḍa banner. Queens and children follow in palanquins, with elephants and horses, drums and trumpets, crossing the land from the western sea to Indraprastha.")
 	var r := await play_game("rhythm", {"title": "The chariot procession", "hint": "Keep the drums beating as the army marches!", "music": "dvaraka", "beats": 20, "icon": "music", "lanes": 1})
 	await scene("hall", {"time": "noon", "music": "dvaraka", "mood": "gold", "vision": true})
 	var yud := actor("king", "center+-1.5,0", {"name": "Yudhiṣṭhira", "state": "idle"})
@@ -38,7 +38,7 @@ func play() -> void:
 	await walk(kk, "center")
 	await say(yud, "Kṛṣṇa! O Kṛṣṇa, how long we have waited! Now I understand why a house is blessed when You visit.", "cry")
 	await say(kk, "Dear cousin. I am glad too. I have come to help you, and to help others who have been waiting for help.", "smile")
-	await narrate("Draupadī, Subhadrā and all the Pāṇḍavas' household touch the feet of their elders and joyfully take their place. Kṛṣṇa is given a splendid palace to rest in, and the city feels, for weeks, like a festival.")
+	await narrate("Kuntī embraces her nephew, and Draupadī and Subhadrā bow to Him. Kṛṣṇa is given a splendid palace to rest in, and the city feels, for weeks, like a festival.")
 	var d := await ask("", "The Pāṇḍavas want to welcome Kṛṣṇa. What gift would you hand Him from Vraja?", [
 		{"text": "Butter, wrapped in a banana leaf.", "aff": {"elders": 1}, "prema": 1},
 		{"text": "A garland of forest flowers.", "aff": {"gopi": 1}},

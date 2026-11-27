@@ -322,3 +322,59 @@ def peacock_feather(g, base, tip, s=1.0):
     g.add(ellipse(add(add(eye_c, mul(d, 0.6 * s)), mul(n, 1.5 * s)), 1.3 * s, 1.0 * s, ang), "#ffffff", opacity=0.6)
     # shaft
     g.add(brush([sub(base, mul(d, 4 * s)), lerp(base, tip, 0.6)], 1.6 * s, "head", n=8), "#efe6c8", "#6a5a40", 0.4 * s)
+
+
+# ------------------------------------------------------------- textures
+def inside(p, poly):
+    x, y = p
+    c = False
+    n = len(poly)
+    for i in range(n):
+        x1, y1 = poly[i]
+        x2, y2 = poly[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / ((y2 - y1) or 1e-9) + x1:
+            c = not c
+    return c
+
+
+def fur(g, path, col, n=30, length=10.0, w=1.6, ang=1.9, spread=0.5, seed=1, op=0.7, margin=0.0):
+    """Short tapered fur/feather strokes scattered inside a shape."""
+    import random
+    rnd = random.Random(seed)
+    poly = path.poly(8)
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    tries = 0
+    k = 0
+    while k < n and tries < n * 30:
+        tries += 1
+        p = (rnd.uniform(min(xs), max(xs)), rnd.uniform(min(ys), max(ys)))
+        a = ang + rnd.uniform(-spread, spread)
+        q = (p[0] + math.cos(a) * length, p[1] + math.sin(a) * length)
+        if inside(p, poly) and inside(q, poly):
+            m = lerp(p, q, 0.5)
+            m = (m[0] + math.cos(a + 1.57) * length * 0.12, m[1] + math.sin(a + 1.57) * length * 0.12)
+            g.add(brush([p, m, q], w, "taper", n=6), col, opacity=op)
+            k += 1
+
+
+def scales(g, path, col, size=10.0, op=0.6, w=1.2, hi=None, rows_dir=0.0, jitter=0.0):
+    """Overlapping scale arcs (snake skin) inside a shape."""
+    poly = path.poly(8)
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    row = 0
+    y = min(ys) + size * 0.5
+    while y < max(ys):
+        x = min(xs) + (size * 0.5 if row % 2 else 0)
+        while x < max(xs):
+            c = (x, y)
+            if inside(c, poly):
+                a = [(c[0] - size * 0.5, c[1] - size * 0.15), (c[0], c[1] + size * 0.35), (c[0] + size * 0.5, c[1] - size * 0.15)]
+                g.add(brush(a, w, "taper", n=6), col, opacity=op)
+                if hi:
+                    g.add(brush([(c[0] - size * 0.25, c[1] - size * 0.05), (c[0], c[1] + size * 0.12)], w * 0.8, "taper", n=4),
+                          hi, opacity=op * 0.7)
+            x += size
+        y += size * 0.55
+        row += 1

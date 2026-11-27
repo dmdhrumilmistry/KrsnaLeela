@@ -169,13 +169,14 @@ def sridama():
 
 @character("subala")
 def subala():
-    return gopa("subala", "Subala", SKIN["fair"], lambda R: H.topknot(R, "#2a2028", pearls=False),
+    return gopa("subala", "Subala", SKIN["fair"], lambda R: H.curly(R, "#3a2a24", length=0.75, band=False,
+                                                                     flowers=("#fbf3e6", "#efa3b8")),
                 "#5aa8c8", "#3e82a2", "#e86a7a", shawl="#fbe7a8", eyes=EYES_HAZEL)
 
 
 @character("stoka")
 def stoka():
-    return gopa("stoka", "Stoka-Kṛṣṇa", SKIN["tan"], lambda R: H.short(R, "#1e1820"),
+    return gopa("stoka", "Stoka-Kṛṣṇa", SKIN["tan"], lambda R: H.short(R, "#1e1820", headband="#2f8a84"),
                 "#e8703a", "#c0522a", "#5a9a5a", shawl=None, s=0.95, eyes=EYES_AMBER, earrings="hoop")
 
 

@@ -93,143 +93,163 @@ HILLS2 = [  # nearer: soft greens with more trees
 # ---------------------------------------------------------------- Govardhana
 
 
+def mini_canopy(doc, rng, x, y, r, pal, flowers=False):
+    d, m, l = pal
+    doc.ink(ink_open([(x, y + 2), (x + rng.uniform(-3, 3), y - r * 0.9)], 4.0, rng, kind="in"), "#5e4632")
+    can = scallop((x, y - r * 1.2), r, r * 0.85, rng.randint(6, 8), 0.2, rng, per=5)
+    doc.fill(can, m)
+    doc.polys(edge_band(can, r * 0.5, SHADOW_DIR, -0.1), d)
+    lit = scallop((x - r * 0.25, y - r * 1.45), r * 0.5, r * 0.4, 5, 0.25, rng, per=4)
+    doc.fill(lit, l)
+    if flowers:
+        doc.circles([((x + rng.uniform(-r, r) * 0.6, y - r * 1.2 + rng.uniform(-r, r) * 0.5), 3.6) for _ in range(5)],
+                    "#f0ae2e")
+    doc.ink(ink_contour(can, 1.8, rng))
+
+
+TREE_PALS = [("#4f6e3a", "#6f8b3a", "#8fa64a"), ("#2f4a45", "#3d5f57", "#5d806e"), ("#5d7a36", "#7f9a40", "#a3b452")]
+ROCK_COLS = ["#d4a96a", "#c99a5e", "#dcb47a", "#b9a27a", "#c2915a", "#d8b07c", "#a9a080"]
+
+
 def govardhana():
     rng = random.Random(701)
     set_precision(0)
     W, H = 1600, 900
     doc = Doc(W, H)
-    gy = 790                     # ground line (anchor); below: the underside, hidden when grounded
-    x0, x1 = 50, W - 50
-    top = []
-    for i in range(121):
-        t = i / 120
+    gy = 750                     # foot line (anchor); below it the underside, hidden when grounded
+    x0, x1 = 30, W - 30
+    HT = 560
+
+    def top_at(x):
+        t = clamp((x - x0) / (x1 - x0))
+        prof = math.sin(math.pi * t) ** 0.75
+        prof = prof * (0.82 + 0.1 * math.sin(t * 9 + 0.5) + 0.06 * math.sin(t * 23)) + 0.12 * math.exp(-((t - 0.4) / 0.12) ** 2)
+        return gy - HT * prof
+    top = [(x0 + (x1 - x0) * i / 160, top_at(x0 + (x1 - x0) * i / 160)) for i in range(161)]
+    # ---- underside (below the foot line): an upturned mass of earth, rock and roots
+    under = []
+    for i in range(81):
+        t = 1 - i / 80
         x = x0 + (x1 - x0) * t
-        prof = math.sin(math.pi * t) ** 0.55
-        und = 1 + 0.06 * math.sin(t * 17 + 1) + 0.04 * math.sin(t * 31) + 0.08 * math.sin(t * 6.5)
-        y = gy - 520 * prof * und - (30 * math.exp(-((t - 0.38) / 0.08) ** 2))
-        top.append((x, y))
-    bottom = []
-    for i in range(61):
-        t = 1 - i / 60
-        x = x0 + (x1 - x0) * t
-        y = gy + 8 + 70 * math.sin(math.pi * t) ** 0.6 + rng.uniform(-6, 10)
-        bottom.append((x, y))
-    body = top + bottom
-    # underside: dark earth with roots
-    doc.fill(body, "#7c5a3c")
-    under_top = [(x, gy - 6 + 6 * math.sin(x * 0.05)) for x, y in top[::2]]
-    # roots dangling from the underside
+        y = gy + 16 + 84 * math.sin(math.pi * t) ** 0.7 + rng.uniform(-6, 6)
+        under.append((x, y))
+    und_poly = [(x1, gy - 10), (x0, gy - 10)][::-1] + []
+    und_poly = [(x0, gy - 10), (x1, gy - 10)] + under
+    doc.fill(und_poly, "#6e4e34")
+    doc.polys(edge_band(und_poly, 50, (0.2, 1.0), 0.0, 1.0), "#523826")
+    clods = []
+    for k in range(26):
+        x = rng.uniform(x0 + 100, x1 - 100)
+        t = (x - x0) / (x1 - x0)
+        y = gy + rng.uniform(15, 70 * math.sin(math.pi * t) ** 0.7 + 12)
+        clods.append((x, y, rng.uniform(10, 26)))
+    for x, y, r in clods:
+        pts = wobble_closed(ellipse_pts((x, y), r * 1.3, r, 18, rng.uniform(0, 6)), r * 0.1, rng)
+        shaded_shape(doc, pts, rng.choice(["#8a6a4a", "#9a7a58", "#7a5a40"]), rng, sh="#5a3e2a", band=0.4,
+                     ink_w=1.6, hatch_sp=0)
     roots = []
-    for k in range(40):
-        x = rng.uniform(x0 + 80, x1 - 80)
+    for k in range(48):
+        x = rng.uniform(x0 + 70, x1 - 70)
         t = (x - x0) / (x1 - x0)
-        yb = gy + 8 + 70 * math.sin(math.pi * t) ** 0.6
-        L = rng.uniform(20, 70)
-        roots += ink_open(wobble_open(cr_sample([(x, yb - 10), (x + rng.uniform(-8, 8), yb + L * 0.5),
-                                                 (x + rng.uniform(-14, 14), yb + L)], False, 5), 2, rng),
-                          rng.uniform(2, 4), rng, kind="in")
+        yb = gy + 16 + 84 * math.sin(math.pi * t) ** 0.7
+        L = rng.uniform(16, min(50, 900 - yb - 6))
+        roots += ink_open(wobble_open(cr_sample([(x, yb - 14), (x + rng.uniform(-8, 8), yb + L * 0.5),
+                                                 (x + rng.uniform(-16, 16), yb + L)], False, 5), 2, rng),
+                          rng.uniform(2, 4.5), rng, kind="in")
     doc.ink(roots, "#4e3624")
-    # main rock body above ground
-    rock_poly = top + [(x1, gy), (x0, gy)]
-    rock_poly = resample(rock_poly, 8, True)
-    doc.fill(rock_poly, "#c69c62")
-    sb = edge_band(rock_poly, 150, SHADOW_DIR, -0.2, 0.7, max_k=0.4)
-    doc.polys(sb, "#a37848")
-    # strata lines
-    strata = []
-    for k in range(18):
-        y = gy - 30 - k * 26
-        pts = [(x, y + 8 * math.sin(x * 0.01 + k)) for x in range(int(x0), int(x1), 40)]
-        pts = [p for p in pts if pip(p, rock_poly)]
-        if len(pts) > 3:
-            seg_start = rng.randrange(0, max(1, len(pts) - 4))
-            strata.append(pts[seg_start:seg_start + rng.randint(4, 12)])
-    doc.open_lines([s for s in strata if len(s) > 2], "#8a6238", 1.6, op=0.7)
-    # caves near the base
-    for cxv, w, h in ((420, 70, 60), (980, 90, 72), (1240, 56, 46)):
-        cave = [(cxv - w, gy - 4)] + [(cxv - w * math.cos(a), gy - 4 - h * math.sin(a)) for a in
-                                     [math.pi * i / 16 for i in range(17)]] + [(cxv + w, gy - 4)]
-        doc.fill(wobble_closed(resample(cave, 6, True), 3, rng), "#3a2620")
-        doc.ink(ink_contour(resample(cave, 6, True), 3, rng))
-    # rock outcrops (boulder clusters)
-    outcrops = []
-    for k in range(30):
-        x = rng.uniform(x0 + 60, x1 - 60)
-        t = (x - x0) / (x1 - x0)
-        ytop = [p for p in top if abs(p[0] - x) < 14][0][1]
-        y = rng.uniform(ytop + 120, gy - 20)
-        outcrops.append((y, x, rng.uniform(26, 60)))
-    outcrops.sort()
-    for y, x, r in outcrops:
-        for j in range(rng.randint(1, 3)):
-            c = (x + j * r * 0.9 * rng.choice([-1, 1]), y + rng.uniform(-6, 6))
-            pts = ellipse_pts(c, r * rng.uniform(0.8, 1.1), r * rng.uniform(0.55, 0.75), 28, rng.uniform(0, 6))
-            pts = wobble_closed(pts, r * 0.07, rng, 2, 5)
-            if not pip(c, rock_poly):
+    doc.ink(ink_contour(resample(und_poly, 6, True), 3.0, rng, runs=(0.2, 0.4)))
+    # ---- the hill: crevice-dark base silhouette, then stacked rounded rock lumps (miniature style)
+    sil = top + [(x1, gy), (x0, gy)]
+    doc.fill(sil, "#58743a")
+
+    rows = []
+    r = 0
+    y = gy - 26
+    while y > gy - HT * 1.1:
+        rows.append(y)
+        y -= rng.uniform(44, 56)
+    trees_by_row = {}
+    for ri, yrow in enumerate(rows):
+        for k in range(rng.randint(0, 2) + (1 if ri > len(rows) - 4 else 0)):
+            pass
+    caves = [(400, 0), (980, 0), (1250, 0)]
+    for ri in range(len(rows) - 1, -1, -1):       # top (far) rows first, lower rows overlap them
+        yrow = rows[ri]
+        x = x0 + rng.uniform(-40, 10)
+        lumps = []
+        while x < x1 + 40:
+            big = rng.random() < 0.18
+            w = rng.uniform(80, 150) * (1.5 if big else 1)
+            h = rng.uniform(44, 72) * (1.4 if big else 1)
+            cxl = x + w / 2
+            cyl = yrow + rng.uniform(-12, 10)
+            ttop = top_at(cxl)
+            if cyl - h * 0.55 > ttop - 18 and cyl - h * 0.1 > ttop - 4 and x0 + 20 < cxl < x1 - 20:
+                if cyl - h * 0.5 < ttop - 22:
+                    h = (cyl - ttop + 22) * 2
+                if h > 22:
+                    lumps.append((cxl, cyl, w, h))
+            x += w * rng.uniform(0.7, 1.15)
+        for cxl, cyl, w, h in lumps:
+            pts = []
+            n = 30
+            for j in range(n):
+                a = 6.283 * j / n
+                ca, sa = math.cos(a), math.sin(a)
+                # superellipse: flat-ish bottom, rounded top
+                ex = 2.6 if sa > 0 else 2.0
+                rx = w / 2 * (abs(ca) ** (2 / ex)) * (1 if ca >= 0 else -1)
+                ry = h / 2 * (abs(sa) ** (2 / ex)) * (1 if sa >= 0 else -1)
+                pts.append((cxl + rx, cyl + ry))
+            pts = wobble_closed(pts, min(w, h) * 0.05, rng, 2, 5)
+            pts = resample(pts, 6, True)
+            col = rng.choice(ROCK_COLS)
+            # higher rows a touch cooler/hazier
+            col = mix(col, "#c9c0b0", 0.25 * ri / max(1, len(rows)))
+            shaded_shape(doc, pts, col, rng, sh=shade(col, 0.72), band=h * 0.42, hi=tint(col, 0.45), hi_band=h * 0.1,
+                         ink_w=2.2, hatch_sp=7.5 if rng.random() < 0.25 else 0, size=h)
+            # grass/moss cap on some lumps
+            if rng.random() < 0.4:
+                capp = [p for p in pts if p[1] < cyl - h * 0.25]
+                if len(capp) > 3:
+                    band = stroke([(p[0], p[1] + 3) for p in sorted(capp)], rng.uniform(8, 13), "taper", dense=True)
+                    doc.path(poly_d(band), "#7f9a40")
+                    doc.path(poly_d(band), "none", "#4f6e3a", 1.0)
+        # bushes & trees that sit on this row (drawn before the lower rows overlap their bases)
+        for k in range(rng.randint(1, 3)):
+            x = rng.uniform(x0 + 80, x1 - 80)
+            if top_at(x) > yrow - 30:
                 continue
-            shaded_shape(doc, pts, "#d1aa72", rng, sh="#9c7044", band=0.45, hi="#ecd2a0", hi_band=0.12, ink_w=2.2,
-                         hatch_sp=7, size=r * 1.2)
-    # green mantle over the upper slopes: scalloped foliage band following the ridge
-    mant = []
-    for i, (x, y) in enumerate(top):
-        mant.append((x, y - 6))
-    lower = []
-    for x, y in reversed(top):
-        t = (x - x0) / (x1 - x0)
-        depth = (110 + 90 * math.sin(t * 9 + 1) ** 2) * math.sin(math.pi * t) ** 0.5
-        lower.append((x, y + depth))
-    lower = scallop_line(lower, rng, 26, 10)
-    mantle = mant + lower
-    doc.fill(mantle, "#6f8b3a")
-    doc.polys(edge_band(mantle, 40, SHADOW_DIR, -0.1, 0.8, max_k=0.5), "#4f6e3a")
-    doc.polys(edge_band(mantle, 22, LIGHT, 0.2, 1.0, max_k=0.4), "#8fa64a")
-    doc.lines(hatch(Region([mantle]), rng, -1.0, 9, shrink=0.35, minlen=8), INK, 1.0, op=0.18)
-    # cows' paths winding up the slopes
-    paths = []
-    for k in range(5):
-        x = rng.uniform(x0 + 200, x1 - 200)
-        y = gy - 6
-        pts = [(x, y)]
-        for j in range(9):
-            x += rng.choice([-1, 1]) * rng.uniform(40, 90)
-            y -= rng.uniform(26, 44)
-            if not pip((x, y), rock_poly):
-                break
-            pts.append((x, y))
-        if len(pts) > 3:
-            paths.append(pts)
-    for pth in paths:
-        c = cr_sample(pth, False, 6)
-        doc.ink(ink_open(c, 7, rng, kind="soft"), "#e8cf9a", op=0.9)
-        doc.ink(ink_open([(p[0], p[1] + 3) for p in c], 1.4, rng, kind="soft"), "#8a6238", op=0.6)
-    # trees on the hill (small, rounded, miniature style)
-    trees = []
-    for k in range(46):
-        x = rng.uniform(x0 + 40, x1 - 40)
-        ytop = [p for p in top if abs(p[0] - x) < 14][0][1]
-        y = ytop + (rng.uniform(4, 30) if rng.random() < 0.6 else rng.uniform(30, 260))
-        if not pip((x, y - 4), rock_poly):
-            continue
-        trees.append((y, x, rng.uniform(22, 40)))
-    trees.sort()
-    pal = [("#4f6e3a", "#6f8b3a", "#8fa64a"), ("#2f4a45", "#3d5f57", "#5d806e"), ("#5d7a36", "#7f9a40", "#a3b452")]
-    for y, x, r in trees:
-        d, m, l = rng.choice(pal)
-        doc.path(poly_d([(x, y), (x, y - r * 0.9)], False), "none", "#5e4632", 3.2)
-        can = scallop((x, y - r * 1.2), r, r * 0.85, rng.randint(6, 8), 0.2, rng, per=5)
-        doc.fill(can, m)
-        lit = scallop((x - r * 0.25, y - r * 1.45), r * 0.55, r * 0.45, 5, 0.25, rng, per=4)
-        doc.fill(lit, l)
-        doc.polys(edge_band(can, r * 0.45, SHADOW_DIR, -0.1), d)
-        if rng.random() < 0.3:
-            doc.circles([((x + rng.uniform(-r, r) * 0.6, y - r * 1.2 + rng.uniform(-r, r) * 0.5), 3.4) for _ in range(5)],
-                        "#f0ae2e")
-        doc.ink(ink_contour(can, 1.8, rng))
-    # overall silhouette ink
-    doc.ink(ink_contour(resample(body, 6, True), 3.4, rng, runs=(0.15, 0.35)))
-    # ground grass fringe along the base line (sits on the terrain when grounded)
-    for x in range(int(x0 + 20), int(x1), 70):
-        motifs.tuft(doc, (x + rng.uniform(-20, 20), gy + 4), rng.uniform(50, 90), rng.uniform(26, 40), rng)
+            if rng.random() < 0.5:
+                mini_canopy(doc, rng, x, yrow - 8, rng.uniform(20, 34), rng.choice(TREE_PALS), rng.random() < 0.3)
+            else:
+                b = scallop((x, yrow - 12), rng.uniform(22, 36), rng.uniform(14, 20), 7, 0.25, rng, per=4)
+                pal = rng.choice(TREE_PALS)
+                doc.fill(b, pal[1])
+                doc.polys(edge_band(b, 10, SHADOW_DIR, -0.1), pal[0])
+                doc.ink(ink_contour(b, 1.6, rng))
+        if ri == 0:
+            for cx_, _ in caves:
+                w, h = rng.uniform(60, 90), rng.uniform(50, 70)
+                cave = [(cx_ - w, gy + 2)] + [(cx_ - w * math.cos(a), gy - h * math.sin(a) ** 0.8) for a in
+                                             [math.pi * i / 18 for i in range(19)]] + [(cx_ + w, gy + 2)]
+                cave = wobble_closed(resample(cave, 6, True), 3, rng)
+                doc.fill(cave, "#2e1e1c")
+                lip = edge_band(cave, 10, (0, -1), 0.2, 1.0)
+                doc.polys(lip, "#8a6a4a")
+                doc.ink(ink_contour(cave, 3, rng))
+    # trees along the crest
+    crest = []
+    for k in range(30):
+        x = rng.uniform(x0 + 90, x1 - 90)
+        crest.append((top_at(x) + rng.uniform(6, 22), x))
+    crest.sort()
+    for y, x in crest:
+        mini_canopy(doc, rng, x, y, rng.uniform(22, 40), rng.choice(TREE_PALS), rng.random() < 0.3)
+    # silhouette ink
+    doc.ink(ink_contour(resample(sil, 6, True), 3.0, rng, runs=(0.15, 0.35)), op=0.7)
+    for x in range(int(x0 + 20), int(x1), 64):
+        motifs.tuft(doc, (x + rng.uniform(-20, 20), gy + 6), rng.uniform(50, 90), rng.uniform(26, 44), rng)
     doc.anchor = (W / 2, gy)
     return doc
 

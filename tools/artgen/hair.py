@@ -112,7 +112,8 @@ def _gloss(k, front, c=(0.0, -0.06), rad=0.80, a0=200, a1=298):
                   "#ffffff", opacity=0.8)
 
 
-def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_lock=True, band_col=None, gloss=False):
+def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_lock=True, band_col=None, gloss=False,
+          flowers=None, band=True):
     """Kṛṣṇa's soft curly locks: flowing clumps around the face and onto the shoulders."""
     k = HairKit(R, color, ink)
     back, front = Group(), Group()
@@ -160,6 +161,14 @@ def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_l
                       [(0.08, -0.72), (0.16, -0.48), (0.20, -0.34)], [(-0.2, -0.72), (-0.15, -0.50), (-0.15, -0.36)],
                       [(-0.5, -0.66), (-0.48, -0.44), (-0.52, -0.30)], [(-0.96, 0.4), (-0.98, 0.8)]], op=0.9, w=0.026,
               col=k.sh)
+    if flowers:
+        for (x, y, r), col in zip(((-0.78, -0.50, 0.15), (-0.62, -0.72, 0.12), (-0.90, -0.30, 0.11)), flowers * 3):
+            flower(front, k.r(x, y), r * R, col, "#f7d23a", sw=0.5 * R / 46)
+        front.add(leaf(k.r(-0.98, -0.52), math.radians(200), 0.22 * R, 0.09 * R), "#5a9a4a", "#2a4a2a", 0.5)
+    if not band:
+        if feather:
+            _feather_tie(front, k, (-0.36, -0.90), (-0.62, -2.05))
+        return back, front
     # gold head band across the hair with a central jewel and pearl drops
     bc = band_col or GOLD
     bpts = k.P([(0.98, -0.52), (0.62, -0.76), (0.10, -0.86), (-0.42, -0.80), (-0.80, -0.56), (-0.98, -0.30)])
@@ -416,7 +425,7 @@ def crown(R, hair, ink=INK, feather=True, gem=RUBY, tall=1.0, locks=True, gold=G
     return back, front
 
 
-def short(R, color, ink=INK, spiky=False):
+def short(R, color, ink=INK, spiky=False, headband=None):
     k = HairKit(R, color, ink)
     back, front = Group(), Group()
     k.draw(back, [k.mass([(-1.08, 0.15), (-1.06, -0.55), (-0.60, -1.06), (0.10, -1.13), (0.70, -0.90), (1.0, -0.40),
@@ -430,6 +439,15 @@ def short(R, color, ink=INK, spiky=False):
                                                              ((-0.62, -0.1), (-0.52, 0.32), -0.05, 0.4)]]
     k.draw(front, fr)
     k.ring(front, n=5)
+    if headband:
+        ck = HairKit(R, headband, ink)
+        bp = ck.P([(1.0, -0.40), (0.55, -0.66), (0.0, -0.74), (-0.55, -0.62), (-1.02, -0.32)])
+        front.add(brush(bp, 0.13 * R, "flat", n=24), headband, ck.ink, 0.6 * R / 46)
+        front.add(brush([add(p, (0, -0.03 * R)) for p in bp[1:4]], 0.03 * R, "taper", n=12), light(headband, 0.5), opacity=0.8)
+        kn = ck.r(-1.0, -0.30)
+        for tip in ((-1.32, 0.10), (-1.22, 0.30)):
+            t = brush([kn, lerp(kn, ck.r(*tip), 0.5), ck.r(*tip)], 0.10 * R, lambda u: 1 - 0.5 * u, n=10)
+            back.add(t, headband, ck.ink, 0.6 * R / 46)
     return back, front
 
 
