@@ -19,36 +19,34 @@ def blade(base, ang, L, w, bend, per=5):
     return stroke(pts, w, "blade", per=per)
 
 
-def tuft(doc, base, w, h, rng, cols=GRASS_COLS, n=None, ink=True, ink_w=1.0, back_dark=True, spread=1.0):
-    """Grass tuft rooted at base (bottom-centre)."""
-    n = n or max(5, int(w / 5))
+def tuft(doc, base, w, h, rng, cols=GRASS_COLS, n=None, ink=True, ink_w=1.0, spread=1.0, **_):
+    """Grass tuft rooted at base (bottom-centre): soft arching blades, darker behind."""
+    n = n or max(7, int(w / 3.2))
     by_col = {c: Ink() for c in cols}
     inks = Ink()
     blades = []
     for i in range(n):
         u = (i + rng.uniform(0.1, 0.9)) / n * 2 - 1
-        x = base[0] + u * w * 0.35
-        ang = -math.pi / 2 + u * 0.9 * spread + rng.uniform(-0.25, 0.25)
-        L = h * rng.uniform(0.55, 1.0) * (1 - 0.35 * abs(u))
-        bw = max(2.0, w / n * rng.uniform(1.2, 2.2))
-        bend = rng.uniform(-0.35, 0.35) + u * 0.3
+        x = base[0] + u * w * 0.3
+        ang = -math.pi / 2 + u * 1.0 * spread + rng.uniform(-0.3, 0.3)
+        L = h * rng.uniform(0.5, 1.0) * (1 - 0.4 * abs(u))
+        bw = max(1.6, min(w / n * rng.uniform(1.4, 2.4), h * 0.065))
+        bend = rng.uniform(-0.5, 0.5) + u * 0.45
         depth = rng.random()
         blades.append((depth, (x, base[1] + rng.uniform(-1, 2)), ang, L, bw, bend))
     blades.sort(key=lambda b: b[0])
     for depth, p, ang, L, bw, bend in blades:
-        k = min(len(cols) - 1, int(depth * len(cols))) if not back_dark else min(len(cols) - 1, int(depth * len(cols)))
+        k = min(len(cols) - 1, int(depth * len(cols)))
         poly = blade(p, ang, L, bw, bend)
         by_col[cols[k]].poly(poly)
-        if ink and depth > 0.35:
-            # thin ink on one side of the blade only (hand-drawn economy)
-            c = [lerp(p, add(p, (math.cos(ang) * L, math.sin(ang) * L)), t) for t in (0, 0.5, 1)]
-            mid = poly[: len(poly) // 2]
-            inks.poly(stroke(mid, ink_w, "taper", per=2) if len(mid) > 1 else [])
+        if ink and depth > 0.45:
+            m = len(poly) // 2
+            inks.poly(stroke(poly[:m], ink_w, "taper", dense=True))
     for c in cols:
         if by_col[c]:
             doc.path(by_col[c].d(), c)
     if inks:
-        doc.path(inks.d(), INK, op=0.85)
+        doc.path(inks.d(), INK, op=0.8)
 
 
 def pebble_pts(c, rx, ry, rng, n=22):
@@ -139,17 +137,15 @@ def blooms(doc, items, rng, col="#fbf6ea", centre="#f2b61b", sh=None, petals=5, 
     for c, r in items:
         ps = flower5(c, r, rng, petals)
         for p in ps:
-            pet.smooth(p)
-            inks.raw(smooth_d(p))
+            pet.poly(p)
         # shade: lower-right petals
         for p in ps:
             tipc = p[len(p) // 2]
             if (tipc[0] - c[0]) * 0.55 + (tipc[1] - c[1]) * 0.83 > r * 0.3:
-                psh.smooth(p)
+                psh.poly(p)
         cen.raw(circle_d(c, r * 0.28))
-    doc.path(pet.d(), col)
+    doc.path(pet.d(), col, INK, ink_w, sop=ink_op)
     doc.path(psh.d(), sh, op=0.9)
-    doc.path(inks.d(), "none", INK, ink_w, op=ink_op)
     doc.path(cen.d(), centre)
 
 

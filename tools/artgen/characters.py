@@ -26,11 +26,13 @@ EYES_HAZEL = ("#1e1a10", "#5a5426", "#b0a04c")
 def krsna():
     sk, sk_sh = SKIN["krsna"]
     L = Look(sk, sk_sh, hair="#1e1a2e", garment=YELLOW_SILK, accent="#e0482f", ink="#3a2430")
-    L.skin_hi = "#6f8fd0"
+    L.skin_hi = "#92b2ea"
+    L.rim = "#d6e4ff"
     b = Biped("krsna", "Kṛṣṇa", "child", L)
     b.head(dict(iris=EYES_KRSNA, tilak="vaisnava", blush="#d98aa6", blush_op=0.42, lash=1.1, eye_w=0.57,
-                eye_shape="lotus", skin_hi="#6f8fd0", lips="#c46a86", lash_col="#2a1a24", brow_col="#2a2238"),
-           lambda R: H.curly(R, L.hair, feather=True), earrings="makara")
+                eye_shape="lotus", skin_hi="#92b2ea", lips="#c46a86", lash_col="#2a1a24", brow_col="#2a2238",
+                rim="#d6e4ff"),
+           lambda R: H.curly(R, L.hair, feather=True, gloss=True), earrings="makara")
     b.torso_skin()
     b.dhoti(YELLOW_SILK, "#d4943a", border=GOLD, sash="#c8506a", bells=True, hem=-66)
     b.necklace("both")
@@ -48,11 +50,12 @@ EYES_BLUEGREY = ("#1c2230", "#3a4a64", "#7a94b0")
 def krsna_baby():
     sk, sk_sh = SKIN["krsna"]
     L = Look(sk, sk_sh, hair="#1e1a2e", ink="#3a2430")
-    L.skin_hi = "#6f8fd0"
+    L.skin_hi = "#92b2ea"
+    L.rim = "#d6e4ff"
     b = Biped("krsna_baby", "Bāla-Kṛṣṇa", "infant", L)
     b.head(dict(iris=EYES_KRSNA, tilak="dot", blush="#d98aa6", blush_op=0.5, lips="#c46a86", eye_shape="lotus",
-                skin_hi="#6f8fd0", lash_col="#2a1a24", brow_col="#2a2238"),
-           lambda R: H.topknot(R, L.hair, pearls=True, feather=True, small=True, locks=False), earrings="pearl")
+                skin_hi="#92b2ea", lash_col="#2a1a24", brow_col="#2a2238", rim="#d6e4ff"),
+           lambda R: H.topknot(R, L.hair, pearls=True, feather=True, small=True, locks=False, gloss=True), earrings="pearl")
     b.torso_skin(chest_lines=False)
     b.dhoti(YELLOW_SILK, "#d4943a", border=GOLD, pleats=False, bells=True, hem=-52)
     b.necklace("pearl", drop=0.7)

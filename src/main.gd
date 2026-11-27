@@ -63,12 +63,13 @@ func title() -> void:
 	ui.hide_dialogue()
 	stage.build("vrindavan", {"time": "dusk"})
 	stage.set_mood("warm", 0.01)
-	var k := stage.spawn("krsna", "twin_trees+-1.5,-1", {"state": "flute"})
+	var k := stage.spawn("krsna", "twin_trees+0.2,1.6", {"state": "flute"})
 	k.face(1)
+	var spots := [Vector3(2.2, 0, -0.6), Vector3(3.4, 0, 0.6), Vector3(-1.4, 0, -1.2)]
 	for i in 3:
-		var c := stage.spawn(["cow", "calf", "cow_brown"][i], "twin_trees+%d,%d" % [2 + i * 2, -2 - i], {"state": "graze"})
-		c.face(-1)
-	stage.focus(k.global_position + Vector3(1.5, 0, 0), 7.5, 0.01)
+		var c := stage.spawn(["cow", "calf", "cow_brown"][i], k.global_position + spots[i], {"state": "graze"})
+		c.face(-1 if i < 2 else 1)
+	stage.focus(k.global_position + Vector3(-2.6, 0.2, 0), 8.0, 0.01)
 	stage.fx("fireflies", k.global_position, {"ambient": true})
 	stage.fx("notes", k.head_position(), {"once": false})
 	Audio.music("title")

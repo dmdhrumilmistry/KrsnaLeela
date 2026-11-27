@@ -74,13 +74,48 @@ static func _ground(s: Stage, cfg := {}) -> void:
 			c = c.lerp(SAND, 1.0 - smoothstep(0.0, 2.2, d))
 		return c
 	s.height_fn = h_fn
-	var t := M.terrain(Vector2(120, 80), Vector2i(60, 40), h_fn, c_fn, Vector2(0, -10))
-	s.add_mesh(t, Transform3D.IDENTITY, {"outline": 0.0, "hatch": 0.15})
+	if Art.has_env("tex_grass"):
+		var dry: float = cfg.get("dry", 0.0)
+		var w_fn := func(x: float, z: float, h: float) -> Color:
+			var pw := 0.0
+			if path_fn.is_valid():
+				pw = path_fn.call(x, z)
+			var sw := 0.0
+			if river_z < 900.0:
+				var d := absf(z - river_z) - river_w * 0.5
+				sw = 1.0 - smoothstep(0.0, 2.2, d)
+			sw = maxf(sw, cfg.get("sand", 0.0))
+			var dw := clampf(dry + noise.get_noise_2d(x * 0.7, z * 0.7) * 0.6, 0.0, 1.0)
+			return Color(pw, sw, dw)
+		var tg := M.terrain(Vector2(120, 80), Vector2i(60, 40), h_fn, w_fn, Vector2(0, -10))
+		var mi := MeshInstance3D.new()
+		mi.mesh = tg.commit()
+		var gm := ShaderMaterial.new()
+		gm.shader = preload("res://shaders/ground.gdshader")
+		gm.set_shader_parameter("tex_grass", Art.env_texture("tex_grass"))
+		gm.set_shader_parameter("tex_dry", Art.env_texture("tex_grass_dry") if Art.has_env("tex_grass_dry") else Art.env_texture("tex_grass"))
+		gm.set_shader_parameter("tex_path", Art.env_texture(cfg.get("path_tex", "tex_dirt")))
+		gm.set_shader_parameter("tex_sand", Art.env_texture("tex_sand") if Art.has_env("tex_sand") else Art.env_texture("tex_dirt"))
+		for pair in [["grass_scale", "tex_grass"], ["path_scale", cfg.get("path_tex", "tex_dirt")], ["sand_scale", "tex_sand"]]:
+			var metres: float = Art.env_manifest.textures.get(pair[1], {}).get("metres", 4.0)
+			gm.set_shader_parameter(pair[0], 1.0 / metres)
+		gm.set_shader_parameter("tint", cfg.get("tint", Color.WHITE))
+		mi.material_override = gm
+		s.props.add_child(mi)
+	else:
+		var t := M.terrain(Vector2(120, 80), Vector2i(60, 40), h_fn, c_fn, Vector2(0, -10))
+		s.add_mesh(t, Transform3D.IDENTITY, {"outline": 0.0, "hatch": 0.15})
 	if river_z < 900.0:
 		s.add_water(Vector3(0, -0.35, river_z), Vector2(140, river_w + 1.5), cfg.get("water", {}))
 
 
 static func _scatter_trees(s: Stage, rng: RandomNumberGenerator, count: int, area: Rect2, avoid: Rect2, kind := "kadamba", scale := 1.0) -> void:
+	var tree_cards: Array = {"palm": ["palm_1", "palm_2", "palm_3"], "bare": ["tree_bare_1", "tree_bare_2"]}.get(kind,
+		["kadamba_1", "kadamba_2", "kadamba_3", "kadamba_1", "tamala_1", "tamala_2", "mango", "peepal", "ashoka", "kadamba_2"])
+	var avail := _available(tree_cards)
+	if not avail.is_empty():
+		_scatter_cards(s, rng, avail, count, area, avoid, scale, true)
+		return
 	var variants := []
 	for v in 3:
 		match kind:
@@ -105,7 +140,11 @@ static func _scatter_trees(s: Stage, rng: RandomNumberGenerator, count: int, are
 		s.add_multi(variants[v], xfs[v], {"sway": 0.35, "outline": 0.03})
 
 
-static func _scatter(s: Stage, rng: RandomNumberGenerator, builder_fn: Callable, count: int, area: Rect2, avoid: Rect2, opts := {}, solid := 0.0) -> void:
+static func _scatter(s: Stage, rng: RandomNumberGenerator, builder_fn: Callable, count: int, area: Rect2, avoid: Rect2, opts := {}, solid := 0.0, cards: Array = []) -> void:
+	var avail := _available(cards)
+	if not avail.is_empty():
+		_scatter_cards(s, rng, avail, count, area, avoid, opts.get("scale", 1.0), solid > 0.0)
+		return
 	var variants := []
 	for v in 3:
 		variants.append(builder_fn.call(v * 5 + rng.randi() % 9))
@@ -126,12 +165,95 @@ static func _scatter(s: Stage, rng: RandomNumberGenerator, builder_fn: Callable,
 		s.add_multi(variants[v], xfs[v], opts)
 
 
+
+# --------------------------------------------------------------------------
+# Illustrated cards (preferred when the environment art is present)
+# --------------------------------------------------------------------------
+
+static func _available(names: Array) -> Array:
+	var out := []
+	for n in names:
+		if Art.env_manifest.cards.has(n):
+			out.append(n)
+	return out
+
+
+static func _scatter_cards(s: Stage, rng: RandomNumberGenerator, names: Array, count: int, area: Rect2, avoid: Rect2, scale := 1.0, solid := true) -> void:
+	var groups := {}
+	var placed := 0
+	var tries := 0
+	while placed < count and tries < count * 12:
+		tries += 1
+		var p := Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+		if avoid.has_point(p) or (solid and _blocks_camera(p)):
+			continue
+		var name: String = names[rng.randi() % names.size()]
+		var sc := rng.randf_range(0.82, 1.2) * scale
+		var y := s.ground_height(p.x, p.y) - 0.04
+		if not groups.has(name):
+			groups[name] = []
+		groups[name].append([Vector3(p.x, y, p.y), sc, rng.randf() < 0.5])
+		placed += 1
+	for name in groups:
+		s.add_cards(name, groups[name], {"collide": solid})
+
+
+## Place one illustrated prop card, or fall back to a mesh.
+static func _prop(s: Stage, card: String, pos: Vector3, fallback: Callable, opts := {}) -> void:
+	if Art.env_manifest.cards.has(card):
+		var o := opts.duplicate()
+		s.add_card(card, pos, o)
+	elif fallback.is_valid():
+		var b: MeshGen.Builder = fallback.call()
+		s.add_mesh(b, Transform3D(Basis(Vector3.UP, opts.get("rot", 0.0)).scaled(Vector3.ONE * opts.get("scale", 1.0)), pos))
+		if opts.get("solid", 0.0) > 0.0:
+			s.add_obstacle(pos, opts.solid)
+
+
+## A round Vraja hut: mud wall, a painted mandana band, conical thatch.
+static func _hut(s: Stage, pos: Vector3, seed: int, radius := 1.6, wall_h := 1.5, rot := 0.0) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, rot), pos)
+	if not Art.has_env("tex_mud_wall"):
+		s.add_mesh(M.hut(seed, radius, wall_h), xf)
+		s.add_obstacle(pos, radius + 0.3)
+		return
+	var reps := maxf(2.0, roundf(TAU * radius / 2.4))
+	var wall := M.lathe_uv(PackedVector2Array([Vector2(radius + 0.08, 0.0), Vector2(radius, 0.15), Vector2(radius, wall_h * 0.5), Vector2(radius * 0.98, wall_h)]), 22, reps)
+	s.add_mesh(wall, xf, {"tex": "tex_mud_wall", "uv": true, "outline": 0.022})
+	if Art.has_env("tex_wall_band"):
+		var band := M.lathe_uv(PackedVector2Array([Vector2(radius + 0.025, 0.12), Vector2(radius + 0.025, 0.12 + wall_h * 0.42)]), 22, maxf(2.0, roundf(TAU * radius / 1.7)))
+		s.add_mesh(band, xf, {"tex": "tex_wall_band", "uv": true, "outline": 0.0})
+	var roof := M.lathe_uv(PackedVector2Array([Vector2(radius * 1.35, wall_h - 0.15), Vector2(radius * 1.25, wall_h + 0.05),
+		Vector2(radius * 0.7, wall_h + 0.9), Vector2(radius * 0.25, wall_h + 1.55), Vector2(0.02, wall_h + 1.85)]), 22, reps * 1.5)
+	s.add_mesh(roof, xf, {"tex": "tex_thatch" if Art.has_env("tex_thatch") else "", "uv": true, "outline": 0.03})
+	var cap := M.lathe(PackedVector2Array([Vector2(radius * 1.35, wall_h - 0.16), Vector2(0.0, wall_h - 0.16)]), 22, [Color(0.35, 0.25, 0.2), Color(0.35, 0.25, 0.2)])
+	s.add_mesh(cap, xf, {"outline": 0.0})
+	var door := M.box(Vector3(0.75, 1.15, 0.12), Color(0.24, 0.16, 0.14))
+	s.add_mesh(door, xf * Transform3D(Basis(), Vector3(0, 0.6, radius - 0.02)), {"outline": 0.015})
+	var lintel := M.box(Vector3(0.95, 0.12, 0.16), M.C_RED)
+	s.add_mesh(lintel, xf * Transform3D(Basis(), Vector3(0, 1.22, radius)), {"outline": 0.015})
+	s.add_obstacle(pos, radius + 0.3)
+
+
+static func _clouds(s: Stage, rng: RandomNumberGenerator, count := 7) -> void:
+	var avail := _available(["clouds_1", "clouds_2", "clouds_3", "clouds_4", "clouds_5"])
+	for i in count:
+		if avail.is_empty():
+			return
+		var name: String = avail[i % avail.size()]
+		s.add_card(name, Vector3(-80 + i * 26 + rng.randf_range(-8, 8), rng.randf_range(14, 26), -110 + rng.randf_range(-15, 10)),
+			{"ground": false, "keep_y": true, "scale": rng.randf_range(1.4, 2.4), "flip": rng.randf() < 0.5})
+
 ## Nothing tall may stand between the camera and the play floor.
 static func _blocks_camera(p: Vector2) -> bool:
 	return p.y > 4.5 and absf(p.x) < 16.0
 
 
 static func _flowers(s: Stage, rng: RandomNumberGenerator, count: int, area: Rect2) -> void:
+	var fl := _available(["flowers_1", "flowers_2", "flowers_3", "flowers_4"])
+	if not fl.is_empty():
+		_scatter_cards(s, rng, fl, count / 4, area, Rect2(), 1.0, false)
+		return
 	var cols := [Color(0.98, 0.85, 0.35), Color(1, 0.96, 0.92), Color(0.95, 0.55, 0.62), Color(0.75, 0.6, 0.95)]
 	for c in cols.size():
 		var xfs := []
@@ -142,6 +264,13 @@ static func _flowers(s: Stage, rng: RandomNumberGenerator, count: int, area: Rec
 
 
 static func _far_hills(s: Stage, rng: RandomNumberGenerator, col := Color(0.6, 0.66, 0.55), z := -55.0, with_govardhana := false) -> void:
+	_clouds(s, rng)
+	if Art.env_manifest.cards.has("hills_far_1"):
+		s.add_card("hills_far_2" if Art.env_manifest.cards.has("hills_far_2") else "hills_far_1", Vector3(0, -2.0, z - 30), {"ground": false, "keep_y": true, "scale": 1.5})
+		s.add_card("hills_far_1", Vector3(rng.randf_range(-10, 10), -1.5, z), {"ground": false, "keep_y": true, "scale": 1.1, "flip": rng.randf() < 0.5})
+		if with_govardhana and Art.env_manifest.cards.has("govardhana"):
+			s.add_card("govardhana", Vector3(22, -1.0, z + 8), {"ground": false, "keep_y": true, "scale": 0.7})
+		return
 	for i in 9:
 		var x := -70.0 + i * 17.0 + rng.randf_range(-4, 4)
 		var r := rng.randf_range(9, 16)
@@ -152,7 +281,7 @@ static func _far_hills(s: Stage, rng: RandomNumberGenerator, col := Color(0.6, 0
 
 
 static func _grass_tufts(s: Stage, rng: RandomNumberGenerator, count: int, area: Rect2, avoid := Rect2()) -> void:
-	_scatter(s, rng, func(sd): return M.grass_tuft(sd), count, area, avoid, {"sway": 1.2, "outline": 0.0, "hatch": 0.0})
+	_scatter(s, rng, func(sd): return M.grass_tuft(sd), count, area, avoid, {"sway": 1.2, "outline": 0.0, "hatch": 0.0}, 0.0, ["grass_1", "grass_2", "grass_3", "grass_4"])
 
 
 static func _ambient_birds_day(s: Stage) -> void:
@@ -179,60 +308,70 @@ static func _village(s: Stage, opts: Dictionary, vrindavan: bool) -> void:
 	_far_hills(s, rng, Color(0.58, 0.66, 0.52), -55, vrindavan)
 
 	# Nanda's house: a larger compound behind the courtyard
-	var big := M.hut(2, 2.3, 1.8)
-	s.add_mesh(big, Transform3D(Basis(), Vector3(-5.0, 0, -5.5)))
-	s.add_obstacle(Vector3(-5.0, 0, -5.5), 2.6)
-	s.add_mesh(M.hut(5, 1.6, 1.5), Transform3D(Basis(Vector3.UP, 0.4), Vector3(-9.5, 0, -3.8)))
-	s.add_obstacle(Vector3(-9.5, 0, -3.8), 1.9)
+	_hut(s, Vector3(-5.0, 0, -5.5), 2, 2.3, 1.8)
+	_hut(s, Vector3(-9.5, 0, -3.8), 5, 1.6, 1.5, 0.4)
 	# neighbours
-	var hut_spots := [Vector3(2.5, 0, -6.5), Vector3(7.0, 0, -7.2), Vector3(-13.5, 0, -6.5), Vector3(12.5, 0, -5.5), Vector3(-14.5, 0, 2.5), Vector3(14.5, 0, 3.0)]
+	var hut_spots := [Vector3(2.5, 0, -6.8), Vector3(7.5, 0, -7.4), Vector3(-13.5, 0, -6.5), Vector3(12.5, 0, -5.5), Vector3(-14.5, 0, 2.5), Vector3(14.5, 0, 3.0)]
 	for i in hut_spots.size():
-		var r := rng.randf_range(1.3, 1.7)
-		s.add_mesh(M.hut(i + 7, r, 1.4), Transform3D(Basis(Vector3.UP, rng.randf() * TAU), hut_spots[i]))
-		s.add_obstacle(hut_spots[i], r + 0.3)
+		_hut(s, hut_spots[i], i + 7, rng.randf_range(1.3, 1.7), 1.4, rng.randf() * TAU)
 	# courtyard things
-	s.add_mesh(M.tulasi_planter(), Transform3D(Basis(), Vector3(-1.0, 0, -2.2)))
-	s.add_obstacle(Vector3(-1.0, 0, -2.2), 0.6)
-	s.add_mesh(M.churn(), Transform3D(Basis(), Vector3(-3.4, 0, -1.0)))
-	s.add_obstacle(Vector3(-3.4, 0, -1.0), 0.5)
-	for i in 5:
-		s.add_mesh(M.pot(rng.randf_range(0.22, 0.32)), Transform3D(Basis(), Vector3(-6.6 + i * 0.45, 0, -2.4 + (i % 2) * 0.3)))
+	_prop(s, "tulasi", Vector3(-1.0, 0, -2.2), func(): return M.tulasi_planter(), {"solid": 0.6})
+	_prop(s, "churn", Vector3(-3.4, 0, -1.0), func(): return M.churn(), {"solid": 0.5})
+	_prop(s, "pots", Vector3(-6.4, 0, -2.3), func(): return M.pot(0.3), {"solid": 0.6})
 	# hanging butter pots (sikā) near the house
-	for i in 3:
-		s.add_mesh(M.pot(0.3, M.C_CLAY, Color(0.98, 0.95, 0.85)), Transform3D(Basis(), Vector3(-7.2 + i * 0.7, 1.5 + (i % 2) * 0.3, -3.0)))
+	var sika := func():
+		var b := MeshGen.Builder.new()
+		for i in 3:
+			b.append(M.pot(0.3, M.C_CLAY, Color(0.98, 0.95, 0.85)), Transform3D(Basis(), Vector3(i * 0.7, 1.5 + (i % 2) * 0.3, 0)))
+		return b
+	_prop(s, "sika_pots", Vector3(-7.4, 0, -3.1), sika, {"solid": 0.5})
 	# wooden mortar (ulūkhala) used in Damodara-lila
-	s.add_mesh(M.lathe(PackedVector2Array([Vector2(0.35, 0), Vector2(0.3, 0.2), Vector2(0.24, 0.45), Vector2(0.32, 0.65), Vector2(0.0, 0.62)]), 10,
-		[M.C_TRUNK, M.C_TRUNK, M.C_TRUNK.lightened(0.1), M.C_TRUNK.lightened(0.2), Color(0.3, 0.2, 0.15)]), Transform3D(Basis(), Vector3(1.8, 0, -1.6)))
-	s.add_obstacle(Vector3(1.8, 0, -1.6), 0.4)
-	# cart (sakata)
-	s.add_mesh(M.cart(), Transform3D(Basis(Vector3.UP, 0.3), Vector3(-11.0, 0.5, 0.2)))
-	s.add_obstacle(Vector3(-11.0, 0, 0.2), 1.2)
+	_prop(s, "mortar", Vector3(1.8, 0, -1.6), func(): return M.lathe(PackedVector2Array([Vector2(0.35, 0), Vector2(0.3, 0.2), Vector2(0.24, 0.45), Vector2(0.32, 0.65), Vector2(0.0, 0.62)]), 10,
+		[M.C_TRUNK, M.C_TRUNK, M.C_TRUNK.lightened(0.1), M.C_TRUNK.lightened(0.2), Color(0.3, 0.2, 0.15)]), {"solid": 0.4})
+	# cart (śakaṭa)
+	_prop(s, "cart", Vector3(-11.0, 0, 0.2), func(): return M.cart(), {"solid": 1.2})
+	_prop(s, "haystack", Vector3(13.5, 0, -2.6), Callable(), {"solid": 0.9})
+	_prop(s, "well", Vector3(-12.2, 0, -2.0), Callable(), {"solid": 0.8})
 	# cow pen
-	s.add_mesh(M.fence(6.0, 1), Transform3D(Basis(), Vector3(9.0, 0, -3.2)))
-	s.add_mesh(M.fence(4.0, 2), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(6.0, 0, -1.2)))
-	s.add_mesh(M.fence(4.0, 3), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(12.0, 0, -1.2)))
-	s.add_mesh(M.fence(2.0, 4), Transform3D(Basis(), Vector3(11.0, 0, 0.8)))
-	# twin arjuna trees at the edge of the yard
-	var twin := M.kadamba(41, 5.2)
-	s.add_mesh(twin, Transform3D(Basis(), Vector3(5.6, 0, 3.6)), {"sway": 0.3, "outline": 0.03})
-	s.add_mesh(twin, Transform3D(Basis(Vector3.UP, 1.5), Vector3(6.9, 0, 3.9)), {"sway": 0.3, "outline": 0.03})
-	s.add_obstacle(Vector3(5.6, 0, 3.6), 0.45)
-	s.add_obstacle(Vector3(6.9, 0, 3.9), 0.45)
+	if Art.env_manifest.cards.has("fence_1"):
+		for x in [7.0, 9.0, 11.0]:
+			s.add_card("fence_1" if int(x) % 2 == 1 else "fence_2", Vector3(x, 0, -3.3))
+		s.add_card("fence_2", Vector3(12.6, 0, -0.4))
+	else:
+		s.add_mesh(M.fence(6.0, 1), Transform3D(Basis(), Vector3(9.0, 0, -3.2)))
+		s.add_mesh(M.fence(4.0, 2), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(6.0, 0, -1.2)))
+		s.add_mesh(M.fence(4.0, 3), Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(12.0, 0, -1.2)))
+	if Art.env_manifest.cards.has("torana"):
+		s.add_card("torana", Vector3(-5.0, 2.4, -3.2), {"ground": false, "keep_y": true, "scale": 0.8})
+	if Art.env_manifest.cards.has("rangoli_1"):
+		var rg := s.add_card("rangoli_1", Vector3(-1.0, 0.02, 0.6), {"ground": false, "keep_y": true})
+		if rg:
+			rg.rotation.x = -PI * 0.5
+	# twin arjuna trees beside the yard
+	if Art.env_manifest.cards.has("peepal"):
+		s.add_card("peepal", Vector3(4.6, 0, -3.4), {"scale": 0.85, "solid": 0.45})
+		s.add_card("peepal", Vector3(6.1, 0, -3.1), {"scale": 0.8, "flip": true, "solid": 0.45})
+	else:
+		var twin := M.kadamba(41, 5.2)
+		s.add_mesh(twin, Transform3D(Basis(), Vector3(4.6, 0, -3.4)), {"sway": 0.3, "outline": 0.03})
+		s.add_mesh(twin, Transform3D(Basis(Vector3.UP, 1.5), Vector3(6.1, 0, -3.1)), {"sway": 0.3, "outline": 0.03})
+		s.add_obstacle(Vector3(4.6, 0, -3.4), 0.45)
+		s.add_obstacle(Vector3(6.1, 0, -3.1), 0.45)
 	_scatter_trees(s, rng, 26, Rect2(-34, -16, 68, 4), Rect2())
 	_scatter_trees(s, rng, 14, Rect2(-34, -12, 14, 22), Rect2())
 	_scatter_trees(s, rng, 14, Rect2(20, -12, 14, 22), Rect2())
 	_scatter_trees(s, rng, 10, Rect2(-30, 8, 60, 6), Rect2())
-	_scatter(s, rng, func(sd): return M.bush(sd), 18, Rect2(-18, -10, 36, 20), Rect2(-12, -6, 26, 11), {"sway": 0.3}, 0.5)
+	_scatter(s, rng, func(sd): return M.bush(sd), 18, Rect2(-18, -10, 36, 20), Rect2(-12, -6, 26, 11), {"sway": 0.3}, 0.5, ["bush_1", "bush_2", "bush_3", "bush_4"])
 	_grass_tufts(s, rng, 160, Rect2(-20, -10, 40, 20), Rect2(-7, -3, 12, 6))
 	_flowers(s, rng, 80, Rect2(-20, -10, 40, 20))
 	if vrindavan:
-		_scatter(s, rng, func(sd): return M.lotus(), 8, Rect2(-20, -19, 40, 4), Rect2(), {"outline": 0.01})
+		_scatter(s, rng, func(sd): return M.lotus(), 8, Rect2(-20, -19, 40, 4), Rect2(), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	s.marks = {
 		"center": Vector3(0, 0, 0), "camera": Vector3(-1, 0, 0),
 		"courtyard": Vector3(-1.0, 0, 0.3), "home": Vector3(-5.0, 0, -2.8), "door": Vector3(-5.0, 0, -3.0),
 		"churn": Vector3(-3.4, 0, -0.3), "tulasi": Vector3(-1.0, 0, -1.4), "mortar": Vector3(1.8, 0, -0.9),
 		"butter_pots": Vector3(-6.5, 0, -2.0), "cart": Vector3(-10.0, 0, 1.6), "cowshed": Vector3(9.0, 0, -1.5),
-		"pen_gate": Vector3(11.0, 0, 1.6), "twin_trees": Vector3(6.25, 0, 3.0), "gate": Vector3(15.0, 0, 1.2),
+		"pen_gate": Vector3(11.0, 0, 1.6), "twin_trees": Vector3(5.35, 0, -2.2), "gate": Vector3(15.0, 0, 1.2),
 		"path_west": Vector3(-15.0, 0, 1.5), "path_east": Vector3(15.5, 0, 1.0), "yard_left": Vector3(-7.5, 0, 2.5),
 		"yard_right": Vector3(3.5, 0, 1.5), "front": Vector3(0, 0, 4.5), "riverside": Vector3(-2.0, 0, -8.5),
 		"neighbour": Vector3(2.5, 0, -4.4), "neighbour2": Vector3(7.0, 0, -5.2),
@@ -256,11 +395,11 @@ static func _pasture(s: Stage, opts: Dictionary) -> void:
 	_scatter_trees(s, rng, 12, Rect2(-34, -8, 14, 20), Rect2())
 	_scatter_trees(s, rng, 12, Rect2(20, -8, 14, 20), Rect2())
 	_scatter_trees(s, rng, 8, Rect2(-30, 7, 60, 6), Rect2())
-	_scatter(s, rng, func(sd): return M.bush(sd), 22, Rect2(-18, -8, 36, 16), Rect2(-12, -5, 24, 10), {"sway": 0.3}, 0.5)
-	_scatter(s, rng, func(sd): return M.rock(sd, 0.5), 8, Rect2(-18, -8, 36, 16), Rect2(-10, -4, 20, 8), {}, 0.45)
+	_scatter(s, rng, func(sd): return M.bush(sd), 22, Rect2(-18, -8, 36, 16), Rect2(-12, -5, 24, 10), {"sway": 0.3}, 0.5, ["bush_1", "bush_2", "bush_3", "bush_4"])
+	_scatter(s, rng, func(sd): return M.rock(sd, 0.5), 8, Rect2(-18, -8, 36, 16), Rect2(-10, -4, 20, 8), {}, 0.45, ["rock_1", "rock_2", "rock_3"])
 	_grass_tufts(s, rng, 220, Rect2(-20, -8, 40, 18))
 	_flowers(s, rng, 110, Rect2(-20, -8, 40, 18))
-	_scatter(s, rng, func(sd): return M.lotus(), 10, Rect2(-24, -14, 48, 4), Rect2(), {"outline": 0.01})
+	_scatter(s, rng, func(sd): return M.lotus(), 10, Rect2(-24, -14, 48, 4), Rect2(), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	s.marks = {
 		"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "meadow": Vector3(2, 0, 0.5), "kadamba": Vector3(-6.0, 0, -2.4),
 		"riverbank": Vector3(0, 0, -6.6), "rock": Vector3(5, 0, -3), "grove_left": Vector3(-14, 0, 1), "grove_right": Vector3(14, 0, 1),
@@ -272,7 +411,7 @@ static func _pasture(s: Stage, opts: Dictionary) -> void:
 static func _yamuna(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = opts.get("seed", 51)
-	_ground(s, {"river_z": -6.5, "river_w": 11.0, "seed": rng.seed, "grass": SAND.lerp(GRASS, 0.5), "grass2": SAND, "bump": 0.15})
+	_ground(s, {"river_z": -6.5, "river_w": 11.0, "seed": rng.seed, "grass": SAND.lerp(GRASS, 0.5), "grass2": SAND, "bump": 0.15, "sand": 0.45})
 	s.bounds = Rect2(-17, -2.2, 34, 9)
 	_far_hills(s, rng, Color(0.56, 0.64, 0.52), -45, false)
 	var kd := M.kadamba(13, 6.0)
@@ -281,7 +420,7 @@ static func _yamuna(s: Stage, opts: Dictionary) -> void:
 	_scatter_trees(s, rng, 30, Rect2(-40, -24, 80, 8), Rect2())
 	_scatter_trees(s, rng, 10, Rect2(-32, 2, 12, 12), Rect2())
 	_scatter_trees(s, rng, 10, Rect2(20, 2, 12, 12), Rect2())
-	_scatter(s, rng, func(sd): return M.lotus(), 16, Rect2(-20, -11, 40, 8), Rect2(-6, -6, 12, 4), {"outline": 0.01})
+	_scatter(s, rng, func(sd): return M.lotus(), 16, Rect2(-20, -11, 40, 8), Rect2(-6, -6, 12, 4), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	_grass_tufts(s, rng, 100, Rect2(-20, 2, 40, 10))
 	_flowers(s, rng, 50, Rect2(-20, 2, 40, 10))
 	s.marks = {
@@ -295,7 +434,7 @@ static func _yamuna(s: Stage, opts: Dictionary) -> void:
 static func _kaliya(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 61
-	_ground(s, {"river_z": -6.0, "river_w": 12.0, "seed": rng.seed, "grass": Color(0.5, 0.52, 0.38), "grass2": Color(0.42, 0.44, 0.34), "bump": 0.2,
+	_ground(s, {"river_z": -6.0, "river_w": 12.0, "seed": rng.seed, "grass": Color(0.5, 0.52, 0.38), "grass2": Color(0.42, 0.44, 0.34), "bump": 0.2, "dry": 0.6, "tint": Color(0.78, 0.76, 0.7),
 		"water": {"darkness": opts.get("poison", 1.0)}})
 	s.bounds = Rect2(-16, -1.5, 32, 8)
 	_far_hills(s, rng, Color(0.5, 0.52, 0.48), -42)
@@ -310,7 +449,7 @@ static func _kaliya(s: Stage, opts: Dictionary) -> void:
 		b.append(M.limb(Vector3(0, 1.8, 0), Vector3(0.9, 2.6, 0.2), 0.07, 0.02, Color(0.35, 0.3, 0.28), 5))
 		s.add_mesh(b, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(x, s.ground_height(x, z), z)))
 	_scatter_trees(s, rng, 18, Rect2(-40, -30, 80, 8), Rect2(), "kadamba", 0.9)
-	_scatter(s, rng, func(sd): return M.rock(sd, 0.6, Color(0.5, 0.48, 0.46)), 10, Rect2(-18, -2, 36, 10), Rect2(-8, -1, 16, 6), {}, 0.5)
+	_scatter(s, rng, func(sd): return M.rock(sd, 0.6, Color(0.5, 0.48, 0.46)), 10, Rect2(-18, -2, 36, 10), Rect2(-8, -1, 16, 6), {}, 0.5, ["rock_1", "rock_2", "rock_3"])
 	s.fx("smoke", Vector3(0, -0.3, -6), {"ambient": true, "color": Color(0.3, 0.4, 0.3, 0.5)})
 	s.marks = {
 		"center": Vector3(0, 0, 1.5), "camera": Vector3(0, 0, 0.5), "bank": Vector3(0, 0, 0.5), "kadamba": Vector3(-3.0, 0, 0.4),
@@ -325,6 +464,22 @@ static func _govardhana(s: Stage, opts: Dictionary) -> void:
 	_ground(s, {"seed": rng.seed})
 	s.bounds = Rect2(-16, -5, 32, 11)
 	_far_hills(s, rng, Color(0.56, 0.62, 0.52), -55)
+	if Art.env_manifest.cards.has("govardhana"):
+		# the illustrated hill: a card that can be lifted like an umbrella
+		var card := s.add_card("govardhana", Vector3(0, -0.6, -13.0), {"ground": false, "keep_y": true, "scale": 0.55})
+		card.name = "Govardhana"
+		s.set_meta("hill", card)
+		_scatter_trees(s, rng, 20, Rect2(-36, -20, 18, 30), Rect2())
+		_scatter_trees(s, rng, 20, Rect2(18, -20, 18, 30), Rect2())
+		_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 10, Rect2(-16, -8, 32, 4), Rect2(), {}, 0.6, ["rock_1", "rock_2", "rock_3"])
+		_grass_tufts(s, rng, 180, Rect2(-20, -6, 40, 16))
+		_flowers(s, rng, 90, Rect2(-20, -6, 40, 16))
+		s.marks = {
+			"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, -1), "hill": Vector3(0, 0, -5.0), "hill_top": Vector3(0, 6.0, -13.0),
+			"foot": Vector3(0, 0, -4.2), "offering": Vector3(-2.5, 0, -2.0), "left": Vector3(-11, 0, 1.5), "right": Vector3(11, 0, 1.5),
+			"front": Vector3(0, 0, 4.0), "under": Vector3(0, 0, -1.0),
+		}
+		return
 	var hill := M.hill(9, 15.0, 9.0)
 	var hill_node := s.add_mesh(hill, Transform3D(Basis(), Vector3(0, -1.0, -19.0)), {"outline": 0.05})
 	hill_node.name = "Govardhana"
@@ -342,7 +497,7 @@ static func _govardhana(s: Stage, opts: Dictionary) -> void:
 		s.add_mesh(t, xf.translated(Vector3(0, 1.0, 19.0)), {"sway": 0.3, "outline": 0.03}, hill_node)
 	_scatter_trees(s, rng, 20, Rect2(-36, -20, 18, 30), Rect2())
 	_scatter_trees(s, rng, 20, Rect2(18, -20, 18, 30), Rect2())
-	_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 10, Rect2(-16, -8, 32, 4), Rect2(), {}, 0.6)
+	_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 10, Rect2(-16, -8, 32, 4), Rect2(), {}, 0.6, ["rock_1", "rock_2", "rock_3"])
 	_grass_tufts(s, rng, 180, Rect2(-20, -6, 40, 16))
 	_flowers(s, rng, 90, Rect2(-20, -6, 40, 16))
 	s.marks = {
@@ -355,7 +510,7 @@ static func _govardhana(s: Stage, opts: Dictionary) -> void:
 static func _talavana(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81
-	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.68, 0.45), "grass2": Color(0.64, 0.62, 0.4)})
+	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.68, 0.45), "grass2": Color(0.64, 0.62, 0.4), "dry": 0.75})
 	s.bounds = Rect2(-16, -7, 32, 13)
 	_far_hills(s, rng, Color(0.62, 0.62, 0.5), -50)
 	var palms := []
@@ -391,8 +546,8 @@ static func _rasa(s: Stage, opts: Dictionary) -> void:
 	_scatter_trees(s, rng, 14, Rect2(-32, -8, 14, 20), Rect2())
 	_scatter_trees(s, rng, 14, Rect2(18, -8, 14, 20), Rect2())
 	# jasmine (mallika) bushes in bloom
-	_scatter(s, rng, func(sd): return M.bush(sd + 100, 0.7, Color(0.36, 0.5, 0.34)), 26, Rect2(-16, -8, 32, 16), Rect2(-8, -7, 16, 13), {"sway": 0.2}, 0.5)
-	_scatter(s, rng, func(sd): return M.lotus(Color(1, 0.95, 0.95)), 14, Rect2(-22, -15, 44, 6), Rect2(), {"outline": 0.01})
+	_scatter(s, rng, func(sd): return M.bush(sd + 100, 0.7, Color(0.36, 0.5, 0.34)), 26, Rect2(-16, -8, 32, 16), Rect2(-8, -7, 16, 13), {"sway": 0.2}, 0.5, ["bush_1", "bush_2", "bush_3", "bush_4"])
+	_scatter(s, rng, func(sd): return M.lotus(Color(1, 0.95, 0.95)), 14, Rect2(-22, -15, 44, 6), Rect2(), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	s.fx("fireflies", Vector3(0, 0, -1), {"ambient": true})
 	s.marks = {"center": Vector3(0, 0, -0.5), "camera": Vector3(0, 0, -0.5), "circle": Vector3(0, 0, -0.5), "riverbank": Vector3(0, 0, -5),
 		"left": Vector3(-11, 0, 1), "right": Vector3(11, 0, 1), "front": Vector3(0, 0, 4), "bower": Vector3(-9, 0, -4), "bower2": Vector3(9, 0, -4)}
@@ -408,7 +563,7 @@ static func _forest(s: Stage, opts: Dictionary) -> void:
 	_scatter_trees(s, rng, 26, Rect2(-36, -8, 18, 22), Rect2())
 	_scatter_trees(s, rng, 26, Rect2(18, -8, 18, 22), Rect2())
 	_scatter_trees(s, rng, 9, Rect2(-14, -6, 28, 11), Rect2(-5, -2, 10, 5))
-	_scatter(s, rng, func(sd): return M.bush(sd, 1.0), 30, Rect2(-17, -8, 34, 16), Rect2(-4, -2, 8, 4), {"sway": 0.3}, 0.6)
+	_scatter(s, rng, func(sd): return M.bush(sd, 1.0), 30, Rect2(-17, -8, 34, 16), Rect2(-4, -2, 8, 4), {"sway": 0.3}, 0.6, ["bush_1", "bush_2", "bush_3", "bush_4"])
 	_grass_tufts(s, rng, 200, Rect2(-20, -8, 40, 16))
 	_flowers(s, rng, 100, Rect2(-20, -8, 40, 16))
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "clearing": Vector3(0, 0, 0), "left": Vector3(-12, 0, 1), "right": Vector3(12, 0, 1),
@@ -442,7 +597,7 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 	rng.seed = 121 if sea else 111
 	var path := func(x: float, z: float) -> float:
 		return 1.0 - smoothstep(4.0, 4.6, absf(z - 0.5))
-	_ground(s, {"seed": rng.seed, "path": path, "path_color": Color(0.82, 0.76, 0.68), "grass": Color(0.6, 0.66, 0.42),
+	_ground(s, {"seed": rng.seed, "path": path, "path_color": Color(0.82, 0.76, 0.68), "path_tex": "tex_stone", "grass": Color(0.6, 0.66, 0.42),
 		"river_z": -30.0 if sea else 999.0, "river_w": 40.0, "bump": 0.1})
 	s.bounds = Rect2(-17, -3.5, 34, 8.5)
 	var stone := Color(0.95, 0.9, 0.82) if sea else Color(0.9, 0.78, 0.66)
@@ -461,7 +616,7 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 	s.add_mesh(M.box(Vector3(4.2, 0.6, 0.8), stone, accent), Transform3D(Basis(), Vector3(-14.0, 4.2, 0.5)))
 	for i in 6:
 		s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(-10 + i * 5.0, 0, 4.4)))
-	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 10, Rect2(-30, 5, 60, 8), Rect2(), {"sway": 0.3, "outline": 0.03})
+	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 10, Rect2(-30, 5, 60, 8), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
 	_far_hills(s, rng, Color(0.62, 0.66, 0.6), -60)
 	s.marks = {"center": Vector3(0, 0, 0.5), "camera": Vector3(0, 0, 0.5), "gate": Vector3(-14, 0, 1.5), "street": Vector3(0, 0, 1.0),
 		"palace": Vector3(4, 0, -3.0), "left": Vector3(-10, 0, 2), "right": Vector3(10, 0, 2), "front": Vector3(0, 0, 4.0),
@@ -473,7 +628,7 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 static func _arena(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 131
-	_ground(s, {"seed": rng.seed, "grass": Color(0.82, 0.72, 0.56), "grass2": Color(0.78, 0.68, 0.52), "bump": 0.05})
+	_ground(s, {"seed": rng.seed, "grass": Color(0.82, 0.72, 0.56), "grass2": Color(0.78, 0.68, 0.52), "bump": 0.05, "sand": 1.0})
 	s.bounds = Rect2(-10, -4, 20, 9)
 	# tiered stands around a sand pit
 	for tier in 3:
@@ -494,7 +649,7 @@ static func _arena(s: Stage, opts: Dictionary) -> void:
 
 
 static func _prison(s: Stage, opts: Dictionary) -> void:
-	_ground(s, {"seed": 141, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.38, 0.34, 0.33), "bump": 0.0})
+	_ground(s, {"seed": 141, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.38, 0.34, 0.33), "bump": 0.0, "path": func(x, z): return 1.0, "path_tex": "tex_stone", "tint": Color(0.62, 0.6, 0.64)})
 	s.bounds = Rect2(-6, -3, 12, 6)
 	var stone := Color(0.5, 0.46, 0.44)
 	s.add_mesh(M.box(Vector3(16, 6, 0.8), stone), Transform3D(Basis(), Vector3(0, 3, -4.0)), {"outline": 0.02})
@@ -513,8 +668,8 @@ static func _prison(s: Stage, opts: Dictionary) -> void:
 
 
 static func _hall(s: Stage, opts: Dictionary) -> void:
-	_ground(s, {"seed": 151, "grass": Color(0.9, 0.84, 0.74), "grass2": Color(0.86, 0.78, 0.68), "bump": 0.0,
-		"path": func(x, z): return 1.0 - smoothstep(1.4, 1.6, absf(x)), "path_color": Color(0.72, 0.28, 0.24)})
+	_ground(s, {"seed": 151, "grass": Color(0.9, 0.84, 0.74), "grass2": Color(0.86, 0.78, 0.68), "bump": 0.0, "path_tex": "tex_marble", "sand": 0.0,
+		"path": func(x, z): return 1.0, "path_color": Color(0.72, 0.28, 0.24)})
 	s.bounds = Rect2(-8, -4, 16, 8)
 	var stone := Color(0.95, 0.9, 0.82)
 	s.add_mesh(M.box(Vector3(24, 8, 0.8), stone), Transform3D(Basis(), Vector3(0, 4, -7)), {"outline": 0.02})
@@ -537,7 +692,7 @@ static func _hall(s: Stage, opts: Dictionary) -> void:
 static func _kurukshetra(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 161
-	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.7, 0.5), "grass2": Color(0.66, 0.64, 0.46), "river_z": -10.0, "river_w": 7.0})
+	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.7, 0.5), "grass2": Color(0.66, 0.64, 0.46), "river_z": -10.0, "river_w": 7.0, "dry": 0.55})
 	s.bounds = Rect2(-16, -5.5, 32, 11)
 	var cols := [Color(0.92, 0.85, 0.7), Color(0.95, 0.78, 0.55), Color(0.85, 0.88, 0.95)]
 	for i in 10:
@@ -574,7 +729,7 @@ static func _heaven(s: Stage, opts: Dictionary) -> void:
 
 
 static func _cave(s: Stage, opts: Dictionary) -> void:
-	_ground(s, {"seed": 181, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.35, 0.32, 0.31), "bump": 0.3})
+	_ground(s, {"seed": 181, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.35, 0.32, 0.31), "bump": 0.3, "path": func(x, z): return 1.0, "path_tex": "tex_stone", "tint": Color(0.55, 0.52, 0.55)})
 	s.bounds = Rect2(-7, -3, 14, 6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 181
@@ -592,10 +747,10 @@ static func _cave(s: Stage, opts: Dictionary) -> void:
 static func _battlefield(s: Stage, opts: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 191
-	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.64, 0.48), "grass2": Color(0.66, 0.58, 0.44), "bump": 0.25})
+	_ground(s, {"seed": rng.seed, "grass": Color(0.72, 0.64, 0.48), "grass2": Color(0.66, 0.58, 0.44), "bump": 0.25, "dry": 0.85})
 	s.bounds = Rect2(-16, -6, 32, 11)
 	_far_hills(s, rng, Color(0.62, 0.56, 0.5), -45)
-	_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 14, Rect2(-20, -10, 40, 20), Rect2(-12, -5, 24, 9), {}, 0.6)
+	_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 14, Rect2(-20, -10, 40, 20), Rect2(-12, -5, 24, 9), {}, 0.6, ["rock_1", "rock_2", "rock_3"])
 	s.fx("smoke", Vector3(-8, 0, -6), {"ambient": true})
 	s.fx("smoke", Vector3(9, 0, -7), {"ambient": true})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "left": Vector3(-10, 0, 0), "right": Vector3(10, 0, 0), "front": Vector3(0, 0, 3.5), "back": Vector3(0, 0, -4)}

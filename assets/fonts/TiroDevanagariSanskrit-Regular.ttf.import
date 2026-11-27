@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://i2xbo5pnd8gl"
-path="res://.godot/imported/YatraOne-Regular.ttf-d9a167970854ae1be8c8df47f280f9b8.fontdata"
+uid="uid://5hn6xpynousf"
+path="res://.godot/imported/TiroDevanagariSanskrit-Regular.ttf-92080afa5f29ac9831d6858829f92f2d.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/YatraOne-Regular.ttf"
-dest_files=["res://.godot/imported/YatraOne-Regular.ttf-d9a167970854ae1be8c8df47f280f9b8.fontdata"]
+source_file="res://assets/fonts/TiroDevanagariSanskrit-Regular.ttf"
+dest_files=["res://.godot/imported/TiroDevanagariSanskrit-Regular.ttf-92080afa5f29ac9831d6858829f92f2d.fontdata"]
 
 [params]
 

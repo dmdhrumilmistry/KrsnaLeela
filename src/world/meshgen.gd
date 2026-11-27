@@ -10,12 +10,14 @@ extends RefCounted
 class Builder:
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var flat := false
 
-	func v(p: Vector3, c: Color) -> int:
+	func v(p: Vector3, c: Color, uv := Vector2.ZERO) -> int:
 		verts.append(p)
 		cols.append(c)
+		uvs.append(uv)
 		return verts.size() - 1
 
 	## Triangle given counter-clockwise as seen from the outside.
@@ -33,6 +35,7 @@ class Builder:
 		for i in o.verts.size():
 			verts.append(xf * o.verts[i])
 			cols.append(o.cols[i] * tint)
+			uvs.append(o.uvs[i] if i < o.uvs.size() else Vector2.ZERO)
 		for i in o.idx:
 			idx.append(i + off)
 
@@ -74,6 +77,8 @@ class Builder:
 			arr[Mesh.ARRAY_VERTEX] = verts
 			arr[Mesh.ARRAY_NORMAL] = _normals_indexed()
 			arr[Mesh.ARRAY_COLOR] = cols
+			if uvs.size() == verts.size():
+				arr[Mesh.ARRAY_TEX_UV] = uvs
 			arr[Mesh.ARRAY_INDEX] = idx
 		var m := ArrayMesh.new()
 		if verts.size() > 0:
@@ -274,6 +279,27 @@ static func disc(radius: float, seg: int, col: Color, y := 0.0) -> Builder:
 		ring.append(b.v(Vector3(cos(a) * radius, y, sin(a) * radius), col))
 	for s in seg:
 		b.tri(c, ring[(s + 1) % seg], ring[s])
+	return b
+
+
+## Open surface of revolution with texture coordinates (u wraps `u_repeat`
+## times around, v runs 0 at the top to 1 at the bottom). No caps.
+static func lathe_uv(profile: PackedVector2Array, seg: int, u_repeat: float, col := Color.WHITE) -> Builder:
+	var b := Builder.new()
+	var y0 := profile[0].y
+	var y1 := profile[profile.size() - 1].y
+	var rings := []
+	for i in profile.size():
+		var r := profile[i].x
+		var y := profile[i].y
+		var ring := []
+		for s in seg + 1:
+			var a := TAU * s / seg
+			ring.append(b.v(Vector3(cos(a) * r, y, sin(a) * r), col, Vector2(float(s) / seg * u_repeat, (y1 - y) / maxf(y1 - y0, 0.001))))
+		rings.append(ring)
+	for i in rings.size() - 1:
+		for s in seg:
+			b.quad(rings[i][s], rings[i + 1][s], rings[i + 1][s + 1], rings[i][s + 1])
 	return b
 
 

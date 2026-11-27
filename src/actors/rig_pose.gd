@@ -221,6 +221,10 @@ static func _biped(state: String, t: float, p: Dictionary) -> Dictionary:
 			r.torso = 0.06 * sin(t * 1.5)
 			r.head = -0.06 * sin(t * 1.5 + 0.4)
 			r.arm_f_up = -0.3 + 0.1 * sin(t * 1.5)
+	var ls: float = p.get("leg_scale", 1.0)
+	if ls != 1.0:
+		r.leg_f *= ls
+		r.leg_b *= ls
 	return {"rot": r, "off": off, "root_rot": root_rot}
 
 

@@ -54,7 +54,7 @@ def dark(h, k=0.5):
 
 # Skin tones (base, shade)
 SKIN = {
-    "krsna": ("#4d6db0", "#3a5594"),
+    "krsna": ("#5a7cc2", "#4464a8"),
     "moon": ("#f7ead9", "#e3c7b3"),       # Balarama: milk-white
     "fair": ("#f6d9bd", "#e2b08f"),
     "wheat": ("#ebc49a", "#d29e74"),

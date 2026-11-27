@@ -21,6 +21,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform bool use_tex = false;
 uniform float tex_scale = 0.25;      // tiles per metre
 uniform bool tex_cylinder = false;    // wrap around a vertical axis (huts, pots)
+uniform bool use_uv = false;          // sample with the mesh UVs
 
 varying vec3 v_wnormal;
 varying vec3 v_wpos;
@@ -43,9 +44,11 @@ void fragment() {
 	vec3 n = normalize(v_wnormal);
 	if (use_tex) {
 		vec3 t;
-		if (tex_cylinder) {
+		if (use_uv) {
+			t = texture(tex, UV).rgb;
+		} else if (tex_cylinder) {
 			vec3 lp = v_wpos - NODE_POSITION_WORLD;
-			t = texture(tex, vec2(atan(lp.z, lp.x) * 1.2732, -lp.y) * tex_scale * 1.0).rgb;
+			t = texture(tex, vec2(atan(lp.z, lp.x) * length(lp.xz), -lp.y) * tex_scale).rgb;
 		} else {
 			vec3 bw = pow(abs(n), vec3(4.0));
 			bw /= (bw.x + bw.y + bw.z);

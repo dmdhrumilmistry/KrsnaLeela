@@ -102,7 +102,17 @@ class HairKit:
 
 
 # -------------------------------------------------------------------- styles
-def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_lock=True, band_col=None):
+def _gloss(k, front, c=(0.0, -0.06), rad=0.80, a0=200, a1=298):
+    """Extra glossy sheen: brighter ring, inner sheen line and a few sparkles."""
+    k.ring(front, c=c, rad=rad, a0=a0, a1=a1, n=7, op=0.95, w=0.15, col=mix(k.col, "#a8b4f0", 0.6))
+    k.ring(front, c=c, rad=rad - 0.02, a0=a0 + 12, a1=a1 - 14, n=6, op=0.9, w=0.05, zig=0.03, col="#dfe6ff")
+    for (x, y, a) in ((-0.62, -0.62, 0.7), (0.32, -0.92, 1.4), (-0.20, -0.90, 1.2)):
+        p = k.r(x, y)
+        front.add(brush([p, add(p, (math.cos(a) * 0.10 * k.R, math.sin(a) * 0.10 * k.R))], 0.025 * k.R, "taper", n=5),
+                  "#ffffff", opacity=0.8)
+
+
+def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_lock=True, band_col=None, gloss=False):
     """Kṛṣṇa's soft curly locks: flowing clumps around the face and onto the shoulders."""
     k = HairKit(R, color, ink)
     back, front = Group(), Group()
@@ -142,7 +152,10 @@ def curly(R, color, feather=False, length=1.0, ink=INK, extra_front=None, side_l
     if extra_front:
         fr.extend(extra_front(k))
     k.draw(front, fr)
-    k.ring(front, c=(0.0, -0.06), rad=0.80, a0=200, a1=298, n=7, op=0.7, w=0.13)
+    if gloss:
+        _gloss(k, front)
+    else:
+        k.ring(front, c=(0.0, -0.06), rad=0.80, a0=200, a1=298, n=7, op=0.7, w=0.13)
     k.strands(front, [[(0.66, -0.66), (0.84, -0.40), (0.92, -0.18)], [(0.36, -0.70), (0.48, -0.46), (0.56, -0.30)],
                       [(0.08, -0.72), (0.16, -0.48), (0.20, -0.34)], [(-0.2, -0.72), (-0.15, -0.50), (-0.15, -0.36)],
                       [(-0.5, -0.66), (-0.48, -0.44), (-0.52, -0.30)], [(-0.96, 0.4), (-0.98, 0.8)]], op=0.9, w=0.026,
@@ -172,7 +185,7 @@ def _feather_tie(g, k, base, tip):
     g.add(circle(add(b, (0, 0.02 * R)), 0.035 * R), RUBY)
 
 
-def topknot(R, color, ink=INK, pearls=True, feather=False, small=False, locks=True):
+def topknot(R, color, ink=INK, pearls=True, feather=False, small=False, locks=True, gloss=False):
     """Hair gathered into a bun on top (Balarāma, baby Kṛṣṇa, some gopas)."""
     k = HairKit(R, color, ink)
     back, front = Group(), Group()
@@ -198,8 +211,11 @@ def topknot(R, color, ink=INK, pearls=True, feather=False, small=False, locks=Tr
     for root, tip, w, bend, curl in fr:
         shapes.append(k.lk(root, tip, w, bend, curl))
     k.draw(front, shapes)
-    k.ring(front, c=(-0.04, -0.02), rad=0.86, a0=200, a1=290, n=5)
-    k.ring(front, c=bun_c, rad=br * 0.62, a0=200, a1=300, n=3, w=0.06)
+    if gloss:
+        _gloss(k, front, c=(-0.04, -0.02), rad=0.84, a0=205, a1=290)
+    else:
+        k.ring(front, c=(-0.04, -0.02), rad=0.86, a0=200, a1=290, n=5)
+    k.ring(front, c=bun_c, rad=br * 0.62, a0=200, a1=300, n=3, w=0.06, op=0.9 if gloss else 0.8)
     # binding band around the bun base
     bc = k.r(*bun_c)
     if pearls:
@@ -357,10 +373,10 @@ def veil(R, hair, cloth, border=GOLD, ink=INK, bun=True, white_hair=False, sindu
     return back, front
 
 
-def crown(R, hair, ink=INK, feather=True, gem=RUBY, tall=1.0, locks=True, gold=GOLD):
+def crown(R, hair, ink=INK, feather=True, gem=RUBY, tall=1.0, locks=True, gold=GOLD, gloss=False):
     """Royal mukuṭa over long locks (Kṛṣṇa as prince, kings, Indra)."""
     if locks:
-        back, front = curly(R, hair, False, 1.1, ink)
+        back, front = curly(R, hair, False, 1.1, ink, gloss=gloss)
     else:
         back, front = short(R, hair, ink)
     k = HairKit(R, gold, ink)

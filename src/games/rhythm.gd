@@ -46,7 +46,7 @@ func _play() -> Dictionary:
 	await get_tree().process_frame
 	_sz = area.size
 	_ring_y = _sz.y - 80.0
-	_cols = [_sz.x * 0.5] if _lanes == 1 else [_sz.x * 0.33, _sz.x * 0.67]
+	_cols.assign([_sz.x * 0.5] if _lanes == 1 else [_sz.x * 0.33, _sz.x * 0.67])
 	_build(area)
 	var prev := Audio.current_music()
 	Audio.music(track, 0.3)
@@ -64,7 +64,7 @@ func _play() -> Dictionary:
 	var total := maxf(1.0, float(_notes.size()))
 	var score := clampf((_perfect + _good * 0.7) / total, 0.0, 1.0)
 	var won := score >= 0.5
-	await result_banner("Wonderful!" if score > 0.8 else ("Lovely!" if won else "Keep the beat in your heart!"), won)
+	await result_banner("Wonderful!" if score > 0.8 else ("Lovely!" if won else "Good try!"), won)
 	return {"score": score, "hits": _perfect + _good, "misses": _missed, "won": won}
 
 
@@ -143,7 +143,7 @@ func _process(delta: float) -> void:
 			continue
 		var dt: float = n.t - _song
 		var node: Control = n.node
-		node.position.y = lerpf(_ring_y, -80.0, clampf(dt / TRAVEL, 0.0, 1.2)) - 29.0 if dt < TRAVEL else -90.0
+		node.position.y = lerpf(_ring_y, -80.0, clampf(dt / TRAVEL, -0.3, 1.2)) - 29.0 if dt < TRAVEL else -90.0
 		if dt < -GOOD:
 			n.done = true
 			_register_miss(node)

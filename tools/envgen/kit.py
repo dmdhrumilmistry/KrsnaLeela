@@ -459,10 +459,34 @@ def ink_open(pts, w, rng, kind="soft", wn=0.2):
     return [brush_poly(pts, ws)]
 
 
-def edge_band(pts, width, dirv=SHADOW_DIR, thresh=0.0, power=1.0, rng=None, wob=0.0, ns=None):
+def thickness(pts, i, nrm):
+    """Distance from contour point i to the far side of the polygon along -normal."""
+    o = pts[i]
+    d = (-nrm[0], -nrm[1])
+    best = 1e9
+    n = len(pts)
+    for j in range(n):
+        if j == i or (j + 1) % n == i:
+            continue
+        a = pts[j]
+        b = pts[(j + 1) % n]
+        e = (b[0] - a[0], b[1] - a[1])
+        den = d[0] * e[1] - d[1] * e[0]
+        if abs(den) < 1e-12:
+            continue
+        w = (a[0] - o[0], a[1] - o[1])
+        t = (w[0] * e[1] - w[1] * e[0]) / den
+        u = (w[0] * d[1] - w[1] * d[0]) / den
+        if 0 <= u <= 1 and 1e-3 < t < best:
+            best = t
+    return best
+
+
+def edge_band(pts, width, dirv=SHADOW_DIR, thresh=0.0, power=1.0, rng=None, wob=0.0, ns=None, max_k=0.55):
     """Crescent band along the part of a closed contour facing `dirv`.
 
-    Returns a list of polygons.  Inner edge = contour offset inward."""
+    Returns a list of polygons.  Inner edge = contour offset inward, never more
+    than max_k of the local thickness (keeps thin shapes clean)."""
     n = len(pts)
     ns = ns or normals_closed(pts)
     wv = []
@@ -473,6 +497,12 @@ def edge_band(pts, width, dirv=SHADOW_DIR, thresh=0.0, power=1.0, rng=None, wob=
         if wob and f > 0:
             f *= 1 + wob * math.sin(ph + 6.283 * 3 * i / n)
         wv.append(width * f)
+    if max_k:
+        for i in range(n):
+            if wv[i] > 2.0:
+                wv[i] = min(wv[i], max_k * thickness(pts, i, ns[i]))
+        # smooth the clamped widths a little
+        wv = [(wv[(i - 1) % n] + 2 * wv[i] + wv[(i + 1) % n]) / 4 for i in range(n)]
     polys = []
     start = None
     for i in range(n):

@@ -264,9 +264,9 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 			p.initial_velocity_min = 0.5
 			p.initial_velocity_max = 1.0
 			p.gravity = Vector3(0, 0.2, 0)
-			p.scale_amount_min = 0.25
-			p.scale_amount_max = 0.35
-			p.color_ramp = _gradient([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+			p.scale_amount_min = 0.12
+			p.scale_amount_max = 0.18
+			p.color_ramp = _gradient([Color(1, 1, 1, 0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0)])
 		"butter":
 			p = _particles(_soft_dot(), 30, 1.0)
 			p.one_shot = true
@@ -326,6 +326,10 @@ static func stop(root: Node) -> void:
 		elif c is Light3D:
 			c.queue_free()
 	if root.is_inside_tree():
-		root.get_tree().create_timer(longest + 0.1).timeout.connect(root.queue_free)
+		var wr := weakref(root)
+		root.get_tree().create_timer(longest + 0.1).timeout.connect(func():
+			var o = wr.get_ref()
+			if o:
+				o.queue_free())
 	else:
 		root.queue_free()

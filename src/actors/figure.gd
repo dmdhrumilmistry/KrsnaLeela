@@ -10,6 +10,9 @@ const UNIT := 0.0031          # metres per SVG unit
 const ZSTEP := 0.004          # depth between layers
 const RASTER := 0.85          # texture scale for world figures
 const PAPER := preload("res://shaders/paper_figure.gdshader")
+## Figures in long skirts or saris step with smaller strides.
+const SKIRTED := ["yasoda", "rohini", "gopi_a", "gopi_b", "gopi_c", "gopi_elder", "player_gopi", "devaki", "rukmini",
+	"satyabhama", "draupadi", "putana"]
 
 var rig_id := ""
 var stage: Stage
@@ -65,6 +68,8 @@ func build() -> void:
 	_layers.clear()
 	rig = Art.rig(rig_id)
 	kind = rig.get("kind", "biped")
+	if rig_id in SKIRTED and not options.has("leg_scale"):
+		options["leg_scale"] = 0.38
 	display_name = Art.display_name(rig_id)
 	_bb = Node3D.new()
 	add_child(_bb)

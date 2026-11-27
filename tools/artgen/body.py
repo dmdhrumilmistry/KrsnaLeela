@@ -104,6 +104,8 @@ class Look:
         self.ink = ink
         self.metal = metal
         self.skin_hi = mix(skin, "#fff6ea", 0.3)
+        self.rim = None          # rim-light colour (Kṛṣṇa's glow)
+        self.rim_w = 2.2
 
     def back(self, c):
         """darker variant for far limbs"""
@@ -276,6 +278,8 @@ class Biped:
         shade_in(g, T, halfplane((A["chest"][0] - 10 * self.k, ny + 40), (A["belly"][0] - 9 * self.k, A["waist"][1] + 30)),
                  L.skin_sh)
         shade_in(g, T, ellipse_region((nx + 5 * self.k, ny - 12), A["neck_w"] * 2.2, 13 * self.k), L.skin_sh)
+        if L.rim:
+            g.rim(T, L.rim_w * self.k, L.rim, 0.8)
         g.ink(T, self.sw, L.ink)
         k = self.k
         det = mix(L.skin_sh, L.ink, 0.35)
@@ -316,6 +320,8 @@ class Biped:
         tu = tube([sh, mid, elp], [r1, (r1 + r2) / 2 + 0.6 * self.k, r2])
         gu.add(tu["path"], skin_fill(sk))
         shade_in(gu, tu["path"], halfplane(add(sh, (r1 * 0.25, -50)), add(elp, (r2 * 0.25, 30))), sk_sh)
+        if L.rim and front:
+            gu.rim(tu["path"], L.rim_w * self.k, L.rim, 0.75)
         # ink: outer side + elbow cap (if forearm is in front) + inner side below the armpit
         nI = len(tu["right"])
         inner = tu["right"][int(nI * 0.28):]
@@ -340,6 +346,8 @@ class Biped:
         tl = tube([elp, lerp(elp, wrp, 0.5), wrp], [r2, (r2 + r3) / 2 + 0.4 * self.k, r3])
         gl.add(tl["path"], skin_fill(sk))
         shade_in(gl, tl["path"], halfplane(add(elp, (r2 * 0.3, -30)), add(wrp, (r3 * 0.3, 30))), sk_sh)
+        if L.rim and front:
+            gl.rim(tl["path"], L.rim_w * self.k, L.rim, 0.75)
         if front:
             _ink_open(gl, tl["left"] + tl["capE"] + tl["right"][::-1], self.sw, L.ink, out=lerp(elp, wrp, 0.5))
         else:
@@ -402,6 +410,8 @@ class Biped:
         t = tube([top, knee, calf, ank], [A["r_thigh"] * 0.8, A["r_knee"], A["r_calf"], A["r_ank"]])
         g.add(t["path"], sk)
         shade_in(g, t["path"], halfplane(add(knee, (A["r_knee"] * 0.2, -200)), add(ank, (A["r_ank"] * 0.3, 10))), sk_sh)
+        if L.rim and front:
+            g.rim(t["path"], L.rim_w * k, L.rim, 0.7)
         _ink_open(g, t["left"] + t["capE"] + t["right"][::-1], self.sw, L.ink, out=lerp(knee, ank, 0.3))
         # ---- foot
         f = A["foot"]

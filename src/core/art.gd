@@ -33,7 +33,7 @@ func _ready() -> void:
 			env_manifest.merge(d, true)
 	fonts.body = load("res://assets/fonts/EBGaramond.ttf")
 	fonts.italic = load("res://assets/fonts/EBGaramond-Italic.ttf")
-	fonts.display = load("res://assets/fonts/YatraOne-Regular.ttf")
+	fonts.display = load("res://assets/fonts/TiroDevanagariSanskrit-Regular.ttf")
 
 
 # --------------------------------------------------------------------------

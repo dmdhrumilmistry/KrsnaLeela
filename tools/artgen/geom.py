@@ -396,7 +396,7 @@ WEIGHT = 0.95
 LIGHT_DIR = (0.62, 0.78)  # direction toward the shadow side (light from upper left)
 
 
-def weight_poly(pts, closed, w, out=None):
+def weight_poly(pts, closed, w, out=None, dirv=None, inward=False, thresh=0.15):
     """Polygons that thicken an outline outward on its shadow side, tapering to 0."""
     n = len(pts)
     if closed:
@@ -414,8 +414,9 @@ def weight_poly(pts, closed, w, out=None):
             nn = (d[1], -d[0])
             if (pts[i][0] - out[0]) * nn[0] + (pts[i][1] - out[1]) * nn[1] < 0:
                 nn = (-nn[0], -nn[1])
-        f = nn[0] * LIGHT_DIR[0] + nn[1] * LIGHT_DIR[1]
-        f = max(0.0, (f - 0.15) / 0.85)
+        dv = dirv or LIGHT_DIR
+        f = nn[0] * dv[0] + nn[1] * dv[1]
+        f = max(0.0, (f - thresh) / (1 - thresh))
         vals.append(f ** 0.8)
         nors.append(nn)
     # runs of positive weight
@@ -440,7 +441,8 @@ def weight_poly(pts, closed, w, out=None):
                 taper = min(1.0, t * 4, (1 - t) * 4)
                 ww = w * vals[k] * taper
                 p = pts[k]
-                outer.append((p[0] + nors[k][0] * ww, p[1] + nors[k][1] * ww))
+                sg = -1 if inward else 1
+                outer.append((p[0] + sg * nors[k][0] * ww, p[1] + sg * nors[k][1] * ww))
                 inner.append(p)
             res.append(simplify(outer, 0.08) + simplify(inner, 0.08)[::-1])
         run = []
@@ -503,6 +505,18 @@ class Group:
         e = El(path, fill, stroke, sw, opacity, cap)
         self.els.append(e)
         return e
+
+    def rim(self, path, w, color, opacity=0.9, out=None, side=None):
+        """Soft rim light: an inner band along the lit (upper-left) edge of a shape."""
+        closed = path.subs and path.subs[0][2]
+        if (not closed and out is None) or len(path.subs) != 1:
+            return
+        pts = path.poly(6)
+        if closed and len(pts) > 2 and dist(pts[0], pts[-1]) < 1e-6:
+            pts = pts[:-1]
+        dv = side or (-0.62, -0.78)
+        for poly in weight_poly(pts, closed, w, out, dirv=dv, inward=True, thresh=0.05):
+            self.add(polyline(poly, True), color, opacity=opacity)
 
     def ink(self, path, sw, color=INK, opacity=1.0, cap="round", weight=None, out=None):
         """Outline.  Closed paths (or open ones with an `out` hint = a point inside

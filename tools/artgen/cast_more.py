@@ -15,7 +15,7 @@ EYES_VIOLET = ("#2a1430", "#5a3470", "#a080c0")
 
 def _krsna_face(**kw):
     d = dict(iris=EYES_KRSNA, tilak="vaisnava", blush="#d98aa6", blush_op=0.36, lash=1.05, eye_shape="lotus",
-             skin_hi="#6f8fd0", lips="#c46a86", lash_col="#2a1a24", brow_col="#2a2238")
+             skin_hi="#92b2ea", lips="#c46a86", lash_col="#2a1a24", brow_col="#2a2238", rim="#d6e4ff")
     d.update(kw)
     return d
 
@@ -237,9 +237,10 @@ def sankhacuda():
 def krsna_prince():
     sk, sk_sh = SKIN["krsna"]
     L = Look(sk, sk_sh, hair="#1e1a2e", ink="#3a2430")
-    L.skin_hi = "#6f8fd0"
+    L.skin_hi = "#92b2ea"
+    L.rim = "#d6e4ff"
     b = Biped("krsna_prince", "Kṛṣṇa (prince)", "youth_m", L)
-    b.head(_krsna_face(), lambda R: H.crown(R, L.hair, feather=True, gem=RUBY, tall=1.0), earrings="makara")
+    b.head(_krsna_face(), lambda R: H.crown(R, L.hair, feather=True, gem=RUBY, tall=1.0, gloss=True), earrings="makara")
     b.torso_skin()
     b.drape(YELLOW_SILK, "#d4943a", border=GOLD, kind="sash")
     b.dhoti(YELLOW_SILK, "#d4943a", border=GOLD, sash="#c8506a", hem=-30)

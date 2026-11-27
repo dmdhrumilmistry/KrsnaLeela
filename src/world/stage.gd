@@ -80,6 +80,10 @@ func _ready() -> void:
 	grade.shader = GRADE
 	rect.material = grade
 	grade_layer.add_child(rect)
+	var defaults := {"tone_dark": Color("2f2228"), "tone_light": Color("fff3e0"), "wash": 0.22, "vignette": 0.3, "grain": 0.05,
+			"saturation": 0.95, "dim": 0.0, "vision": 0.0, "flash": Color(1, 1, 1, 0)}
+	for k in defaults:
+		grade.set_shader_parameter(k, defaults[k])
 	set_time(0.3)
 
 
@@ -275,6 +279,7 @@ func textured_material(tex_name: String, opts := {}) -> ShaderMaterial:
 		var metres: float = Art.env_manifest.textures.get(tex_name, {}).get("metres", 4.0)
 		m.set_shader_parameter("tex_scale", 1.0 / metres)
 		m.set_shader_parameter("tex_cylinder", opts.get("cylinder", false))
+		m.set_shader_parameter("use_uv", opts.get("uv", false))
 	if base.has_meta("outline"):
 		m.set_meta("outline", base.get_meta("outline"))
 	_mat_cache[key] = m
@@ -290,6 +295,7 @@ func add_water(center: Vector3, size: Vector2, opts := {}) -> MeshInstance3D:
 	mi.mesh = pm
 	var m := ShaderMaterial.new()
 	m.shader = WATER
+	m.set_shader_parameter("darkness", 0.0)
 	for k in opts:
 		m.set_shader_parameter(k, opts[k])
 	mi.material_override = m
@@ -559,7 +565,11 @@ func fx(kind: String, at = null, opts := {}) -> Node3D:
 	if opts.get("ambient", false):
 		_ambient.append(n)
 	if n.has_meta("duration"):
-		get_tree().create_timer(n.get_meta("duration")).timeout.connect(func(): Effects.stop(n))
+		var wr := weakref(n)
+		get_tree().create_timer(n.get_meta("duration")).timeout.connect(func():
+			var o = wr.get_ref()
+			if o:
+				Effects.stop(o))
 	return n
 
 

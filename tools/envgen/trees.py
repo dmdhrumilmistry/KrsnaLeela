@@ -36,7 +36,7 @@ class Wood:
         self.segs = []
 
     def seg(self, pts, w0, w1, order=0, kids=True, per=8, flare=0.0, base_hidden=True, wob=0.0, rng=None,
-            hide_base=2):
+            hide_base=4):
         c = cr_sample(pts, False, per)
         if wob and rng:
             c = wobble_open(c, wob, rng, 3)
@@ -54,7 +54,7 @@ class Wood:
 
     def draw(self, doc, rng, hatch_sp=6.0, bark_lines=True):
         b = self.bark
-        for s in sorted(self.segs, key=lambda s: -s["order"]):
+        for s in sorted(self.segs, key=lambda s: s["order"]):
             c, ws = s["c"], s["w"]
             poly = brush_poly(c, ws)
             m = len(c)
@@ -361,15 +361,15 @@ def broadleaf(seed, W, H, pal, sty, bark=BARK, env=(0.5, 0.36, 0.44, 0.3), count
     # wood
     wood = Wood(bark)
     fork = (cx + lean * RX * 0.3, C[1] + RY * fork_k)
-    wood.seg([(cx, gy + 4), (cx + lean * 10 + rng.uniform(-8, 8), (gy + fork[1]) / 2), fork], trunk_w,
-             trunk_w * 0.66, order=5, kids=True, flare=flare, base_hidden=False, wob=3.0, rng=rng)
+    wood.seg([(cx, gy + 4), (cx + lean * 10 + rng.uniform(-22, 22), (gy + fork[1]) / 2), fork], trunk_w,
+             trunk_w * 0.66, order=0, kids=True, flare=flare, base_hidden=False, wob=3.0, rng=rng)
     for side in (-1, 1):
         for k in range(rng.randint(1, 2)):
             y0 = gy - trunk_w * rng.uniform(0.3, 0.45)
             x0 = cx + side * trunk_w * rng.uniform(0.2, 0.32)
             x1 = cx + side * trunk_w * rng.uniform(0.8, 1.0) * (1 + k * 0.35)
             wood.seg([(x0, y0), (lerp((x0, y0), (x1, gy), 0.5)[0], gy - trunk_w * 0.08), (x1, gy + 2)],
-                     trunk_w * 0.26, trunk_w * 0.05, order=-1, kids=False)
+                     trunk_w * 0.26, trunk_w * 0.05, order=-1, kids=False, hide_base=6)
     spread = [(-1 + 2 * i / max(1, n_branch - 1)) for i in range(n_branch)]
     for i, s in enumerate(spread):
         tgt = (C[0] + s * RX * 0.62 * branch_spread + rng.uniform(-15, 15),
@@ -675,6 +675,10 @@ def palm(seed, H=1000, lean=0.0, crown=1.0, fruit=True):
         squash = clamp(0.35 + 0.65 * abs(z) + 0.2 * rng.random(), 0.3, 1.0)
         L = rng.uniform(95, 125)
         leaves.append((z, dirn, L, squash, x, y))
+    for k in range(int(4 * crown)):
+        x = rng.uniform(-0.35, 0.35)
+        y = rng.uniform(-0.45, 0.05)
+        leaves.append((0.9 + k * 0.01, math.atan2(y - 0.3, x), rng.uniform(85, 105), rng.uniform(0.75, 1.0), x, y))
     leaves.sort(key=lambda l: l[0])
     # dead hanging leaves (behind fruit)
     dead = []

@@ -16,7 +16,7 @@ STYLES = {
     "infant": dict(eye_y=0.42, eye_w=0.50, eye_h=0.50, eye_nx=-0.14, eye_fx=0.60, chin=(0.30, 1.04),
                    cheek=(1.00, 0.45), jaw=(0.74, 0.86), nose_y=0.70, mouth=(0.40, 0.86), brow=0.82,
                    ear=(-0.60, 0.48, 0.40), lash=0.85, girl=False, age=0, iris=0.40, chub=1.0),
-    "boy": dict(eye_y=0.34, eye_w=0.54, eye_h=0.46, eye_nx=-0.17, eye_fx=0.60, chin=(0.36, 1.17),
+    "boy": dict(eye_y=0.34, eye_w=0.56, eye_h=0.48, eye_nx=-0.17, eye_fx=0.60, chin=(0.36, 1.17),
                 cheek=(0.97, 0.36), jaw=(0.78, 0.84), nose_y=0.68, mouth=(0.42, 0.93), brow=0.95,
                 ear=(-0.62, 0.42, 0.42), lash=1.0, girl=False, age=1, iris=0.37, chub=0.6),
     "girl": dict(eye_y=0.32, eye_w=0.58, eye_h=0.52, eye_nx=-0.17, eye_fx=0.61, chin=(0.38, 1.19),
@@ -25,10 +25,10 @@ STYLES = {
     "woman": dict(eye_y=0.30, eye_w=0.52, eye_h=0.42, eye_nx=-0.17, eye_fx=0.60, chin=(0.42, 1.30),
                   cheek=(0.95, 0.38), jaw=(0.78, 0.92), nose_y=0.74, mouth=(0.46, 1.02), brow=1.05,
                   ear=(-0.62, 0.42, 0.44), lash=1.2, girl=True, age=2, iris=0.36, chub=0.2),
-    "man": dict(eye_y=0.28, eye_w=0.48, eye_h=0.34, eye_nx=-0.17, eye_fx=0.60, chin=(0.46, 1.34),
+    "man": dict(eye_y=0.28, eye_w=0.52, eye_h=0.40, eye_nx=-0.17, eye_fx=0.60, chin=(0.46, 1.34),
                 cheek=(0.96, 0.36), jaw=(0.84, 0.96), nose_y=0.76, mouth=(0.48, 1.06), brow=1.12,
-                ear=(-0.62, 0.40, 0.48), lash=0.9, girl=False, age=2, iris=0.36, chub=0.0),
-    "youth_m": dict(eye_y=0.30, eye_w=0.52, eye_h=0.42, eye_nx=-0.17, eye_fx=0.60, chin=(0.42, 1.26),
+                ear=(-0.62, 0.40, 0.48), lash=1.0, girl=False, age=2, iris=0.38, chub=0.0),
+    "youth_m": dict(eye_y=0.30, eye_w=0.54, eye_h=0.45, eye_nx=-0.17, eye_fx=0.60, chin=(0.42, 1.26),
                     cheek=(0.96, 0.36), jaw=(0.80, 0.90), nose_y=0.72, mouth=(0.45, 1.00), brow=1.05,
                     ear=(-0.62, 0.42, 0.45), lash=1.0, girl=False, age=1, iris=0.37, chub=0.2),
 }
@@ -38,7 +38,7 @@ class Face:
     def __init__(self, R=46, style="boy", skin="#f6d9bd", skin_sh=None, iris=("#24140f", "#5a3424", "#c08454"),
                  ink=INK, blush="#ff8a8a", blush_op=0.38, lips=None, elder=False, beard=None, tilak=None,
                  sindura=False, bindi=None, nose_ring=None, eye_scale=1.0, fierce=False, brow_col=None,
-                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, **over):
+                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, rim=None, **over):
         self.R = R
         self.P = dict(STYLES[style])
         self.P.update(over)
@@ -67,6 +67,7 @@ class Face:
         self.detail = mix(self.skin_sh, self.ink, 0.45)   # interior lines in a mid-tone of the skin
         self.eye_shape = eye_shape
         self.fangs = fangs
+        self.rim = rim
         self.snout = snout
         if self.lips is None:
             self.lips = mix(skin, "#d0607a", 0.45)
@@ -132,6 +133,14 @@ class Face:
             if len(pp) > 2:
                 g.add(pp, hi, opacity=op)
         g.add(brush([self.r(0.60, P["eye_y"] + 0.05), self.r(0.64, P["nose_y"] - 0.10)], 0.04 * R, "taper"), hi, opacity=0.55)
+        if self.rim:
+            # cheek glow + rim light on the lit edge
+            for c_, rx, ry, op in ((self.r(P["eye_nx"] - 0.22, P["eye_y"] + P["eye_h"] * 1.35), 0.16, 0.08, 0.18),
+                                   (self.r(0.30, -0.30), 0.30, 0.16, 0.25)):
+                pp = clip(ellipse_pts(c_, rx * R, ry * R, 20), face.poly(8))
+                if len(pp) > 2:
+                    g.add(pp, hi, opacity=op)
+            g.rim(face, 0.06 * R, self.rim, 0.85)
         g.ink(face, W_SIL * R / 46, self.ink)
         # ---- ear
         ex, ey, el = P["ear"]
@@ -373,6 +382,8 @@ class Face:
             g.add(brush([E(*p) for p in cr], lw * 0.22, "taper", n=10), self.detail, opacity=0.8)
         if elder:
             g.add(brush([E(-0.30, 0.64), E(0.0, 0.72), E(0.28, 0.60)], lw * 0.18, "taper", n=8), self.detail, opacity=0.8)
+        if not girl and P["age"] >= 2 and state == "open":
+            g.add(brush([E(-0.50, -0.80), E(-0.10, -0.96), E(0.30, -0.86)], lw * 0.5, "taper", n=10), self.skin_sh, opacity=0.6)
 
     def eyes(self, state="open"):
         g = Group()
@@ -387,7 +398,7 @@ class Face:
         P = self.P
         h = P["eye_h"] * R * self.eye_scale
         w = P["eye_w"] * R * self.eye_scale
-        bw = 0.042 * R * (1.3 if (not P["girl"] and P["age"] >= 2) else 1.0)
+        bw = 0.042 * R * (1.0 if P["girl"] else (1.25 if P["age"] < 2 else 1.55))
         if self.elder:
             bw *= 1.3
         col = self.brow_col
@@ -438,6 +449,11 @@ class Face:
             g.add(lp, lipc, opacity=op)
             g.add(ellipse(M(-0.02, y0 + 0.018), 0.022 * R, 0.009 * R), "#ffffff", opacity=0.35)
 
+        if not fem and state in ("smile", "grin"):
+            g.add(brush([M(-W - 0.05, -0.07), M(-W - 0.06, -0.01)], lw * 0.5, "taper", n=5), self.detail, opacity=0.7)
+            if self.P["age"] >= 2:
+                g.add(brush([M(-W - 0.02, -0.26), M(-W - 0.10, -0.12), M(-W - 0.08, -0.02)], lw * 0.45, "taper", n=8),
+                      self.detail, opacity=0.5)
         if state == "smile":
             lower_lip(0.045, 0.065, 0.7 if fem else 0.45)
             g.add(brush([M(-W, -0.025), M(-0.06, 0.02), M(0.0, 0.03), M(W * 0.62, -0.015)], lw, "taper", n=16), line)
