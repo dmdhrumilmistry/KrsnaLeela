@@ -36,7 +36,7 @@ func play() -> void:
 	var q := await quiz("Yadu messenger", "{name}, where did Rukmiṇī go next, according to custom?", ["The temple of Goddess Ambikā", "The marketplace", "The riverbank"], 0,
 		"The temple! A bride visits the goddess before her wedding.",
 		"The temple of Ambikā. That's the custom for a bride, and Kṛṣṇa knew it.")
-	await narrate("Meanwhile Kṛṣṇa and Balarāma have come with the Yadu army. Kṛṣṇa's chariot, driven by Dāruka, rolled through a night and a day to Kuṇḍina. Balarāma, who heard that the kings were gathered to fight, did not let His brother go alone.")
+	await narrate("Meanwhile Kṛṣṇa and Balarāma have come with the Yadu army. Kṛṣṇa's chariot, driven by Dāruka, raced through a single night to Kuṇḍina. Balarāma, who heard that the kings were gathered to fight, did not let His brother go alone.")
 	var sneak_target := "right"
 	await scene("hall", {"vision": true, "time": "evening", "music": "danger", "mood": "violet"})
 	var temple_rukmini := actor("rukmini", "center+0,0.5", {"name": "Rukmiṇī", "state": "walk"})
@@ -46,7 +46,7 @@ func play() -> void:
 	await cam("center", 10.0, 0.01)
 	await narrate("Rukmiṇī comes out of Ambikā's temple, her friends around her. Her bangles chime. Her eyes look toward the kings, who stare at her, enchanted. Some drop their weapons. Some fall from their elephants. And she sees only the road ahead, and the single place where Kṛṣṇa should be.")
 	var r2 := await play_game("sneak", {"target": "right", "watchers": [sis, jar, sol], "objective": "Play Kṛṣṇa's friends: slip Rukmiṇī past the watching kings to the chariot"})
-	await narrate("The Lord of the Yadus steps from the shadow, takes her hand, and lifts her up onto His chariot, before the whole crowd of kings, as Garuḍa carries off nectar from the jackals. 'Go!' says Dāruka, and they are gone.")
+	await narrate("The Lord of the Yadus steps from the shadow, takes her hand, and lifts her up onto His chariot, before the whole crowd of kings, as a lion carries off its prey from the jackals. 'Go!' says Dāruka, and they are gone.")
 	var kk := actor("krsna_prince", "right+0,0.5", {"name": "Kṛṣṇa"})
 	await say(kk, "Princess, are you ready?", "smile")
 	await say(temple_rukmini, "I have been ready since I first heard Your name.", "bliss")

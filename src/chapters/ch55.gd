@@ -27,7 +27,7 @@ func play() -> void:
 	var rk := actor("rukmini", "palace+-2,1", {"name": "Rukmiṇī"})
 	await cam("center", 10.0, 0.01)
 	await narrate("Long before, when Lord Śiva burned Kāmadeva, the god of love, to ashes, Kāmadeva's wife Rati prayed to be reunited. A promise was made: he would be reborn as Kṛṣṇa's son. Now Rukmiṇī has a son: Pradyumna.")
-	await narrate("On the sixth night after his birth, a demon named Śambara — who knew the baby was his future killer — came in disguise, and snatched the infant from his mother's lap. He threw the child into the sea. A giant fish swallowed him.")
+	await narrate("Before the baby was ten days old, a demon named Śambara — who knew the baby was his future killer — came in disguise, and snatched the infant from his mother's lap. He threw the child into the sea. A giant fish swallowed him.")
 	var tr := await play_game("catch", {"title": "The fisherman's net", "item": "keep_pot", "count": 6, "seconds": 12.0})
 	await narrate("Fishermen caught the big fish and took it to Śambara's palace. The cooks cut it open, and found a baby inside, alive and glowing. A maidservant named Māyāvatī took it into her arms. Who was she? Rati herself, who had been living as Śambara's cook, waiting for this day.")
 	await narrate("Nārada came and told her all. 'This is your husband, Kāmadeva, reborn. Raise him.' She did. She taught him every mystic art, and when he was a youth she told him what the demon had done.")
@@ -39,7 +39,7 @@ func play() -> void:
 	var sm := actor("kesi", "left+0,0", {"name": "Śambara", "scale": 1.8})
 	await narrate("Pradyumna challenged Śambara. The demon sent out all his tricks — weapons, illusions, storms of fire. Pradyumna, using the spell Māyāvatī taught him, broke them one by one and cut off Śambara's head.")
 	await liberate(sm)
-	await narrate("Then, with Māyāvatī, he flew up through the sky and landed in the courtyard of Dvārakā, on the roof of Kṛṣṇa's palace. He was dark, wearing a yellow cloth, with long arms and lotus eyes, and the queens looked, and saw Kṛṣṇa — as a young man. The wives blushed and hid.")
+	await narrate("Then, with Māyāvatī, he flew up through the sky and landed in the inner chambers of Kṛṣṇa's palace. He was dark, wearing a yellow cloth, with long arms and lotus eyes, and the queens looked, and saw Kṛṣṇa — as a young man. The wives blushed and hid.")
 	await say(rk, "Whose son is this? His eyes and arms and walk — he is like my Lord. He would be the age of my own son, if the boy had not been stolen. Could it be…?", "cry")
 	var kk := actor("krsna_prince", "center+2,1.5", {"name": "Kṛṣṇa"})
 	var pr := actor("krsna_prince", "center-2,1.5", {"name": "Pradyumna", "scale": 0.95})
@@ -48,12 +48,12 @@ func play() -> void:
 		{"text": "The one on the right.", "aff": {"sakha": 1}, "prema": 1, "reply": "Yes! It was Kṛṣṇa on the right. How did you know?", "reply_expr": "happy"},
 		{"text": "I couldn't tell — they look just alike.", "aff": {"gopi": 1}, "reply": "Neither could the queens!", "reply_expr": "happy"},
 	])
-	await narrate("Then Devakī and Vasudeva came, and Nārada, and told the whole story, and Rukmiṇī fell on her son's neck and wept. The city rejoiced, because the baby stolen sixteen years before was back, a hero, with a beautiful wife of his own.")
+	await narrate("Then Devakī and Vasudeva came, and Nārada, and told the whole story, and Rukmiṇī fell on her son's neck and wept. The city rejoiced, because the baby stolen so long before was back, a hero, with a beautiful wife of his own.")
 	await scene("gokula", {"time": "afternoon", "music": "vraja_day", "mood": "warm"})
 	br = actor("brahmana", "courtyard", {"name": "Pilgrim from Dvārakā"})
 	g = actor("gopi_a", "courtyard+-2,1")
 	p = me("courtyard+0,2")
-	await say(g, "Sixteen years! Mother Rukmiṇī waited sixteen years for her son. Yaśodā has waited — how long, now?", "sad")
+	await say(g, "So many years! Mother Rukmiṇī waited all that time for her son. Yaśodā has waited — how long, now?", "sad")
 	await say(br, "She is not the only mother who has waited and been rewarded. I've often thought: your Yaśodā is among the great ones.", "smile")
 	var q := await quiz(br, "{name}, who was the maidservant Māyāvatī, really?", ["Rati, Kāmadeva's wife", "Rukmiṇī's sister", "A goddess of the sea"], 0,
 		"Yes! She was waiting for her husband to be reborn.",

@@ -33,11 +33,11 @@ func play() -> void:
 	await say(k, "Do not be afraid, Princess. In a moment these armies will be gone.", "smile")
 	await say(rk, "…Are you sure?", "worried")
 	var r := await play_game("dodge", {"hazard": "hail", "seconds": 8.0, "density": 0.6})
-	await narrate("Balarāma and the Yadus break the kings' lines. Their chariots fall. Jarāsandha and the others flee, tired and shamed. They go back to Śiśupāla, who sits dazed, a bridegroom without a bride, and says: 'There is nothing to be done. Fate has taken my wife.'")
+	await narrate("Balarāma and the Yadus break the kings' lines. Their chariots fall. Jarāsandha and the others flee, tired and shamed. They go back to Śiśupāla, who sits dazed, a bridegroom without a bride, and hears Jarāsandha, who lost to Kṛṣṇa seventeen times, tell him: 'Luck comes and goes, friend. Your time will turn.'")
 	await narrate("But Rukmī, her brother, will not go home. He has sworn not to enter Kuṇḍina again without killing Kṛṣṇa and bringing his sister back. He drives after the chariot alone.")
 	var rm := actor("sisupala", "back+1,-2", {"name": "Rukmī"})
 	await say(rm, "Stop, you cowherd! Stop! I am Rukmī, and I will not be mocked by a cattle-herd! Fight me!", "angry")
-	await narrate("Kṛṣṇa breaks his bow three times, and sends down his sword and shield. Rukmī, armed with nothing, rushes at Kṛṣṇa with his sword up — and Kṛṣṇa takes the sword, and raises His own, to finish him.")
+	await narrate("Kṛṣṇa breaks his bow, and every bow he picks up, and smashes his other weapons one by one. Rukmī, with nothing left, leaps down and rushes at Kṛṣṇa with his sword up — Kṛṣṇa shatters the sword and shield with His arrows, and raises His own sword to finish him.")
 	await say(rk, "Lord! Please, don't kill my brother! He is a fool, but he is my brother. Spare him, for my sake!", "cry")
 	var d := await ask("Nanda", "{name}, what would you have Kṛṣṇa do?", [
 		{"text": "Spare him, as Rukmiṇī asks.", "aff": {"elders": 1}, "prema": 1, "reply": "Nanda looks pleased. It is what Kṛṣṇa did.", "reply_expr": "happy"},

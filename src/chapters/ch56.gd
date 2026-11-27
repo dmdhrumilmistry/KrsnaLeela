@@ -54,8 +54,8 @@ func play() -> void:
 	await say(jb, "Who are you, entering my cave?", "angry")
 	await narrate("The fight lasts twenty-eight days. They strike each other with fists and trees and stones, and the sound rings off the cave walls. The people waiting outside, hearing nothing for twelve days, give up and go home, saying Kṛṣṇa has died.")
 	var h := await play_game("rhythm", {"title": "The great duel", "hint": "Strike with the Lord!", "music": "battle", "beats": 24, "icon": "aff_sakha", "lanes": 2})
-	await narrate("Jāmbavān grows weaker, and finally, bruised, folds his hands. 'You are no ordinary man. You must be my Lord Rāma, from long ago, who built the bridge to Laṅkā, and who gave me a boon: a fight with Him, one day.'")
-	await say(jb, "My Lord! I knew it! The same Lord who killed Rāvaṇa — I have been waiting for this fight for ages.", "bliss")
+	await narrate("Jāmbavān grows weaker, and finally, bruised, folds his hands. 'You are no ordinary man. You must be the Lord Himself — my Lord Rāma of long ago, who built the bridge to Laṅkā.'")
+	await say(jb, "My Lord! The same Lord who killed Rāvaṇa — and I took You for a thief in my cave!", "bliss")
 	await say(kc, "I came for the jewel, to clear My name. Jāmbavān, I want nothing else.", "smile")
 	await say(jb, "I will give the jewel, and something more: my daughter, Jāmbavatī.", "bliss")
 	keepsake("jewel")
@@ -75,8 +75,8 @@ func play() -> void:
 	p = me("courtyard+0,2")
 	await say(s, "And all because someone said He took it. Kṛṣṇa never took anything that wasn't given with love!", "angry")
 	await say(gp, "Except butter. And clothes. And hearts.", "mischief")
-	var q := await quiz(gp, "{name}, what did Jāmbavān say about the fight, when it was done?", ["That he'd waited for it since Lord Rāma's time", "That he wanted a rematch", "That Kṛṣṇa cheated"], 0,
+	var q := await quiz(gp, "{name}, what did Jāmbavān say about the fight, when it was done?", ["That he recognised his old Lord Rāma in Kṛṣṇa", "That he wanted a rematch", "That Kṛṣṇa cheated"], 0,
 		"Yes. Rāma and Kṛṣṇa are the same Lord.",
-		"He said he knew his Lord, Rāma of old, in Kṛṣṇa's form, and had been waiting.")
+		"He said he finally knew his Lord, Rāma of old, in Kṛṣṇa's form.")
 	remember("Ghee-Uncle told us the story of the Syamantaka jewel, and I helped follow the trail. Kṛṣṇa was falsely accused, and He answered by going into a bear's cave.")
 	await close_card()

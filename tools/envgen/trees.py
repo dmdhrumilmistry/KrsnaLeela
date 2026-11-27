@@ -379,7 +379,7 @@ def broadleaf(seed, W, H, pal, sty, bark=BARK, env=(0.5, 0.36, 0.44, 0.3), count
         mid = lerp(fork, tgt, 0.45)
         mid = (mid[0] + rng.uniform(-12, 12) - s * 10, mid[1] + rng.uniform(0, 18))
         w0 = trunk_w * 0.66 * (0.6 - 0.15 * abs(s)) * rng.uniform(0.9, 1.05)
-        b0 = add(fork, (s * trunk_w * 0.08, trunk_w * 0.7))
+        b0 = add(fork, (s * trunk_w * 0.08, trunk_w * 0.3))
         wood.seg([b0, add(fork, (s * trunk_w * 0.18, 0)), mid, tgt], w0 * 1.15, w0 * 0.32, order=1, kids=False,
                  wob=1.5, rng=rng, hide_base=7)
         for tw in range(2):
