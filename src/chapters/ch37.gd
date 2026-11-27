@@ -146,7 +146,10 @@ func play() -> void:
 		st2 = _found("stoka")
 		if st2:
 			st2.set_alpha(1.0)
-		await say("stoka", "{name}! In here! He's got us in the cave behind this rock!", "cry")
+			cast["stoka"] = st2
+		else:
+			cast.erase("stoka")
+		await say(st2 if st2 else "Stoka-kṛṣṇa", "{name}! In here! He's got us in the cave behind this rock!", "cry")
 		await walk(p, "foot+-3,0.2", true)
 		await say(k2, "I see him, {name}. Stay behind Me.", "calm")
 		await walk(vy, "foot+1,0.6")
