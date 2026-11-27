@@ -33,8 +33,9 @@ func _play() -> Dictionary:
 	for i in _total:
 		var p := _pen
 		for tries in 20:
-			p = stage.constrain(Vector3(rng.randf_range(stage.bounds.position.x + 2, stage.bounds.end.x - 2), 0, rng.randf_range(stage.bounds.position.y + 2, stage.bounds.end.y - 2)))
-			if p.distance_to(_pen) > pen_r + 5.0 and p.distance_to(player.global_position) > 3.0:
+			var mid := (player.global_position + _pen) * 0.5
+			p = stage.constrain(Vector3(mid.x + rng.randf_range(-9.0, 9.0), 0, mid.z + rng.randf_range(-4.5, 4.5)))
+			if p.distance_to(_pen) > pen_r + 3.5 and p.distance_to(player.global_position) > 3.0:
 				break
 		var f := stage.spawn(params.get("animal", "calf"), p, {"state": "graze"})
 		f.face(1 if rng.randf() < 0.5 else -1)

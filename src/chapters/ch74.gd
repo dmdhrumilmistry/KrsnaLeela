@@ -2,7 +2,7 @@ extends Leela
 ## SB 10.74 — The first worship, and Śiśupāla's end.
 
 const INFO := {
-	"remembrance": "A hundred insults, counted patiently, and at the end a light that went straight into Him.",
+	"remembrance": "Insults heard in silence, and at the end a light that went straight into Him.",
 }
 
 
@@ -35,8 +35,8 @@ func play() -> void:
 	await say(sis, "He has no family and no clan! He steals butter and robs the poor!", "angry")
 	var insults := [0]
 	var r := await play_game("catch", {"title": "Offer flowers faster than the insults", "item": "item_flower", "bad": "heart", "count": 6, "seconds": 12.0})
-	await narrate("Śiśupāla goes on and on. Kṛṣṇa does not answer. He remembers a promise to His aunt, Śiśupāla's mother: to forgive her son a hundred insults. The hall counts. Some kings shut their ears. Bhīma stands, ready to fight.")
-	await say(k, "Please be calm, everyone. I promised an aunt of Mine a hundred faults — and he has just finished the hundredth.", "calm")
+	await narrate("Śiśupāla goes on and on. Kṛṣṇa does not answer. He is silent, like a lion ignoring a jackal. Some kings cover their ears and walk out. The Pāṇḍavas and their allies rise with weapons, and Bhīma stands ready to fight. Śiśupāla draws his sword.")
+	await say(k, "Please be calm, friends, and lower your weapons. I will answer him Myself.", "calm")
 	var d := await ask(k, "{name}, tell Me: what would you do with someone who shouts at you without end?", [
 		{"text": "Listen, as You did.", "aff": {"elders": 1}, "prema": 1, "reply": "Listening is half of love.", "reply_expr": "smile"},
 		{"text": "Shout back.", "aff": {"sakha": 1}, "reply": "I know the feeling. But I made a promise.", "reply_expr": "mischief"},
@@ -52,8 +52,8 @@ func play() -> void:
 	p = me("courtyard+-1.2,1.2")
 	pose(p, "sit")
 	await cam("courtyard", 7.0, 0.01)
-	await quiz(s, "How many offences had Śiśupāla made when Kṛṣṇa acted?", ["A hundred", "Ten", "One", "A thousand"], 0,
-		"A hundred, to the number — the promise Kṛṣṇa had made.", "A hundred, {name}. Kṛṣṇa counts carefully when He has promised.")
+	await quiz(s, "What did Kṛṣṇa do while Śiśupāla insulted Him?", ["Stayed silent and held His friends back", "Shouted back", "Left the hall", "Fought at once"], 0,
+		"Silent, like a lion ignoring a jackal, until Śiśupāla drew his sword.", "He stayed silent and held His friends back, {name}.")
 	await say(nanda, "Even an enemy, thinking of Him, finds Him. Then what of us, who love Him?", "bliss")
-	remember("A Yadu soldier told us how Śiśupāla fell after a hundred insults, and his light entered Kṛṣṇa. Nanda said we should love Him more, not less.")
+	remember("A Yadu soldier told us how Śiśupāla fell after his insults, and his light entered Kṛṣṇa. Nanda said we should love Him more, not less.")
 	await close_card()

@@ -136,7 +136,7 @@ func _build(shape: String, origin: Vector2, side: float) -> void:
 				for i in 17:
 					var u2 := float(i) / 16.0
 					var x := 0.1 + (k + u2) * 0.16
-					p.append(Vector2(x, 0.78 - h * pow(1.0 - absf(2.0 * u2 - 1.0), 0.7) * 1.2))
+					p.append(Vector2(x, 0.78 - h * 1.25 * pow(sin(PI * u2), 0.65) * (1.0 + 0.25 * (1.0 - absf(2.0 * u2 - 1.0)))))
 			p.append_array(_bez(Vector2(0.9, 0.78), Vector2(0.8, 0.9), Vector2(0.2, 0.9), Vector2(0.1, 0.78)))
 			unit = [p]
 	for s in unit:
