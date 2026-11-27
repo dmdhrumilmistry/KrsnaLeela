@@ -19,11 +19,11 @@ func play() -> void:
 	await say(yas, "Sudāmā? At Sāndīpani Muni's school in Avantī, where my boys studied? I remember Him telling the story of how He and a friend went to the forest for firewood, and the rain came.", "bliss")
 	await say(t, "Yes! The very friend. One day his wife said: \"Your friend is the King of Dvārakā. Go to him. Ask.\"", "smile")
 	var c := await ask(t, "Would you go, {name}, if you were Sudāmā?", [
-		{"text": "Yes, but I'd bring a gift.", "aff": {"gopi": 1}, "prema": 1, "reply": "He thought the same: so he borrowed four handfuls of flat rice.", "reply_expr": "smile"},
+		{"text": "Yes, but I'd bring a gift.", "aff": {"gopi": 1}, "prema": 1, "reply": "He thought the same: so four handfuls of flat rice were gathered from the neighbours.", "reply_expr": "smile"},
 		{"text": "I'd be too shy to ask.", "aff": {"elders": 1}, "reply": "That was exactly his worry.", "reply_expr": "smile"},
 		{"text": "I'd go just to see my friend.", "aff": {"sakha": 1}, "prema": 1, "reply": "That is the best reason of all, and that's why he went.", "reply_expr": "bliss"},
 	])
-	await say(t, "He borrowed four handfuls of flat rice — poha — from a neighbour. His wife tied it in a torn piece of cloth, and he set out.", "smile")
+	await say(t, "His wife gathered four handfuls of flat rice — poha — from the neighbouring brāhmaṇas. She tied it in a torn piece of cloth, and he set out.", "smile")
 	var r := await play_game("gather", {"label": "handful of flat rice", "icon": "keep_rice", "count": 4, "objective": "Help Sudāmā's wife gather flat rice from the neighbours"})
 	await scene("dvaraka", {"time": "morning", "music": "dvaraka", "mood": "gold", "vision": true})
 	var sud := actor("sudama", "gate", {"state": "walk", "name": "Sudāmā"})

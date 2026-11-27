@@ -16,7 +16,7 @@ func play() -> void:
 	pose(p, "sit")
 	await cam("fire", 8.0, 0.01)
 	await say(s, "Sit close, little ones. You've heard Śiśupāla fell. But he had a friend, King Śālva, who swore to wipe the Yadus off the earth.", "calm")
-	await say(s, "He prayed to Śiva for years, eating only a pinch of dust each day, until Śiva granted a wish. Śālva asked for a flying city that no god, demon or man could break.", "worried")
+	await say(s, "He prayed to Śiva for a year, eating only a handful of dust each day, until Śiva granted a wish. Śālva asked for a flying city that no god, demon or man could break.", "worried")
 	var c := await ask(s, "What would you ask for if you could have a flying city?", [
 		{"text": "A city full of cows.", "aff": {"cows": 1}, "reply": "A fine city. Śālva wanted something more…frightening.", "reply_expr": "laugh"},
 		{"text": "I would never ask for a city.", "aff": {"elders": 1}, "prema": 1, "reply": "A wise child.", "reply_expr": "smile"},

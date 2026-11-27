@@ -20,7 +20,7 @@ func play() -> void:
 	await say(nd, "Nārāyaṇa, Nārāyaṇa. I have just come from Dvārakā. Shall I tell you what your Kṛṣṇa did when the barbarian king Kālayavana stood at the gates of Mathurā?", "smile")
 	var c := await ask(nd, "Take a guess, {name}. What does a hero do when an enemy comes who cannot be killed by Him?", [
 		{"text": "Fights him anyway.", "aff": {"sakha": 1}, "reply": "A good guess. But Kṛṣṇa is cleverer.", "reply_expr": "smile"},
-		{"text": "Runs away.", "aff": {"forest": 1}, "prema": 1, "reply": "Yes! Raṇachoḍa — "the one who leaves the battlefield". And He did it on purpose.", "reply_expr": "happy"},
+		{"text": "Runs away.", "aff": {"forest": 1}, "prema": 1, "reply": "Yes! Raṇachoḍa — ‘the one who leaves the battlefield’. And He did it on purpose.", "reply_expr": "happy"},
 		{"text": "Calls the gods.", "aff": {"elders": 1}, "reply": "Not this time. He did it Himself.", "reply_expr": "smile"},
 	])
 	await scene("mathura", {"vision": true, "time": "noon", "music": "battle", "mood": "storm"})

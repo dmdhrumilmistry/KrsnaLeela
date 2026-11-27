@@ -30,7 +30,7 @@ func play() -> void:
 	await narrate("Whichever he picks, Duryodhana is wrong. He lifts his robe to cross what he thinks is a lake — and it is floor. Then, striding across what he is sure is floor, he plunges into the water.")
 	sfx("splash")
 	await say(b, "Ha-ha-ha!", "laugh")
-	await narrate("Bhīma laughs, and the servants laugh, and the queens covering their smiles laugh. Kṛṣṇa's eyes smile but He does not mock. Yudhiṣṭhira scolds them for laughing and has fresh clothes brought.")
+	await narrate("Bhīma laughs, and the servants laugh, and the queens covering their smiles laugh. Yudhiṣṭhira tries to stop them, but Kṛṣṇa, who has come to ease the earth's burden, signals His consent. Fresh clothes are brought.")
 	await say(d, "…They laughed at me. I shall not forget this.", "angry")
 	var c := await ask("", "Duryodhana storms out. What would you do if you were there?", [
 		{"text": "Offer him dry clothes kindly.", "aff": {"elders": 1}, "prema": 1},

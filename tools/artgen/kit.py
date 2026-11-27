@@ -369,9 +369,9 @@ def scales(g, path, col, size=10.0, op=0.6, w=1.2, hi=None, rows_dir=0.0, jitter
         x = min(xs) + (size * 0.5 if row % 2 else 0)
         while x < max(xs):
             c = (x, y)
-            if inside(c, poly):
-                a = [(c[0] - size * 0.5, c[1] - size * 0.15), (c[0], c[1] + size * 0.35), (c[0] + size * 0.5, c[1] - size * 0.15)]
-                g.add(brush(a, w, "taper", n=6), col, opacity=op)
+            a = [(c[0] - size * 0.5, c[1] - size * 0.15), (c[0], c[1] + size * 0.35), (c[0] + size * 0.5, c[1] - size * 0.15)]
+            if inside(c, poly) and inside(a[0], poly) and inside(a[2], poly):
+                g.add(brush(a, w, "taper", n=4), col, opacity=op)
                 if hi:
                     g.add(brush([(c[0] - size * 0.25, c[1] - size * 0.05), (c[0], c[1] + size * 0.12)], w * 0.8, "taper", n=4),
                           hi, opacity=op * 0.7)

@@ -62,7 +62,7 @@ def hills(seed, layers, W=2048, H=600, trees=True):
             items = []
             for k in range(tree_n):
                 x = rng.uniform(0, W)
-                y = h(x) + (rng.uniform(2, 6) if rng.random() < 0.55 else rng.uniform(10, 90))
+                y = h(x) + (rng.uniform(2, 6) if rng.random() < 0.7 else rng.uniform(10, 60))
                 r = tree_r * rng.uniform(0.7, 1.3) * (1 + (y - h(x)) / 200)
                 items.append((y, x, r))
             items.sort()
@@ -81,8 +81,8 @@ def hills(seed, layers, W=2048, H=600, trees=True):
 
 HILLS1 = [  # far: pale, hazy blue-violet to sage
     (300, 140, (1, 2, 3, 5, 8), "#b7bfc8", "#eef0ea", 0.25, 0, 0),
-    (380, 110, (1, 2, 4, 6, 9), "#a9b7b3", "#eef0e6", 0.3, 60, 7),
-    (470, 70, (2, 3, 5, 7, 11), "#9fb19c", "#eef0e2", 0.35, 90, 9),
+    (380, 110, (1, 2, 4, 6, 9), "#a9b7b3", "#eef0e6", 0.3, 30, 7),
+    (470, 70, (2, 3, 5, 7, 11), "#9fb19c", "#eef0e2", 0.35, 55, 9),
 ]
 HILLS2 = [  # nearer: soft greens with more trees
     (260, 120, (1, 2, 3, 5, 7), "#9db08e", "#eef0e0", 0.35, 70, 10),
@@ -270,94 +270,76 @@ def scallop_line(pts, rng, step, depth):
 # ---------------------------------------------------------------- clouds
 
 
-def cloud(seed, W, H, n_lobes=7):
+def cloud(seed, W, H, peak=0.3, flat=0.82, tier2=0.55, tint_pink="#f4cfc8", tint_blue="#cfd9ea"):
     rng = random.Random(seed)
     set_precision(1)
     doc = Doc(W, H)
-    base_y = H * 0.72
+    base_y = H * 0.76
     lobes = []
     x = W * 0.1
     while x < W * 0.9:
         t = (x - W * 0.1) / (W * 0.8)
-        r = (H * 0.18 + H * 0.26 * math.sin(math.pi * t) ** 0.8) * rng.uniform(0.85, 1.1)
-        lobes.append((x, base_y - r * 0.55 - H * 0.08 * math.sin(math.pi * t), r))
-        x += r * rng.uniform(0.9, 1.25)
-    # second tier of smaller lobes on top
+        r = (H * 0.11 + H * (peak - 0.11) * math.sin(math.pi * t) ** 0.9) * rng.uniform(0.85, 1.1)
+        lobes.append((x, base_y - r * 0.5 * flat - H * 0.05 * math.sin(math.pi * t), r))
+        x += r * rng.uniform(0.95, 1.3)
     tops = []
     for i in range(1, len(lobes) - 1):
-        if rng.random() < 0.55:
+        if rng.random() < tier2:
             x, y, r = lobes[i]
-            tops.append((x + r * rng.uniform(-0.3, 0.3), y - r * 0.55, r * 0.6))
+            tops.append((x + r * rng.uniform(-0.3, 0.3), y - r * 0.5 * flat, r * rng.uniform(0.5, 0.65)))
     allc = lobes + tops
-    xs = [W * 0.04 + (W * 0.92) * i / 220 for i in range(221)]
+    xs = [W * 0.02 + (W * 0.96) * i / 260 for i in range(261)]
     upper = []
     for x in xs:
-        ys = [cy - math.sqrt(r * r - (x - cx) ** 2) for cx, cy, r in allc if abs(x - cx) < r]
+        ys = [cy - math.sqrt(r * r - (x - cx) ** 2) * flat for cx, cy, r in allc if abs(x - cx) < r]
         if ys:
             upper.append((x, min(ys)))
-    # bottom: gently wavy with small lobes
     lower = []
     bl = []
     x = upper[-1][0]
     while x > upper[0][0]:
-        r = rng.uniform(H * 0.05, H * 0.09)
+        r = rng.uniform(H * 0.05, H * 0.08)
         bl.append((x - r, base_y + rng.uniform(-3, 3), r))
         x -= r * 1.7
     for x in reversed(xs):
-        ys = [cy + math.sqrt(r * r - (x - cx) ** 2) * 0.45 for cx, cy, r in bl if abs(x - cx) < r]
         if x < upper[0][0] or x > upper[-1][0]:
             continue
+        ys = [cy + math.sqrt(r * r - (x - cx) ** 2) * 0.45 for cx, cy, r in bl if abs(x - cx) < r]
         lower.append((x, max(ys) if ys else base_y))
     body = upper + lower
-    cream = "#fdf6e4"
-    pink = "#f4cfc8"
-    blue = "#cfd9ea"
-    doc.fill(body, cream)
-    # soft shade bands: pink low, blue at the very bottom
-    band1 = [(x, y - H * 0.16 - 8 * math.sin(x * 0.03)) for x, y in reversed(lower)]
-    doc.fill(band1 + lower, pink, op=0.85)
-    band2 = [(x, y - H * 0.07 - 4 * math.sin(x * 0.05 + 1)) for x, y in reversed(lower)]
-    doc.fill(band2 + lower, blue, op=0.9)
-    # lit tops: smaller lobes of warm white
+    doc.fill(body, "#fdf6e4")
+    up_at = dict(upper)
+    band1 = [(x, max(up_at.get(x, y) + 2, y - H * 0.17 - 7 * math.sin(x * 0.03))) for x, y in reversed(lower)]
+    doc.fill(band1 + lower, tint_pink, op=0.85)
+    band2 = [(x, max(up_at.get(x, y) + 2, y - H * 0.07 - 4 * math.sin(x * 0.05 + 1))) for x, y in reversed(lower)]
+    doc.fill(band2 + lower, tint_blue, op=0.9)
     hl = Ink()
     for cx, cy, r in allc:
-        hl.poly(ellipse_pts((cx - r * 0.2, cy - r * 0.25), r * 0.55, r * 0.45, 24))
-    doc.path(hl.d(), "#fffdf5", op=0.8)
-    # inner swirl arcs echoing each lobe (miniature-painting curls)
-    arcs = []
-    for cx, cy, r in allc:
-        rr = r * rng.uniform(0.62, 0.78)
-        a0 = rng.uniform(math.pi * 1.05, math.pi * 1.25)
-        a1 = rng.uniform(math.pi * 1.7, math.pi * 1.95)
-        arc = [polar((cx, cy), rr * (1 - 0.15 * (k / 10)), a0 + (a1 - a0) * k / 10) for k in range(11)]
-        # curl inward at the end
-        endc = arc[-1]
-        for k in range(1, 6):
-            arc.append(polar((cx + (endc[0] - cx) * 0.6, cy + (endc[1] - cy) * 0.6), rr * 0.4 * (1 - k / 7),
-                             a1 + k * 0.9))
-        if all(pip(p, body) for p in arc[::3]):
-            arcs.append(arc)
+        hl.poly(ellipse_pts((cx - r * 0.2, cy - r * 0.25 * flat), r * 0.55, r * 0.42 * flat, 24))
+    doc.path(hl.d(), "#fffdf6", op=0.85)
+    # inner curl arcs echoing the lobes, ending in a hook (miniature-painting clouds)
     polys = []
-    for a in arcs:
-        polys += ink_open(cr_sample(a, False, 3), 1.6, rng, kind="taper")
-    doc.ink(polys, "#b98a7a", op=0.9)
-    # spiral curls at the two ends
-    for side in (-1, 1):
-        p = upper[0] if side < 0 else upper[-1]
-        q = lower[-1] if side < 0 else lower[0]
-        c = lerp(p, q, 0.5)
-        R0 = dist(p, q) * 0.5
-        sp = []
-        for k in range(30):
-            t = k / 29
-            a = (-math.pi / 2) + side * (-t * 4.2)
-            rr = R0 * (1 - t * 0.75)
-            sp.append(polar((c[0] - side * R0 * 0.1, c[1]), rr, a if side > 0 else math.pi - a))
-        polys2 = ink_open(sp, 2.6, rng, kind="in")
-        doc.ink(polys2, INK)
-    # outline
+    for i, (cx, cy, r) in enumerate(allc):
+        rr = r * rng.uniform(0.62, 0.76)
+        end_lobe = i == 0 or i == len(lobes) - 1
+        a0 = rng.uniform(math.pi * 1.02, math.pi * 1.2)
+        a1 = rng.uniform(math.pi * 1.65, math.pi * 1.9)
+        if i == 0:
+            a0, a1 = math.pi * 0.55, math.pi * 1.6
+        turns = 7 if end_lobe else 5
+        arc = [(cx + rr * math.cos(a0 + (a1 - a0) * k / 10), cy + rr * flat * math.sin(a0 + (a1 - a0) * k / 10))
+               for k in range(11)]
+        endc = arc[-1]
+        cc = lerp((cx, cy), endc, 0.55)
+        rad0 = dist(cc, endc)
+        for k in range(1, turns + 1):
+            ang = a1 + k * 0.85
+            arc.append((cc[0] + rad0 * (1 - k / (turns + 2)) * math.cos(ang), cc[1] + rad0 * (1 - k / (turns + 2)) * math.sin(ang)))
+        if all(pip(p, body) for p in arc[::2]):
+            polys += ink_open(cr_sample(arc, False, 3), 1.7, rng, kind="in")
+    doc.ink(polys, "#a87a6a", op=0.9)
     doc.ink(ink_contour(resample(body, 5, True), 2.6, rng, runs=(0.2, 0.45)))
-    doc.anchor = (W / 2, H * 0.72)
+    doc.anchor = (W / 2, base_y)
     return doc
 
 # ---------------------------------------------------------------- skylines
@@ -535,9 +517,10 @@ def moon():
     g = doc.rad(226, 220, 140, [(0, "#fffdf2"), (0.7, "#f8eecf"), (1, "#ecdcae")])
     doc.path(circle_d(c, 124), g)
     maria = Ink()
-    for p, rx, ry in (((215, 225), 34, 22), ((262, 280), 40, 26), ((300, 230), 22, 30), ((236, 300), 18, 12)):
-        maria.poly(wobble_closed(ellipse_pts(p, rx, ry, 24, rng.uniform(0, 6)), 4, rng))
-    doc.path(maria.d(), "#d9cdb2", op=0.65)
+    for p, rx, ry in (((222, 232), 26, 16), ((268, 276), 30, 18), ((298, 238), 14, 22), ((238, 298), 14, 9),
+                      ((206, 268), 10, 8)):
+        maria.poly(wobble_closed(ellipse_pts(p, rx, ry, 24, rng.uniform(0, 6)), 3, rng))
+    doc.path(maria.d(), "#e3d7bb", op=0.6)
     doc.ink(ink_contour(ellipse_pts(c, 124, 124, 72), 2.2, rng), "#9a7e5a")
     doc.anchor = (256, 256)
     return doc
@@ -590,10 +573,11 @@ CARDS = {
     "govardhana": _c(govardhana, 60.0, note="anchor = foot line; the earthy underside below the anchor is "
                                             "hidden under terrain when grounded and shows when the hill is lifted"),
     "clouds_1": _c(lambda: cloud(911, 820, 360), 20.0),
-    "clouds_2": _c(lambda: cloud(912, 700, 320), 17.0),
-    "clouds_3": _c(lambda: cloud(913, 900, 340), 22.0),
-    "clouds_4": _c(lambda: cloud(914, 560, 280), 13.0),
-    "clouds_5": _c(lambda: cloud(915, 1000, 380), 25.0),
+    "clouds_2": _c(lambda: cloud(912, 700, 300, peak=0.26, flat=0.7, tier2=0.3), 17.0),
+    "clouds_3": _c(lambda: cloud(913, 900, 380, peak=0.32, flat=0.9, tier2=0.8), 22.0),
+    "clouds_4": _c(lambda: cloud(914, 520, 300, peak=0.33, flat=0.95, tier2=0.9, tint_pink="#f6d8c0"), 12.0),
+    "clouds_5": _c(lambda: cloud(915, 1100, 260, peak=0.22, flat=0.65, tier2=0.4, tint_blue="#d8d4ec"), 27.0,
+                   note="long thin streak, good for dusk/dawn"),
     "city_mathura": _c(lambda: city(921, "mathura"), 160.0),
     "city_dvaraka": _c(lambda: city(922, "dvaraka"), 160.0, note="includes the sea strip at the bottom"),
     "moon": _c(moon, 14.0, note="anchor = centre; halo rings are translucent"),

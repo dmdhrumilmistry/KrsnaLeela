@@ -1,7 +1,7 @@
 """Character container: parts in character space -> JSON per docs/ART_SPEC.md."""
 import json
 import math
-from geom import Group, emit_svg, union_bbox, sub
+from geom import Group, emit_svg, union_bbox, sub, PREC
 
 PAD = 6
 
@@ -16,6 +16,7 @@ class Character:
         self.order = []
         self.layers = {}
         self.extra = {}
+        self.precision = 1   # decimals in SVG coordinates (0 for giant creatures)
 
     def part(self, name, parent, joint, z):
         if name in self.parts:
@@ -35,6 +36,13 @@ class Character:
         self.layers = layers
 
     def build(self):
+        PREC[0] = self.precision
+        try:
+            return self._build()
+        finally:
+            PREC[0] = 1
+
+    def _build(self):
         out_parts = []
         tops = []
         for name in self.order:

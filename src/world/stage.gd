@@ -428,28 +428,36 @@ const MOODS := {
 
 func set_mood(name: String, dur := 1.2) -> void:
 	var m: Dictionary = MOODS.get(name, MOODS.none)
-	var tw := create_tween().set_parallel(true)
 	for k in m:
-		tw.tween_property(grade, "shader_parameter/" + k, m[k], dur)
+		_tween_param(grade, k, m[k], dur)
+
+
+## Tween a shader uniform through set_shader_parameter, so it works even where
+## the shader isn't compiled (headless tests) and from an unset start value.
+func _tween_param(mat: ShaderMaterial, key: String, to, dur: float) -> void:
+	var from = mat.get_shader_parameter(key)
+	if from == null or typeof(from) != typeof(to) or dur <= 0.0:
+		mat.set_shader_parameter(key, to)
+		return
+	create_tween().tween_method(func(v): mat.set_shader_parameter(key, v), from, to, dur)
 
 
 func set_vision(on: bool, dur := 1.0) -> void:
-	create_tween().tween_property(grade, "shader_parameter/vision", 1.0 if on else 0.0, dur)
+	_tween_param(grade, "vision", 1.0 if on else 0.0, dur)
 
 
 func set_dim(v: float, dur := 0.35) -> void:
-	create_tween().tween_property(grade, "shader_parameter/dim", v, dur)
+	_tween_param(grade, "dim", v, dur)
 
 
 func flash(col := Color.WHITE, dur := 0.6) -> void:
 	grade.set_shader_parameter("flash", Color(col.r, col.g, col.b, 0.9))
-	var tw := create_tween()
-	tw.tween_property(grade, "shader_parameter/flash", Color(col.r, col.g, col.b, 0.0), dur)
+	_tween_param(grade, "flash", Color(col.r, col.g, col.b, 0.0), dur)
 
 
 func set_water_dark(v: float, dur := 1.5) -> void:
 	for wm in water_mats:
-		create_tween().tween_property(wm, "shader_parameter/darkness", v, dur)
+		_tween_param(wm, "darkness", v, dur)
 
 
 # --------------------------------------------------------------------------

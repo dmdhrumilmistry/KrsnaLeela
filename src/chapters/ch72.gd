@@ -2,7 +2,7 @@ extends Leela
 ## SB 10.72 — Jarāsandha slain by Bhīma.
 
 const INFO := {
-	"remembrance": "Twenty-seven days they wrestled; the clever one was the one who simply watched Kṛṣṇa's blade of grass.",
+	"remembrance": "Club and fist, neither yielding; the clever one was the one who simply watched Kṛṣṇa's twig.",
 }
 
 
@@ -13,7 +13,7 @@ func play() -> void:
 	var sub := actor("subala", "meadow+1.5,0", {"state": "idle", "name": "Subala as Jarāsandha"})
 	var p := me("meadow+0,1.6")
 	await cam("meadow", 7.0, 0.01)
-	await say(sri, "{name}! Gather round! A story from the south: how Bhīma defeated Jarāsandha. We'll act it out. I'm Bhīma!", "happy")
+	await say(sri, "{name}! Gather round! A story from the east: how Bhīma defeated Jarāsandha. We'll act it out. I'm Bhīma!", "happy")
 	await say(sub, "I'm Jarāsandha. I get to be grumpy and huge.", "angry")
 	await say(sri, "Here's the tale. Jarāsandha, king of Magadha, had a terrible habit: he had captured twenty thousand kings. Yudhiṣṭhira's sacrifice couldn't go on until he was stopped.", "calm")
 	var c := await ask(sri, "{name}, how do you think Kṛṣṇa got inside that fort?", [
@@ -30,18 +30,18 @@ func play() -> void:
 	await narrate("Kṛṣṇa, Bhīma and Arjuna went in disguise, wearing the clothes of holy men. Jarāsandha, who loved brāhmaṇas, greeted them politely.")
 	await say(jar, "Ask me what you wish, honoured guests. I will give you anything.", "smile")
 	await say(k, "We ask for a duel. Fight one of us — whichever you choose.", "calm")
-	await say(jar, "…You are not brāhmaṇas. Fine! I choose Bhīma.", "angry")
+	await say(jar, "…Those bowstring scars: you are not brāhmaṇas. Fine! I choose Bhīma.", "angry")
 	await scene("battlefield", {"time": "afternoon", "music": "battle", "mood": "gold", "vision": true})
 	b = actor("arjuna", "center+-2,0", {"name": "Bhīma", "state": "fight"})
 	jar = actor("jarasandha", "center+2,0", {"state": "fight", "scale": 1.3})
 	k = actor("krsna_prince", "front", {"face": b})
-	await narrate("For twenty-seven days Bhīma and Jarāsandha wrestled, locked together, neither tiring, neither winning, each blow answered. On the twenty-eighth day Bhīma began to feel the weight of it.")
+	await narrate("Bhīma and Jarāsandha fought with great clubs until the clubs shattered, then with their fists, evenly matched, each blow answered, neither gaining ground.")
 	var r := await play_game("rhythm", {"title": "Bhīma versus Jarāsandha", "hint": "Hit the beat — each strike lands with the drum!", "music": "battle", "beats": 28, "icon": "hand", "lanes": 2})
-	await narrate("Then Kṛṣṇa, who sees the end of every battle before it begins, picked up a leaf and tore it in two, to show Bhīma, who understood at once.")
+	await narrate("Then Kṛṣṇa, who sees the end of every battle before it begins, tore a small twig in two, to show Bhīma, who understood at once.")
 	var d := await ask(k, "{name}, if you had been watching, what would you have signalled to Bhīma?", [
 		{"text": "To keep fighting and not give up.", "aff": {"sakha": 1}, "reply": "A good friend's advice. But this foe's secret was another.", "reply_expr": "smile"},
-		{"text": "To tear him apart the way a leaf is torn.", "aff": {"forest": 1}, "prema": 1, "reply": "You see what Bhīma saw. Jarāsandha was born in two halves, joined by a demoness's magic.", "reply_expr": "happy"},
-		{"text": "To ask him to stop.", "aff": {"elders": 1}, "reply": "He had been asked for days, {name}.", "reply_expr": "smile"},
+		{"text": "To tear him apart the way a twig is torn.", "aff": {"forest": 1}, "prema": 1, "reply": "You see what Bhīma saw. Jarāsandha was born in two halves, joined by a demoness's magic.", "reply_expr": "happy"},
+		{"text": "To ask him to stop.", "aff": {"elders": 1}, "reply": "Jarāsandha would never have agreed, {name}.", "reply_expr": "smile"},
 	])
 	await narrate("Bhīma lifted Jarāsandha, set his foot on one leg, and with his arms tore him in two along the old seam, then threw the halves apart, so they could never join again. The mountain fort fell silent.")
 	flash(Color(1, 1, 0.9))
@@ -53,8 +53,8 @@ func play() -> void:
 	p = me("meadow+0,1.6")
 	await cam("meadow", 7.0, 0.01)
 	await say(sri, "Bravo! We could do that at every wedding.", "happy")
-	await quiz(sub, "How long did Bhīma and Jarāsandha wrestle before the end?", ["Twenty-seven days", "One afternoon", "Three days", "A hundred days"], 0,
-		"Twenty-seven days. Imagine pretending to fight that long!", "Twenty-seven days, {name}. We'd have had to stop for lunch.")
+	await quiz(sub, "What did Kṛṣṇa tear in two to signal Bhīma?", ["A twig", "A scroll", "A rope", "A flower"], 0,
+		"A twig! One quiet signal, and Bhīma understood.", "A twig, {name}. One quiet signal.")
 	await say(sri, "You know what I like best? Kṛṣṇa never even touched him. He just smiled — and the right thing happened.", "smile")
-	remember("The boys and I acted out Bhīma's wrestling with Jarāsandha, and I played the drum for it. Kṛṣṇa tore a leaf, and Bhīma understood.")
+	remember("The boys and I acted out Bhīma's wrestling with Jarāsandha, and I played the drum for it. Kṛṣṇa tore a twig, and Bhīma understood.")
 	await close_card()

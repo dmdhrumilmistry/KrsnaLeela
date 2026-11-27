@@ -650,60 +650,86 @@ def bakasura():
 
 @character("aghasura_head")
 def aghasura_head():
+    from kit import scales, fur
     ch = Character("aghasura_head", "Aghāsura (python head)", "creature")
-    ink = "#141e12"
-    g0, gsh, belly = "#4a6a3a", "#344e2a", "#c8b878"
-    # root: the upper head/skull. pivot at ground below the back of the skull
+    ch.precision = 0
+    ink = "#121a10"
+    g0, gsh, ghi, belly = "#5a7a3e", "#3a5428", "#9ab868", "#d8c890"
     head = ch.part("head", "", (0, 0), 0)
-    up = smooth([(-420, -260), (-300, -520), (0, -640), (300, -600), (520, -470), (640, -380), (650, -330),
-                 (560, -320), (300, -360), (0, -350), (-300, -280)], True)
-    head.add(up, vgrad((0, light(g0, 0.15)), (1, g0)))
-    shade_in(head, up, halfplane((700, -340), (-500, -280)), gsh)
-    for i, (cx, cy, r) in enumerate([(-200, -440, 60), (0, -520, 70), (220, -500, 60), (400, -430, 46), (-320, -340, 40),
-                                     (100, -420, 40)]):
-        pp = clip(ellipse_pts((cx, cy), r, r * 0.6, 20, 0.2), up.poly(8))
+    # ---- the cave: mouth interior (drawn first, behind both jaws)
+    cave = smooth([(-300, -250), (-60, -420), (260, -470), (580, -470), (600, -280), (590, -70), (300, -40), (-100, -60),
+                   (-320, -120)], True)
+    head.add(cave, rgrad((0, "#050304"), (0.45, "#2a0a10"), (1, "#7a2028"), cx=0.18, cy=0.55, r=0.75))
+    for i in range(6):  # palate ridges, like the ribs of a cavern
+        x = -120 + i * 110
+        head.add(brush([(x, -400 + i * 4), (x + 40, -300), (x + 20, -200)], 10, "taper", n=8), "#4a1218", opacity=0.6)
+    head.add(ellipse((-120, -190), 120, 80), "#000000", opacity=0.55)
+    # ---- upper head (skull + upper jaw)
+    up = smooth([(-470, 0), (-480, -260), (-330, -500), (-60, -640), (240, -660), (470, -600), (640, -540), (690, -500),
+                 (660, -462), (560, -468), (300, -456), (40, -420), (-200, -320), (-300, -240), (-340, -80), (-330, 0)], True)
+    head.add(up, vgrad((0, light(g0, 0.15)), (0.5, g0), (1, gsh)))
+    shade_in(head, up, halfplane((700, -470), (-500, -200)), gsh)
+    for (cx, cy, r) in [(-300, -360, 70), (-80, -520, 80), (180, -570, 66), (400, -560, 50), (-380, -160, 56), (60, -470, 40)]:
+        pp = clip(ellipse_pts((cx, cy), r, r * 0.6, 18, 0.2), up.poly(8))
         if len(pp) > 2:
-            head.add(pp, "#2a3e22", opacity=0.6)
-            pp2 = clip(ellipse_pts((cx, cy), r * 0.55, r * 0.32, 16, 0.2), up.poly(8))
-            head.add(pp2, "#8a9a4a", opacity=0.7)
-    head.ink(up, 4.0, ink)
-    # upper fangs + mouth interior edge
-    for x in (430, 560, 250):
-        f = smooth([(x - 18, -330), (x + 18, -330), (x + 2, -240, "s")], True)
-        head.add(f, "#f6f0e0", ink, 2.2)
-    head.add(ellipse((600, -400), 10, 6), "#0a0a08")
-    # jaw (lower) with tongue, pivot at the hinge
-    jaw = ch.part("jaw", "head", (-300, -280), 1)
-    jp = smooth([(-320, -300), (0, -300), (300, -250), (560, -180), (600, -130), (500, -80), (200, -40), (-200, -60),
-                 (-380, -160)], True)
-    jaw.add(jp, belly)
-    shade_in(jaw, jp, halfplane((-400, -100), (700, -100)), shade(belly))
-    inner = smooth([(-200, -280), (100, -290), (400, -230), (560, -170), (300, -150), (0, -170), (-200, -220)], True)
-    jaw.add(inner, vgrad((0, "#3a0a14"), (1, "#8a2a2a")))
-    tg = brush([(-100, -220), (200, -200), (500, -170), (640, -220), (700, -190)], 30, lambda t: 1 - 0.6 * t, n=20)
-    jaw.add(tg, "#c8303a", ink, 2.0)
-    for x in (380, 500):
-        f = smooth([(x - 14, -200), (x + 14, -205), (x, -270, "s")], True)
-        jaw.add(f, "#f6f0e0", ink, 2.0)
-    jaw.ink(jp, 4.0, ink)
+            head.add(pp, "#2e4220", opacity=0.75)
+            p2 = clip(ellipse_pts((cx, cy), r * 0.55, r * 0.3, 14, 0.2), up.poly(8))
+            head.add(p2, "#a8b860", opacity=0.6)
+    scales(head, up, mix(g0, "#c8d890", 0.4), size=46, op=0.45, w=2.6)
+    # brow ridge + glossy rim along the top
+    head.add(brush([(220, -600), (330, -640), (450, -610)], 30, "taper", n=12), gsh, ink, 2)
+    head.rim(up, 16, ghi, 0.8)
+    head.add(brush([(-300, -470), (-60, -610), (240, -630), (520, -580)], 9, "taper", n=20), "#e8f0c0", opacity=0.5)
+    # nostril
+    head.add(ellipse((640, -512), 14, 8, -0.3), "#0a0a08")
+    head.ink(up, 4.5, ink)
+    # upper lip band + stalactite fangs
+    head.add(brush([(-200, -320), (40, -420), (300, -456), (560, -468), (660, -462)], 16, lambda t: min(1, t * 5), n=24), belly, ink, 2)
+    for x, L_, w in ((600, 150, 34), (470, 120, 28), (340, 90, 22), (220, 70, 18), (110, 55, 14)):
+        y0 = -462 + (600 - x) * 0.04
+        f = smooth([(x - w, y0), (x + w, y0 - 4), (x + w * 0.2, y0 + L_ * 0.6), (x - w * 0.1, y0 + L_, "s"), (x - w * 0.5, y0 + L_ * 0.5)], True)
+        head.add(f, vgrad((0, "#fbf6e6"), (1, "#d8ccb0")), ink, 2.2)
+    # ---- lower jaw lying on the ground, tongue like a red path into the cave
+    jaw = ch.part("jaw", "head", (-300, -150), 1)
+    jp = smooth([(-330, -160), (0, -110), (300, -90), (620, -80), (700, -56), (690, -18), (600, 0), (200, 0), (-200, 0),
+                 (-340, -40)], True)
+    jaw.add(jp, vgrad((0, g0), (1, gsh)))
+    bel = clip(jp.poly(8), halfplane((800, -40), (-400, -40)))
+    if len(bel) > 2:
+        jaw.add(bel, vgrad((0, belly), (1, shade(belly, 0.8))))
+        for x in range(-280, 680, 60):
+            jaw.add(brush([(x, -40), (x + 6, 0)], 3, "taper", n=4), shade(belly, 0.65), opacity=0.8)
+    jaw.add(brush([(-300, -150), (0, -104), (300, -86), (640, -76)], 14, "taper", n=20), belly, ink, 2)
+    tg = smooth([(-120, -110), (200, -100), (520, -96), (700, -70), (760, -40), (720, -56), (740, -20), (690, -46),
+                 (500, -70), (200, -76), (-100, -84)], True)
+    jaw.add(tg, vgrad((0, "#e04848"), (1, "#a02030")), ink, 2.2)
+    jaw.add(brush([(-60, -96), (300, -90), (600, -80)], 5, "taper", n=12), "#f08a8a", opacity=0.7)
+    for x, L_, w in ((560, 110, 26), (420, 90, 22), (290, 70, 18)):
+        y0 = -84 + (x - 300) * 0.0
+        f = smooth([(x - w, y0), (x + w, y0), (x + w * 0.1, y0 - L_, "s")], True)
+        jaw.add(f, vgrad((0, "#d8ccb0"), (1, "#fbf6e6")), ink, 2.0)
+    jaw.ink(jp, 4.5, ink)
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
-        c = (330, -500)
+        c = (360, -566)
         if st in ("closed", "happy"):
-            eg.add(brush([(270, -500), (330, -486), (390, -502)], 10, "taper"), ink)
+            eg.add(brush([(300, -566), (360, -552), (420, -568)], 12, "taper"), ink)
         else:
-            e = smooth([(260, -500, "s"), (320, -548), (390, -510, "s"), (320, -470)], True)
-            eg.add(e, "#f0c838", ink, 5)
-            sp = e.poly(8)
-            eg.add(clip(ellipse_pts((326, -506), 8, 34 * (0.6 if st == "half" else 1), 16), sp), "#0a0a08")
-            eg.add(brush([(250, -540), (320, -566), (400, -530)], 14, "taper"), ink)
+            k_ = {"half": 0.55, "wide": 1.2}.get(st, 1.0)
+            glow = ellipse(c, 86, 50 * k_)
+            eg.add(glow, "#ffd84a", opacity=0.25)
+            e = smooth([(290, -566, "s"), (356, -566 - 42 * k_), (430, -572, "s"), (356, -566 + 30 * k_)], True)
+            eg.add(e, rgrad((0, "#fff4a0"), (0.6, "#f0b828"), (1, "#c86a10")), ink, 5)
+            eg.add(clip(ellipse_pts((360, -566), 9, 34 * k_, 16), e.poly(8)), "#0a0a08")
+            eg.add(ellipse((334, -584), 10, 6), "#ffffff", opacity=0.8)
+            eg.add(brush([(270, -604), (360, -630), (450, -600)], 18, "taper"), ink)
         layers["eyes"][st] = eg
     ch.set_layers(layers)
     return ch
 
 
-def _snake_tube(g, pts, radii, col, sh, hi, belly, ink, sw=3.0, scale=22, belly_side=-1, tex=True):
+def _snake_tube(g, pts, radii, col, sh, hi, belly, ink, sw=3.0, scale=30, belly_side=-1, tex=True):
     """Glossy serpent body segment: gradient, belly band, scales, highlight streak."""
     from kit import tube, scales
     t = tube(pts, radii)
@@ -735,6 +761,7 @@ def _snake_tube(g, pts, radii, col, sh, hi, belly, ink, sw=3.0, scale=22, belly_
 @character("kaliya")
 def kaliya():
     ch = Character("kaliya", "Kāliya", "creature")
+    ch.precision = 0
     ink = "#0a0e1c"
     col, sh, hi, belly = "#26386a", "#141e40", "#6c8cd8", "#d8cf9a"
     body = ch.part("body", "", (0, 0), 0)
@@ -752,23 +779,28 @@ def kaliya():
     # tail rising behind with a curl
     tail = ch.part("tail", "body", (215, -70), -1)
     _snake_tube(tail, [(215, -70), (300, -120), (330, -210), (300, -280), (262, -270), (270, -236)], [32, 26, 20, 14, 9, 5],
-                col, sh, hi, belly, ink, belly_side=1, scale=16)
+                col, sh, hi, belly, ink, belly_side=1, scale=22)
     # hood fan
     head = ch.part("head", "body", (-10, -540), 2)
     hoods = [(-230, -600, 66, -0.55), (230, -606, 66, 0.55), (-160, -650, 76, -0.35), (160, -655, 76, 0.35),
              (-82, -690, 84, -0.16), (82, -694, 84, 0.16), (0, -720, 100, 0.0)]
     gems = ["#e83a4a", "#e83a4a", "#3ac88a", "#3ac88a", "#4a8ae8", "#4a8ae8", "#f0c040"]
+    # one great shared hood spreading from the neck behind all the heads
+    fan = smooth([(-40, -530), (-150, -545), (-280, -580), (-300, -640), (-200, -700), (0, -770), (200, -705), (300, -646),
+                  (282, -586), (150, -548), (30, -530), (16, -505), (-36, -505)], True)
+    head.add(fan, vgrad((0, light(col, 0.12)), (1, sh)))
+    from kit import scales as _scf
+    _scf(head, fan, mix(col, "#7a90d0", 0.45), size=34, op=0.4, w=1.6)
+    head.ink(fan, 3.0, ink)
     for (cx, cy, r, a), gem in zip(hoods, gems):
         R_ = lambda p, c=(cx, cy), a=a: rot(p, a, c)
         # neck stalk joining the fan to the main neck
-        stalk = brush([(-10, -540), lerp((-10, -540), (cx, cy + r), 0.6), (cx, cy + r * 0.9)], r * 0.55, "flat", n=10)
-        head.add(stalk, col)
         hp = smooth([(cx, cy - r * 1.05), (cx + r * 0.80, cy - r * 0.55), (cx + r * 0.98, cy + r * 0.05),
                      (cx + r * 0.55, cy + r * 0.80), (cx, cy + r * 1.15), (cx - r * 0.55, cy + r * 0.80),
                      (cx - r * 0.98, cy + r * 0.05), (cx - r * 0.80, cy - r * 0.55)], True).map(R_)
         head.add(hp, vgrad((0, light(col, 0.22)), (0.6, col), (1, sh)))
         from kit import scales as _sc
-        _sc(head, hp, mix(col, "#7a90d0", 0.5), size=r * 0.22, op=0.4, w=1.3)
+        _sc(head, hp, mix(col, "#7a90d0", 0.5), size=r * 0.30, op=0.4, w=1.4)
         # pale hood face with banded scales
         inner = smooth([(cx, cy - r * 0.55), (cx + r * 0.45, cy - r * 0.15), (cx + r * 0.30, cy + r * 0.65),
                         (cx, cy + r * 0.95), (cx - r * 0.30, cy + r * 0.65), (cx - r * 0.45, cy - r * 0.15)], True).map(R_)

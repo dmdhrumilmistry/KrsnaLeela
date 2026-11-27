@@ -2,7 +2,7 @@ extends Leela
 ## SB 10.79 — Balarāma's pilgrimage; Balvala; the club-duel.
 
 const INFO := {
-	"remembrance": "Balarāma walked all the holy rivers of the land, and came back to stop two brothers from fighting.",
+	"remembrance": "Balarāma walked all the holy rivers of the land, and came back to stop two cousins from fighting.",
 }
 
 
@@ -15,7 +15,7 @@ func play() -> void:
 	pose(p, "sit")
 	await cam("courtyard", 7.0, 0.01)
 	await say(roh, "My Rāma has been walking. Not to war — to holy places, to bathe, to give gifts, to bow. A messenger has told me His route, and I tell it on my fingers.", "smile")
-	await say(roh, "First came a demon named Balvala, a friend of Dvivida the ape. He spoiled the sages' sacrifice with dust, with blood, with filthy rain.", "worried")
+	await say(roh, "First came a demon named Balvala, the son of Ilvala. Every new-moon day he spoiled the sages' sacrifice with dust, with blood, with filthy rain.", "worried")
 	await scene("forest", {"time": "afternoon", "music": "danger", "mood": "storm", "vision": true, "seed": 7})
 	var bv := actor("pralamba", "clearing+2,-1", {"name": "Balvala", "scale": 1.7, "state": "attack"})
 	var bal := actor("balarama_prince", "left", {"face": bv})
@@ -25,7 +25,7 @@ func play() -> void:
 	await narrate("The sages bless Him. Balarāma then sets out on a pilgrimage of the whole land: Prabhāsa and Sarasvatī, Prayāga, Gaṅgā, Gayā, Kāverī, Rāmeśvara by the southern sea… He bathes in the rivers and gives away cows and gold.")
 	await scene("hall", {"time": "noon", "music": "mathura", "mood": "gold", "vision": true})
 	var m := await play_game("memory", {"title": "Match Balarāma's holy places", "icons": ["item_flower", "keep_lotus", "keep_conch", "keep_lamp"], "seconds": 40})
-	await narrate("When He is on His way home, Balarāma hears that His disciples Bhīma and Duryodhana are about to fight a duel with maces, over the war in Kurukṣetra. He arrives and finds both great warriors ready.")
+	await narrate("When He is on His way home, Balarāma hears that the great war at Kurukṣetra has ended with almost every king dead, and that His disciples Bhīma and Duryodhana are about to fight a duel with maces. He arrives and finds both great warriors ready.")
 	var bb := actor("arjuna", "center+-2.5,0", {"name": "Bhīma", "state": "fight"})
 	var dd := actor("sisupala", "center+2.5,0", {"name": "Duryodhana", "state": "fight"})
 	actor("balarama_prince", "front", {"state": "idle"})

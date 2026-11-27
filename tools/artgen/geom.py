@@ -10,7 +10,13 @@ import math
 INK = "#4a2c2a"
 
 
+PREC = [1]
+
+
 def fmt(v):
+    if PREC[0] == 0:
+        s = str(int(round(v)))
+        return "0" if s == "-0" else s
     s = f"{v:.1f}"
     if s.endswith(".0"):
         s = s[:-2]

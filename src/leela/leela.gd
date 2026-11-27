@@ -141,6 +141,9 @@ func appear(f: Figure, dur := 0.8) -> void:
 
 func _speaker(who) -> Array:
 	# returns [display name, rig id, figure]
+	if who is Object and not is_instance_valid(who):
+		# a Figure from an earlier scene() — it has been freed
+		return ["", "", null]
 	if who is Figure:
 		return [who.display_name, who.rig_id, who]
 	if who is String:
