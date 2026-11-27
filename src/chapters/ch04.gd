@@ -65,7 +65,7 @@ func play() -> void:
 	sfx("whoosh")
 	flash(Color(1, 0.9, 0.8))
 	pose(ks, "scared")
-	var dg := actor("demigod", "cell+1.0,-0.4", {"name": "Goddess Durgā", "face": 1, "snap": false})
+	var dg := actor("durga", "cell+1.0,-0.4", {"name": "Goddess Durgā", "face": 1, "snap": false})
 	dg.set_glow(true, Color(1, 0.7, 0.4))
 	await appear(dg, 0.4)
 	music("kirtan")

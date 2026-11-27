@@ -27,7 +27,7 @@ func play() -> void:
 	await scene("heaven", {"vision": true, "time": "noon", "music": "story", "mood": "gold"})
 	var k := actor("krsna_prince", "center+0,1.5", {"name": "Kṛṣṇa"})
 	var sb := actor("satyabhama", "center+1.6,1.5", {"name": "Satyabhāmā"})
-	var ga := actor("demigod", "left+0,1", {"name": "Garuḍa"})
+	var ga := actor("garuda", "left+0,1", {"name": "Garuḍa"})
 	await cam("center", 10.0, 0.01)
 	await narrate("Kṛṣṇa mounts Garuḍa, the king of birds, with His wife Satyabhāmā beside Him. Together they fly over the sea and the mountains to Prāgjyotiṣa, Naraka's city.")
 	await narrate("Kṛṣṇa smashes the rock hills with His club and the weapon-machines with His arrows. His discus cuts through the fire, water and wind, and His sword slices the wire cables. Then He blows His conch, and the fortress's spells shatter. Out of the moat, Mura the five-headed demon rises and attacks.")

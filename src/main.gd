@@ -277,7 +277,7 @@ func _shot(spec: String) -> void:
 	var k := stage.spawn("krsna", "center")
 	var y := stage.spawn("yasoda", stage.resolve("center") + Vector3(-1.5, 0, 0.5))
 	var c := stage.spawn("cow", stage.resolve("center") + Vector3(2.5, 0, -0.5))
-	k.state = "flute"
+	k.state = bits[2] if bits.size() > 2 else "flute"
 	y.face(1)
 	stage.focus("center", 9.5, 0.01)
 	for i in 30:

@@ -27,7 +27,7 @@ func play() -> void:
 	var k := actor("krsna_prince", "center+-2,1.5")
 	var bl := actor("balarama_prince", "center+0.2,1.7")
 	var pr := actor("sudama", "center+2,1.5", {"name": "Pradyumna"})
-	var si := actor("demigod", "back+0,-1", {"name": "Lord Śiva", "scale": 1.3})
+	var si := actor("siva", "back+0,-1", {"name": "Lord Śiva", "scale": 1.3})
 	var ba := actor("jarasandha", "back+3,-2", {"name": "Bāṇāsura", "scale": 1.5})
 	await cam("center", 14.0, 0.01)
 	await narrate("The army of the Yadus, led by Kṛṣṇa, Balarāma, Pradyumna and Sātyaki, surrounds Śoṇitapura, the city of Bāṇa. Bāṇa has a devotion for Lord Śiva, and Śiva has promised to protect him. So Śiva himself rides out on his bull, with his son Kārttikeya, and his troops of spirits, to meet the Yadus.")

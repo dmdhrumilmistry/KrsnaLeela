@@ -53,7 +53,7 @@ func play() -> void:
 	await scene("heaven", {"vision": true, "music": "story", "mood": "violet"})
 	var earth := actor("surabhi", "center+-2,0.5", {"name": "Mother Earth", "face": 1})
 	var br := actor("brahma", "lotus", {"face": -1})
-	var siva := actor("demigod", "lotus+2.2,0.4", {"name": "Lord Śiva", "face": -1})
+	var siva := actor("siva", "lotus+2.2,0.4", {"name": "Lord Śiva", "face": -1})
 	await cam("center", 7.5, 0.01)
 	await narrate("Long ago the earth grew heavy — not with mountains, but with proud kings and their armies, who cared nothing for the gentle and the weak.")
 	await narrate("So Mother Earth took the shape of a cow, and with tears running down her face she went to Lord Brahmā, the grandfather of the universe.")

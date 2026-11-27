@@ -38,7 +38,7 @@ class Face:
     def __init__(self, R=46, style="boy", skin="#f6d9bd", skin_sh=None, iris=("#24140f", "#5a3424", "#c08454"),
                  ink=INK, blush="#ff8a8a", blush_op=0.38, lips=None, elder=False, beard=None, tilak=None,
                  sindura=False, bindi=None, nose_ring=None, eye_scale=1.0, fierce=False, brow_col=None,
-                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, rim=None, no_ear=False, **over):
+                 lash_col=None, moustache=None, gaze=0.07, skin_hi=None, lip_line=None, eye_shape="almond", fangs=False, snout=None, rim=None, no_ear=False, beak=None, third_eye=False, calm=False, **over):
         self.R = R
         self.P = dict(STYLES[style])
         self.P.update(over)
@@ -69,6 +69,9 @@ class Face:
         self.fangs = fangs
         self.rim = rim
         self.no_ear = no_ear
+        self.beak = beak
+        self.third_eye = third_eye
+        self.calm = calm
         self.snout = snout
         if self.lips is None:
             self.lips = mix(skin, "#d0607a", 0.45)
@@ -222,6 +225,31 @@ class Face:
                    [math.radians(x) for x in range(-80, 260, 20)]]
             g.add(brush(pts, 0.022 * R, "flat", n=18), self.nose_ring, "#8a5a1e", 0.2)
             g.add(circle(add(nc, (0.0, 0.065 * R)), 0.022 * R), "#fbf4ea", "#8a5a1e", 0.25)
+        if self.third_eye:
+            te = self.r(0.30, by - 0.30)
+            ev = smooth([(te[0], te[1] - 0.12 * R, "s"), (te[0] + 0.05 * R, te[1]), (te[0], te[1] + 0.12 * R, "s"), (te[0] - 0.05 * R, te[1])], True)
+            g.add(ev, "#fff4e8", self.ink, 0.04 * R)
+            g.add(ellipse(te, 0.02 * R, 0.06 * R), "#b8243a")
+        if self.beak:
+            bc = self.beak
+            mask = smooth([self.r(-0.10, 0.62), self.r(0.20, 0.50), self.r(0.48, 0.44), self.r(0.66, 0.70), self.r(0.62, 1.05),
+                           self.r(0.40, 1.24), self.r(0.10, 1.16), self.r(-0.16, 0.92)], True)
+            mk = clip(mask.poly(8), face.poly(8))
+            if len(mk) > 2:
+                g.add(mk, vgrad((0, "#fffaf0"), (1, "#e8dcc4")))
+                for i in range(6):
+                    x0 = -0.05 + i * 0.11
+                    g.add(brush([self.r(x0, 0.80 + 0.04 * (i % 2)), self.r(x0 + 0.04, 1.02)], 0.025 * R, "taper"), "#c8b898", opacity=0.8)
+            up = smooth([self.r(0.40, 0.40), self.r(0.80, 0.36), self.r(1.20, 0.50), self.r(1.44, 0.80),
+                         (self.r(1.36, 1.06)[0], self.r(1.36, 1.06)[1], "s"), self.r(1.22, 0.86), self.r(0.98, 0.80),
+                         self.r(0.70, 0.86), self.r(0.44, 0.84)], True)
+            lo = smooth([self.r(0.50, 0.84), self.r(1.12, 0.86), self.r(1.00, 1.02), self.r(0.56, 1.06)], True)
+            g.add(lo, shade(bc, 0.8), self.ink, 0.035 * R)
+            g.add(up, vgrad((0, light(bc, 0.35)), (0.6, bc), (1, shade(bc, 0.85))))
+            shade_in(g, up, halfplane(self.r(1.5, 0.74), self.r(0.3, 0.80)), shade(bc, 0.8))
+            g.add(brush([self.r(0.55, 0.44), self.r(1.0, 0.48), self.r(1.30, 0.70)], 0.045 * R, "taper"), "#fffbe0", opacity=0.85)
+            g.ink(up, W_SIL * R / 46, self.ink)
+            g.add(ellipse(self.r(0.80, 0.52), 0.05 * R, 0.025 * R, 0.3), self.ink)
         if self.snout:
             sc = self.snout
             sn = smooth([self.r(0.30, 0.52), self.r(0.70, 0.46), self.r(1.12, 0.60), self.r(1.18, 0.86), self.r(0.96, 1.10),
@@ -324,6 +352,8 @@ class Face:
             top = [(top[0][0], top[0][1] + 0.12), (top[1][0], top[1][1] + 0.20), (top[2][0], top[2][1] + 0.24)]
         if elder and state == "open":
             top = [(x, y + 0.08) for x, y in top]
+        if self.calm and state == "open":
+            top = [(x, y + 0.16) for x, y in top]
         low = [(0.34, 0.34), (0.04, 0.46), (-0.30, 0.38), (-0.50, 0.18)]
         if state == "wide":
             low = [(0.34, 0.42), (0.04, 0.54), (-0.30, 0.46), (-0.50, 0.24)]

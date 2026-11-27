@@ -59,7 +59,7 @@ func play() -> void:
 	# --- the seventh child
 	await scene("prison", {"vision": true, "time": "night", "music": "story", "mood": "violet"})
 	var d := actor("devaki", "cell+-0.6,0", {"face": 1, "state": "sit"})
-	var ym := actor("demigod", "cell+1.6,0.4", {"name": "Yogamāyā", "face": -1, "glow": true})
+	var ym := actor("durga", "cell+1.6,0.4", {"name": "Yogamāyā", "face": -1, "glow": true})
 	ym.set_glow(true, Color(1, 0.8, 1))
 	await cam("cell", 7.0, 0.01)
 	await narrate("After Kaṁsa had taken six of her sons, Devakī was expecting a seventh child — and this child was no ordinary baby. It was Ananta, the Lord's own serpent, coming as His elder brother.")
@@ -128,7 +128,7 @@ func play() -> void:
 	d = actor("devaki", "cell", {"face": 1, "state": "sit"})
 	d.set_glow(true, Color(1, 0.95, 0.8))
 	var br := actor("brahma", "left", {"face": 1, "state": "pray"})
-	actor("demigod", "left+-1.6,0.6", {"name": "Lord Śiva", "face": 1, "state": "pray"})
+	actor("siva", "left+-1.6,0.6", {"name": "Lord Śiva", "face": 1, "state": "pray"})
 	var nd := actor("narada", "right", {"face": -1, "state": "pray"})
 	await cam("cell", 7.5, 0.01)
 	await narrate("That night, unseen by the guards, the gods came through the prison walls: Brahmā and Śiva, Nārada with his vīṇā, and many more. They stood before Devakī and sang to the One inside her.")

@@ -163,10 +163,10 @@ func play() -> void:
 	await narrate("His feet turn red from the jewels on the hoods. Kāliya, spitting poison, broken and exhausted, finally remembers who this is — Nārāyaṇa, the Lord of everything — and in his heart he gives up.")
 
 	# --- the Nāgapatnīs
-	var w1 := actor("gopi_b", "bank+-1.2,-0.4", {"name": "Nāga-patnī", "face": 1, "state": "pray"})
-	var w2 := actor("gopi_a", "bank+1.6,-0.4", {"name": "Nāga-patnī", "face": -1, "state": "pray"})
-	w1.set_tint(Color(0.7, 0.95, 0.8))
-	w2.set_tint(Color(0.75, 0.9, 0.95))
+	var w1 := actor("naga_wife", "bank+-1.2,-0.4", {"name": "Nāga-patnī", "face": 1, "state": "pray"})
+	var w2 := actor("naga_wife", "bank+1.6,-0.4", {"name": "Nāga-patnī", "face": -1, "state": "pray"})
+
+
 	await appear(w1)
 	await appear(w2)
 	await cam("bank+0,-1", 10.0, 1.0)

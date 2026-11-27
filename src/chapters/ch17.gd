@@ -55,8 +55,8 @@ func play() -> void:
 
 	await scene("yamuna", {"vision": true, "time": "afternoon", "music": "story", "mood": "teal"})
 	var ka := actor("kaliya", "shallows", {"face": 1, "scale": 1.6})
-	var ga := actor("demigod", "bank+-2,0.4", {"name": "Garuḍa", "face": 1, "scale": 1.3})
-	ga.set_tint(Color(1.0, 0.85, 0.5))
+	var ga := actor("garuda", "bank+-2,0.4", {"name": "Garuḍa", "face": 1, "scale": 1.3})
+
 	await cam("bank", 8.0, 0.01)
 	await narrate("Far out in the sea is the island of Ramaṇaka, where the serpents live. Once a month, every serpent family left an offering under a certain tree for Garuḍa, the great eagle who carries Lord Viṣṇu — so that he would leave them alone.")
 	await narrate("But Kāliya, proud son of Kadru, ate Garuḍa's offering himself. All of it.")

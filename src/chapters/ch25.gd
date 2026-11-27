@@ -212,7 +212,7 @@ func _lift(hill: Node3D, k: Figure, dur: float, down := false) -> void:
 		var mi := hill as MeshInstance3D
 		var aabb: AABB = mi.get_aabb() if mi else AABB(Vector3(-30, -5.6, 0), Vector3(60, 33.75, 0))
 		var hand_y := k.global_position.y + k.height_m() * 1.3
-		var pos := Vector3(k.global_position.x, hand_y - 0.05 - aabb.position.y * LIFT_SCALE, k.global_position.z - 0.25)
+		var pos := Vector3(k.global_position.x, hand_y - 0.65 - aabb.position.y * LIFT_SCALE, k.global_position.z - 0.25)
 		to = Transform3D(Basis().scaled(Vector3.ONE * LIFT_SCALE), pos)
 	if Game.fast():
 		hill.transform = to

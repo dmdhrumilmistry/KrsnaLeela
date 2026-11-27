@@ -71,9 +71,14 @@ static func _biped(state: String, t: float, p: Dictionary) -> Dictionary:
 			r.hair_back = 0.04 * sin(t * 1.2)
 			off.y = -2.0 * sin(t * 1.6)
 		"lift":
-			# one hand raised high, holding up the hill on the little finger
-			r.arm_f_up = -3.0 + 0.02 * sin(t * 2.0)
-			r.arm_f_lo = 0.05
+			# one hand raised high, holding up the hill on the little finger.
+			# The arm goes up and back: with anime proportions a forward arm
+			# would cross in front of the face.
+			# upper arm swings out and up, forearm continues straight up so the
+			# hand stands clear of the head
+			r.arm_f_up = 2.55 + 0.02 * sin(t * 2.0)
+			r.arm_f_lo = 0.5
+			r.prop = -1.2
 			r.arm_b_up = 0.35
 			r.arm_b_lo = -1.4
 			r.head = -0.08

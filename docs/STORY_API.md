@@ -53,9 +53,10 @@ them as a dream, or from afar, with tact).
 * Each script starts with `extends Leela` and a `const INFO := {...}` (optional:
   `"remembrance"`; anything here overrides the catalog for this chapter).
 * Lambdas used in `play_game(... "on_pick": func(i): ...)` can `await`.
-* Test a chapter: `godot --headless --path . -- --chapter=N --autoplay`
-  (prints `CHAPTER_DONE N`; watch for `SCRIPT ERROR`).
-  Visual run: `tools/shot.sh --chapter=N --demo --capture=2.5` writes frames to `build/capture/`.
+* Test a chapter: `godot --headless --path . -- --chapter=N --autoplay [--gopi]`
+  (prints `CHAPTER_DONE N`; a script that fails to compile prints
+  `SCRIPT ERROR` and `CHAPTER_FAIL N`).
+  Visual run: `tools/shot.sh --chapter=N --demo --capture=2.5 --capture-dir=res://build/cap_N`.
 
 ## API
 
@@ -89,7 +90,9 @@ Expressions: smile happy sad worried surprised angry calm mischief bliss cry.
 `await walk(f, to, run=false)`, `go(f, to, run)` (no wait),
 `await walk_all([[f1, to1], [f2, to2]])`, `pose(f, state)`, `expr(f, e)`,
 `face(f, target_or_dir)`, `emote(f, "love"|"!"|"?"|"music"|"star"|"sad"|"butter"|"flower")`,
-`await wait(sec)`, `await cam(at, dist=8, dur=1)`, `follow(f)`, `shake(a)`, `flash(color)`.
+`await wait(sec)`, `await cam(at, dist=8, dur=1)`, `follow(f)`, `shake(a)`, `flash(color)`,
+`await blackout()` / `await unblack()` (fade to and from black for a cut — never
+call `ui.fade_out` directly: it would cover a dialogue box waiting for a click).
 
 Poses (biped): idle walk run talk flute lift dance bow pray kneel sit wave
 cheer jump cry laugh carry hold churn point throw fight hug think scared lie

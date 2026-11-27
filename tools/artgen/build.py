@@ -21,6 +21,7 @@ try:
     import animals  # noqa: F401,E402
 except ImportError:
     pass
+import cast_divine  # noqa: F401,E402
 
 
 def main(argv):

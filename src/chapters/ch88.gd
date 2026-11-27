@@ -23,7 +23,7 @@ func play() -> void:
 	])
 	await say(gm, "Now a story that proves it. Vṛkāsura, a demon, met the sage Nārada. 'Which god is easiest to please?' he asked. 'Śiva,' said Nārada, 'though he might regret it.'", "mischief")
 	await scene("forest", {"time": "dusk", "music": "danger", "mood": "violet", "vision": true, "seed": 11})
-	var sv := actor("brahma", "cave", {"name": "Śiva", "state": "sit", "glow": true})
+	var sv := actor("siva", "cave", {"name": "Śiva", "state": "sit", "glow": true})
 	var vr := actor("arista", "clearing+3,0", {"name": "Vṛkāsura", "scale": 1.6, "state": "idle"})
 	await cam("clearing", 9.0, 0.01)
 	await narrate("The demon sat before the sacred fire at Kedāra, offering pieces of his own flesh. For seven days no god appeared, and then he raised a hatchet to behead himself. Śiva, quickly pleased, rose from the fire, caught his arms, and offered any boon. Vṛkāsura grinned.")

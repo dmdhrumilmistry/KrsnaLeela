@@ -375,6 +375,17 @@ func liberate(demon: Figure, into: Figure = null) -> void:
 	await vanish(demon, 1.2)
 
 
+## Fade the screen to black for a tasteful cut (dialogue is hidden first, so
+## nothing is left waiting for a click under the black). Pair with unblack().
+func blackout(dur := 0.8) -> void:
+	ui.hide_dialogue()
+	await ui.fade_out(dur)
+
+
+func unblack(dur := 0.8) -> void:
+	await ui.fade_in(dur)
+
+
 ## Flowers shower from the sky (the demigods' applause).
 func flower_rain(dur := 5.0) -> void:
 	fx("petals", stage.cam_point, {"duration": dur, "width": 12.0})

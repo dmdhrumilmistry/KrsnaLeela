@@ -172,6 +172,7 @@ class Biped:
         self.sw = W_SIL * (0.9 + 0.1 * s)
         self.face = None
         self.cloth_flare = 1.0
+        self.tiger = False
         self.k = self.A["R"] / 46.0  # detail scale
         A = self.A
         ch = self.ch
@@ -458,6 +459,9 @@ class Biped:
             pts = ct["left"] + hw + ct["right"][::-1] + ct["capS"]
             cp = smooth(simplify(pts, 0.15), True, k=0.9)
             g.add(cp, silk(c, csh))
+            if self.tiger:
+                from kit import fur as _f
+                _f(g, cp, "#2a1a12", n=9, length=16 * k, w=4.2 * k, ang=0.35, spread=0.35, seed=21 + len(g.els), op=0.9)
             shade_in(g, cp, halfplane(add(hip, (cr * 0.30, -30)), add(bot, (cr * 0.40, 30))), csh)
             # folds
             for i, fx in enumerate((-0.5, 0.0, 0.45)):
@@ -494,6 +498,9 @@ class Biped:
                        (br + 2 * k, wy + 12 * k), (br - 1 * k, bot - 5 * k), (br - 9 * k, bot + 1 * k), (wx + 6 * k, bot + 4 * k),
                        (bl + 9 * k, bot + 2 * k), (bl + 1 * k, bot - 4 * k), (bl - 2 * k, wy + 12 * k)], True)
         g.add(wrap, silk(col, csh))
+        if self.tiger:
+            from kit import fur as _f
+            _f(g, wrap, "#2a1a12", n=7, length=16 * k, w=4.2 * k, ang=1.4, spread=0.3, seed=31, op=0.9)
         shade_in(g, wrap, ellipse_region((br + 14 * k, bot + 4 * k), 22 * k, 34 * k), csh)
         poly = wrap.poly(8)
         top_run = [p for p in poly if p[1] < bot - 6 * k]
@@ -757,6 +764,20 @@ class Biped:
         if kind in ("pearl", "both"):
             lo2 = (lo[0] + 1 * k, lo[1] + 9 * k * drop)
             bead_chain(g, [(a[0] - 2 * k, a[1] + 2 * k), lo2, (b[0] + 2 * k, b[1] + 3 * k)], 1.5 * k, PEARL, hi=False)
+        if kind == "serpent":
+            sc_, sh_ = "#3a8a6a", "#24604a"
+            pts = [(nx - 12 * k, ny + 30 * k), (nx - 13 * k, ny + 8 * k), (nx - 6 * k, ny + 1 * k), (nx + 8 * k, ny + 4 * k),
+                   (nx + 18 * k, ny + 12 * k), (nx + 12 * k, ny + 22 * k), (nx + 2 * k, ny + 20 * k), (nx + 20 * k, ny + 34 * k),
+                   (nx + 30 * k, ny + 20 * k), (nx + 30 * k, ny + 4 * k)]
+            body_ = brush(pts, 5.5 * k, lambda t: 0.5 + 0.5 * math.sin(math.pi * min(1, t * 1.2)), n=30)
+            g.add(body_, vgrad((0, light(sc_, 0.2)), (1, sh_)), INK, 0.7)
+            for p_ in curve_pts(pts, 14)[1:-2]:
+                g.add(circle(p_, 0.9 * k), "#e8e0a0", opacity=0.8)
+            hd = pts[-1]
+            g.add(ellipse(add(hd, (0, -3 * k)), 6 * k, 8 * k, 0.4), sc_, INK, 0.7)
+            g.add(ellipse(add(hd, (0, -1 * k)), 3.5 * k, 5 * k, 0.4), "#e8e0a0", opacity=0.9)
+            g.add(circle(add(hd, (2 * k, -7 * k)), 1.1 * k), "#1a0a0a")
+            g.add(brush([add(hd, (3 * k, -10 * k)), add(hd, (7 * k, -14 * k))], 0.8 * k, "flat", n=3), "#d8303a")
         if kind == "tulasi":
             bead_chain(g, [a, lo, b], 1.3 * k, "#b98a52", hi=False)
         if kind == "rudraksha":
@@ -921,6 +942,37 @@ class Biped:
                 g.ink(pet, 0.6 * k)
             g.add(circle(add(c, (0, -2 * k)), 3.2 * k), "#f6c63a", INK, 0.5)
             g.add(brush([c, add(c, (1 * k, 18 * k)), add(c, (-2 * k, 32 * k))], 2.2 * k, "flat"), "#4f9a45", INK, 0.5)
+            self._fingers(g, grip, d)
+        elif kind == "trident":
+            ang = math.radians(kw.get("angle", -92))
+            u = (math.cos(ang), math.sin(ang))
+            n_ = perp(u)
+            down = kw.get("down", 150) * k
+            up = kw.get("up", 150) * k
+            a = sub(grip, mul(u, down))
+            b = add(grip, mul(u, up))
+            g.add(brush([a, b], 4.4 * k, "flat", n=6), vgrad((0, "#d8c8a0"), (1, "#8a6a40")), INK, 0.7)
+            # three prongs
+            base = b
+            for sgn in (-1, 0, 1):
+                if sgn == 0:
+                    pts = [base, add(base, mul(u, 30 * k))]
+                    w_ = 6 * k
+                else:
+                    pts = [base, add(add(base, mul(n_, sgn * 14 * k)), mul(u, 6 * k)), add(add(base, mul(n_, sgn * 16 * k)), mul(u, 26 * k))]
+                    w_ = 5 * k
+                g.add(brush(pts, w_, lambda t: 1 - 0.85 * t, n=10), vgrad((0, "#eef2f8"), (1, "#a8b4c8")), INK, 0.7)
+            g.add(brush([add(base, mul(n_, -15 * k)), add(base, mul(n_, 15 * k))], 4 * k, "flat"), GOLD, GOLD_INK, 0.6)
+            # damaru drum tied below the prongs (Śiva)
+            dc = sub(b, mul(u, 22 * k))
+            if not kw.get("damaru", True):
+                self._fingers(g, grip, d)
+                return g
+            dr = smooth([add(dc, add(mul(n_, -9 * k), mul(u, 7 * k))), add(dc, add(mul(n_, 9 * k), mul(u, 7 * k))),
+                         add(dc, mul(n_, 2.5 * k)), add(dc, add(mul(n_, 9 * k), mul(u, -7 * k))),
+                         add(dc, add(mul(n_, -9 * k), mul(u, -7 * k))), add(dc, mul(n_, -2.5 * k))], True)
+            g.add(dr, "#c8763a", INK, 0.7)
+            g.add(brush([dc, add(dc, (6 * k, 14 * k)), add(dc, (2 * k, 22 * k))], 1.6 * k, "flat", n=6), "#d8303a")
             self._fingers(g, grip, d)
         elif kind == "vajra":
             ang = math.radians(kw.get("angle", -60))

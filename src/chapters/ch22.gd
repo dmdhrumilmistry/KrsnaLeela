@@ -58,11 +58,11 @@ func _vow_gopi() -> void:
 		heads.append(f)
 	player = heads[3]
 	player.display_name = pname()
-	await cam(Vector3(0.6, 0.4, -2.6), 7.5, 0.01)
+	await cam(Vector3(-1.0, 1.2, -2.0), 9.5, 0.01)
 	fx("splash", Vector3(0.5, -0.2, -3.2), {"amount": 20})
 	sfx("splash")
 	await narrate("On the last morning of the vow the girls leave their clothes folded on the bank, as always, and play in the river, splashing and singing about Kṛṣṇa.")
-	var k := actor("krsna", "kadamba_top", {"snap": false, "state": "sit", "face": 1})
+	var k := actor("krsna", Vector3(-4.2, 2.8, -0.6), {"snap": false, "state": "sit", "face": 1})  # on a low branch of the kadamba
 	k.set_alpha(0.0)
 	await appear(k, 0.6)
 	sfx("laugh_child")
@@ -111,7 +111,7 @@ func _vow_gopi() -> void:
 func _sink(f: Figure) -> void:
 	# Only heads above the water.
 	var pos := f.global_position
-	pos.y = -0.25 - f.height_m() * 0.82
+	pos.y = -0.35 - f.height_m() * 0.7
 	f.global_position = pos
 
 
