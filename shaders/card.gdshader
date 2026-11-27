@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_opaque;
 global uniform vec4 haze_color;
 global uniform float haze_near;
 global uniform float haze_far;
+global uniform vec4 world_light;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float sway = 0.0;
@@ -26,7 +27,7 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < alpha_cut) { discard; }
-	vec3 col = c.rgb * tint.rgb * COLOR.rgb;
+	vec3 col = c.rgb * tint.rgb * COLOR.rgb * world_light.rgb;
 	float d = length(v_wpos - CAMERA_POSITION_WORLD);
 	col = mix(col, haze_color.rgb, smoothstep(haze_near, haze_far, d) * 0.9 * haze_amount);
 	ALBEDO = col;

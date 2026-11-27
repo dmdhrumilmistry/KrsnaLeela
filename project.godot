@@ -126,6 +126,10 @@ haze_far={
 "type": "float",
 "value": 90.0
 }
+world_light={
+"type": "color",
+"value": Color(1, 1, 1, 1)
+}
 time_of_day={
 "type": "float",
 "value": 0.4

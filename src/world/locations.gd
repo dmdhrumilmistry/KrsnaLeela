@@ -438,16 +438,23 @@ static func _kaliya(s: Stage, opts: Dictionary) -> void:
 		"water": {"darkness": opts.get("poison", 1.0)}})
 	s.bounds = Rect2(-16, -1.5, 32, 8)
 	_far_hills(s, rng, Color(0.5, 0.52, 0.48), -42)
-	var kd := M.kadamba(17, 6.2)
-	s.add_mesh(kd, Transform3D(Basis(), Vector3(-3.0, 0, -0.8)), {"sway": 0.2, "outline": 0.03})
-	s.add_obstacle(Vector3(-3.0, 0, -0.8), 0.5)
-	# withered trees: bare trunks
-	for i in 8:
+	if Art.env_manifest.cards.has("kadamba_2"):
+		s.add_card("kadamba_2", Vector3(-3.0, 0, -0.8), {"scale": 0.9, "solid": 0.5})
+	else:
+		s.add_mesh(M.kadamba(17, 6.2), Transform3D(Basis(), Vector3(-3.0, 0, -0.8)), {"sway": 0.2, "outline": 0.03})
+		s.add_obstacle(Vector3(-3.0, 0, -0.8), 0.5)
+	# withered trees around the poisoned water
+	var bare := _available(["tree_bare_1", "tree_bare_2"])
+	for i in (0 if not bare.is_empty() else 8):
 		var x := rng.randf_range(-16, 16)
 		var z := rng.randf_range(-18, -14) if i % 2 == 0 else rng.randf_range(3, 8)
 		var b := M.limb(Vector3.ZERO, Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(2.5, 3.5), 0), 0.18, 0.05, Color(0.35, 0.3, 0.28), 6, Vector3(0.3, 0, 0))
 		b.append(M.limb(Vector3(0, 1.8, 0), Vector3(0.9, 2.6, 0.2), 0.07, 0.02, Color(0.35, 0.3, 0.28), 5))
 		s.add_mesh(b, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(x, s.ground_height(x, z), z)))
+	if not bare.is_empty():
+		_scatter_cards(s, rng, bare, 10, Rect2(-24, -19, 48, 5), Rect2(), 1.0, false)
+		_scatter_cards(s, rng, bare, 4, Rect2(-20, 2.5, 8, 4), Rect2(), 0.9, true)
+		_scatter_cards(s, rng, bare, 4, Rect2(12, 2.5, 8, 4), Rect2(), 0.9, true)
 	_scatter_trees(s, rng, 18, Rect2(-40, -30, 80, 8), Rect2(), "kadamba", 0.9)
 	_scatter(s, rng, func(sd): return M.rock(sd, 0.6, Color(0.5, 0.48, 0.46)), 10, Rect2(-18, -2, 36, 10), Rect2(-8, -1, 16, 6), {}, 0.5, ["rock_1", "rock_2", "rock_3"])
 	s.fx("smoke", Vector3(0, -0.3, -6), {"ambient": true, "color": Color(0.3, 0.4, 0.3, 0.5)})
@@ -515,12 +522,28 @@ static func _talavana(s: Stage, opts: Dictionary) -> void:
 	_far_hills(s, rng, Color(0.62, 0.62, 0.5), -50)
 	var palms := []
 	for i in 24:
-		var p := Vector2(rng.randf_range(-22, 22), rng.randf_range(-16, 8))
+		var p := Vector2(rng.randf_range(-24, 24), rng.randf_range(-18, 4))
 		if absf(p.x) < 6 and absf(p.y) < 3:
 			continue
+		if p.y > -2.0 and absf(p.x) < 13.0:
+			continue
 		palms.append(p)
+	var pcards := _available(["palm_1", "palm_2", "palm_3"])
+	if not pcards.is_empty():
+		var groups := {}
+		for i in palms.size():
+			var p: Vector2 = palms[i]
+			if _blocks_camera(p):
+				continue
+			var n: String = pcards[i % pcards.size()]
+			if not groups.has(n):
+				groups[n] = []
+			groups[n].append([Vector3(p.x, s.ground_height(p.x, p.y) - 0.05, p.y), rng.randf_range(0.85, 1.15), rng.randf() < 0.5])
+		for n in groups:
+			s.add_cards(n, groups[n])
+		palms = palms.filter(func(p): return not _blocks_camera(p))
 	var variants := [M.palm(1), M.palm(2), M.palm(3)]
-	for i in palms.size():
+	for i in (palms.size() if pcards.is_empty() else 0):
 		var p: Vector2 = palms[i]
 		s.add_mesh(variants[i % 3], Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.2)), Vector3(p.x, s.ground_height(p.x, p.y), p.y)), {"sway": 0.25, "outline": 0.03})
 		if absf(p.x) < 18 and absf(p.y) < 8:
@@ -549,6 +572,8 @@ static func _rasa(s: Stage, opts: Dictionary) -> void:
 	_scatter(s, rng, func(sd): return M.bush(sd + 100, 0.7, Color(0.36, 0.5, 0.34)), 26, Rect2(-16, -8, 32, 16), Rect2(-8, -7, 16, 13), {"sway": 0.2}, 0.5, ["bush_1", "bush_2", "bush_3", "bush_4"])
 	_scatter(s, rng, func(sd): return M.lotus(Color(1, 0.95, 0.95)), 14, Rect2(-22, -15, 44, 6), Rect2(), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	s.fx("fireflies", Vector3(0, 0, -1), {"ambient": true})
+	if Art.env_manifest.cards.has("moon"):
+		s.add_card("moon", Vector3(10, 22, -70), {"ground": false, "keep_y": true, "scale": 0.9})
 	s.marks = {"center": Vector3(0, 0, -0.5), "camera": Vector3(0, 0, -0.5), "circle": Vector3(0, 0, -0.5), "riverbank": Vector3(0, 0, -5),
 		"left": Vector3(-11, 0, 1), "right": Vector3(11, 0, 1), "front": Vector3(0, 0, 4), "bower": Vector3(-9, 0, -4), "bower2": Vector3(9, 0, -4)}
 
@@ -602,21 +627,33 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 	s.bounds = Rect2(-17, -3.5, 34, 8.5)
 	var stone := Color(0.95, 0.9, 0.82) if sea else Color(0.9, 0.78, 0.66)
 	var accent := Color(0.2, 0.5, 0.55) if sea else M.C_RED
-	for i in 7:
-		var x := -18.0 + i * 6.0
-		var b := M.palace(rng.randf_range(4.0, 5.5), 3.5, 2 + rng.randi() % 2, i, stone, accent)
-		s.add_mesh(b, Transform3D(Basis(), Vector3(x, 0, -8.0 - rng.randf_range(0, 2.0))), {"outline": 0.03})
-		s.add_obstacle(Vector3(x, 0, -8.0), 2.5)
-	var main := M.palace(9.0, 5.0, 4, 99, stone.lightened(0.05), M.C_GOLD if sea else accent)
-	s.add_mesh(main, Transform3D(Basis(), Vector3(4, 0, -17)), {"outline": 0.04})
+	var sky_card := "city_dvaraka" if sea else "city_mathura"
+	if Art.env_manifest.cards.has(sky_card):
+		# the painted city as a backdrop, with a few solid buildings in front
+		s.add_card(sky_card, Vector3(0, -1.4, -58), {"ground": false, "keep_y": true, "scale": 0.27})
+		_scatter_cards(s, rng, _available(["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_3", "tamala_1", "ashoka", "mango"]), 9, Rect2(-30, -24, 60, 12), Rect2(-6, -24, 12, 12), 0.9, false)
+		for x in [-15.0, 15.0]:
+			var b := M.palace(5.0, 3.5, 2, int(x), stone, accent)
+			s.add_mesh(b, Transform3D(Basis(), Vector3(x, 0, -7.5)), {"outline": 0.03, "tex": "tex_stone" if not sea else "tex_marble"})
+			s.add_obstacle(Vector3(x, 0, -7.5), 2.5)
+	else:
+		for i in 7:
+			var x := -18.0 + i * 6.0
+			var b := M.palace(rng.randf_range(4.0, 5.5), 3.5, 2 + rng.randi() % 2, i, stone, accent)
+			s.add_mesh(b, Transform3D(Basis(), Vector3(x, 0, -8.0 - rng.randf_range(0, 2.0))), {"outline": 0.03})
+			s.add_obstacle(Vector3(x, 0, -8.0), 2.5)
+		var main := M.palace(9.0, 5.0, 4, 99, stone.lightened(0.05), M.C_GOLD if sea else accent)
+		s.add_mesh(main, Transform3D(Basis(), Vector3(4, 0, -17)), {"outline": 0.04})
 	# gate
 	for sx in [-1, 1]:
 		s.add_mesh(M.pillar(4.0, stone), Transform3D(Basis(), Vector3(-14.0 + sx * 1.6, 0, 0.5)))
 		s.add_obstacle(Vector3(-14.0 + sx * 1.6, 0, 0.5), 0.4)
 	s.add_mesh(M.box(Vector3(4.2, 0.6, 0.8), stone, accent), Transform3D(Basis(), Vector3(-14.0, 4.2, 0.5)))
 	for i in 6:
-		s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(-10 + i * 5.0, 0, 4.4)))
-	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 10, Rect2(-30, 5, 60, 8), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
+		s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(-12.5 + i * 5.0, 0, -3.6)))
+	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 8, Rect2(-34, 2, 14, 10), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
+	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 8, Rect2(20, 2, 14, 10), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
+
 	_far_hills(s, rng, Color(0.62, 0.66, 0.6), -60)
 	s.marks = {"center": Vector3(0, 0, 0.5), "camera": Vector3(0, 0, 0.5), "gate": Vector3(-14, 0, 1.5), "street": Vector3(0, 0, 1.0),
 		"palace": Vector3(4, 0, -3.0), "left": Vector3(-10, 0, 2), "right": Vector3(10, 0, 2), "front": Vector3(0, 0, 4.0),
@@ -717,14 +754,26 @@ static func _heaven(s: Stage, opts: Dictionary) -> void:
 	rng.seed = 171
 	s.height_fn = Callable()
 	s.bounds = Rect2(-10, -4, 20, 8)
+	var cl := _available(["clouds_1", "clouds_2", "clouds_3", "clouds_4", "clouds_5"])
+	if not cl.is_empty():
+		for i in 26:
+			var z := rng.randf_range(-40, 2)
+			var x := rng.randf_range(-36, 36)
+			if absf(x) < 8 and z > -6:
+				continue
+			s.add_card(cl[i % cl.size()], Vector3(x, rng.randf_range(-2.0, 1.5) + (-z) * 0.12, z), {"ground": false, "keep_y": true, "scale": rng.randf_range(0.5, 1.0), "flip": rng.randf() < 0.5})
 	# a floor of clouds
-	for i in 40:
+	for i in (12 if not cl.is_empty() else 40):
 		var p := Vector3(rng.randf_range(-30, 30), rng.randf_range(-1.5, -0.6), rng.randf_range(-25, 8))
 		var r := rng.randf_range(1.5, 4.0)
-		s.add_mesh(M.blob(Vector3(r, r * 0.45, r * 0.8), 5, 10, Color(1, 0.96, 0.9).lerp(Color(1, 0.85, 0.8), rng.randf()), 0.2, i), Transform3D(Basis(), p), {"outline": 0.03, "hatch": 0.0})
-	s.add_mesh(M.disc(14, 24, Color(1, 0.95, 0.88), -0.3), Transform3D.IDENTITY, {"outline": 0.0, "hatch": 0.0})
-	s.add_mesh(M.lotus(Color(1, 0.7, 0.75)), Transform3D(Basis().scaled(Vector3.ONE * 4.0), Vector3(0, -0.6, -4)), {"outline": 0.02})
-	s.fx("stars", Vector3(0, 3, -3), {"ambient": true, "radius": 8.0})
+		s.add_mesh(M.blob(Vector3(r, r * 0.45, r * 0.8), 5, 10, Color(1, 0.92, 0.84).lerp(Color(0.92, 0.84, 1.0), rng.randf()), 0.2, i), Transform3D(Basis(), p), {"outline": 0.03, "hatch": 0.0})
+	for i in 14:
+		var a := TAU * i / 14.0
+		var r := rng.randf_range(1.5, 5.0)
+		s.add_mesh(M.blob(Vector3(2.6, 0.7, 2.0), 5, 10, Color(1, 0.9, 0.84).lerp(Color(0.95, 0.88, 1.0), float(i % 3) / 3.0), 0.2, 200 + i), Transform3D(Basis(), Vector3(cos(a) * r, -0.85, sin(a) * r * 0.6 - 1.0)), {"outline": 0.025, "hatch": 0.0})
+	if Art.env_manifest.cards.has("sun"):
+		s.add_card("sun", Vector3(-6, 9, -60), {"ground": false, "keep_y": true, "scale": 1.0})
+	s.fx("sparkle", Vector3(0, 2.5, -3), {"ambient": true, "once": false, "amount": 12, "radius": 5.0})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "lotus": Vector3(0, 0.4, -4), "left": Vector3(-6, 0, 0), "right": Vector3(6, 0, 0), "front": Vector3(0, 0, 3)}
 
 

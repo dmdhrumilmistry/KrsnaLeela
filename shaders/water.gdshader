@@ -6,6 +6,7 @@ global uniform vec4 haze_color;
 global uniform float haze_near;
 global uniform float haze_far;
 global uniform vec4 ink_color;
+global uniform vec4 world_light;
 
 uniform vec4 deep : source_color = vec4(0.18, 0.36, 0.45, 1.0);
 uniform vec4 shallow : source_color = vec4(0.42, 0.62, 0.62, 1.0);
@@ -40,6 +41,7 @@ void fragment() {
 	float sp = smoothstep(0.86, 0.9, noise(p * 2.3 + f * 3.0 + vec2(TIME * 0.1)));
 	col = mix(col, sparkle.rgb, sp * 0.7 * (1.0 - darkness));
 	col = mix(col, vec3(0.08, 0.1, 0.12) + col * 0.25, darkness);
+	col *= mix(world_light.rgb, vec3(1.0), 0.2);
 	float d = length(v_wpos - CAMERA_POSITION_WORLD);
 	ALBEDO = mix(col, haze_color.rgb, smoothstep(haze_near, haze_far, d) * 0.9);
 }

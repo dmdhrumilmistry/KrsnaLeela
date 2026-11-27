@@ -403,12 +403,23 @@ func set_time(t: float) -> void:
 	var haze: Color = a[6].lerp(b[6], f)
 	RenderingServer.global_shader_parameter_set("haze_color", haze)
 	RenderingServer.global_shader_parameter_set("time_of_day", t)
+	RenderingServer.global_shader_parameter_set("world_light", world_light_at(t))
 	grade.set_shader_parameter("tone_dark", a[8].lerp(b[8], f))
 	grade.set_shader_parameter("tone_light", a[9].lerp(b[9], f))
 	var night := smoothstep(0.82, 0.95, t)
 	for wm in water_mats:
 		wm.set_shader_parameter("deep", Color("2e5b73").lerp(Color("1a2747"), night))
 		wm.set_shader_parameter("shallow", Color("6a9e9b").lerp(Color("3d5585"), night))
+
+
+## How much light falls on the world at time t (multiplies every material).
+func world_light_at(t: float) -> Color:
+	var keys := [[0.0, Color(0.95, 0.85, 0.82)], [0.2, Color(1, 0.98, 0.95)], [0.5, Color(1, 1, 1)], [0.68, Color(1, 0.96, 0.9)],
+		[0.8, Color(1.0, 0.8, 0.68)], [0.88, Color(0.62, 0.6, 0.8)], [0.95, Color(0.46, 0.5, 0.78)], [1.0, Color(0.56, 0.62, 0.9)]]
+	for i in keys.size() - 1:
+		if t >= keys[i][0] and t <= keys[i + 1][0]:
+			return (keys[i][1] as Color).lerp(keys[i + 1][1], (t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))
+	return Color.WHITE
 
 
 func tween_time(to: float, dur := 2.0) -> void:

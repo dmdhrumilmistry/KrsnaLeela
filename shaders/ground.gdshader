@@ -9,6 +9,7 @@ global uniform vec4 haze_color;
 global uniform float haze_near;
 global uniform float haze_far;
 global uniform vec4 ink_color;
+global uniform vec4 world_light;
 
 uniform sampler2D tex_grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_path : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -53,7 +54,7 @@ void fragment() {
 	vec3 nn = normalize(v_wnormal);
 	float ndl = dot(nn, normalize(sun_dir));
 	float lit = smoothstep(-0.05, 0.1, ndl);
-	vec3 col = mix(base * shade_tint.rgb, base, lit);
+	vec3 col = mix(base * shade_tint.rgb, base, lit) * world_light.rgb;
 	float dist = length(v_wpos - CAMERA_POSITION_WORLD);
 	ALBEDO = mix(col, haze_color.rgb, smoothstep(haze_near, haze_far, dist) * 0.9);
 }
