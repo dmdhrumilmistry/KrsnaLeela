@@ -369,7 +369,7 @@ def broadleaf(seed, W, H, pal, sty, bark=BARK, env=(0.5, 0.36, 0.44, 0.3), count
         for k in range(rng.randint(1, 2)):
             y0 = gy - trunk_w * rng.uniform(0.3, 0.45)
             x0 = cx + side * trunk_w * rng.uniform(0.2, 0.32)
-            x1 = cx + side * trunk_w * rng.uniform(0.8, 1.0) * (1 + k * 0.35)
+            x1 = cx + side * trunk_w * rng.uniform(0.7, 0.85) * (1 + k * 0.25)
             wood.seg([(x0, y0), (lerp((x0, y0), (x1, gy), 0.5)[0], gy - trunk_w * 0.08), (x1, gy + 2)],
                      trunk_w * 0.26, trunk_w * 0.05, order=-1, kids=False, hide_base=6)
     spread = [(-1 + 2 * i / max(1, n_branch - 1)) for i in range(n_branch)]
@@ -559,28 +559,36 @@ def peepal(seed):
                      kr=0.33, trunk_w=92, flare=64, n_branch=5, blossoms=peepal_flutter, fork_k=0.4)
 
 
+_BANYAN = {}
+
+
 def banyan_roots(doc, rng, wood, clumps, gy, phase):
-    if phase != "front":
-        return
+    """Pillar roots go behind the canopy (their tops hidden); hanging strands in front of the wood."""
     W = doc.w
-    strands = []
-    pillars = []
-    for i in range(26):
-        x = W * rng.uniform(0.1, 0.9)
-        if abs(x - W / 2) < 70:
-            continue
-        y0 = rng.uniform(0.5, 0.6) * doc.h
-        reach = rng.random() < 0.22 and abs(x - W / 2) > 140
-        y1 = gy + 2 if reach else y0 + rng.uniform(80, 300)
-        pts = [(x, y0), (x + rng.uniform(-6, 6), (y0 + y1) / 2), (x + rng.uniform(-10, 10), y1)]
-        if reach:
-            pillars.append(pts)
-        else:
-            strands.append(pts)
-    for pts in pillars:
-        wood.segs = []
-        wood.seg(pts, rng.uniform(9, 15), rng.uniform(12, 18), order=0, kids=False, base_hidden=True, wob=2, rng=rng)
-        wood.draw(doc, rng, bark_lines=False)
+    if phase == "behind":
+        strands = []
+        pillars = []
+        for i in range(26):
+            x = W * rng.uniform(0.1, 0.9)
+            if abs(x - W / 2) < 80:
+                continue
+            y0 = rng.uniform(0.5, 0.6) * doc.h
+            reach = rng.random() < 0.25 and abs(x - W / 2) > 150
+            if reach:
+                y0 = 0.4 * doc.h
+            y1 = gy + 2 if reach else y0 + rng.uniform(80, 300)
+            pts = [(x, y0), (x + rng.uniform(-6, 6), (y0 + y1) / 2), (x + rng.uniform(-10, 10), y1)]
+            (pillars if reach else strands).append(pts)
+        _BANYAN[id(doc)] = strands
+        saved = wood.segs
+        for pts in pillars:
+            wood.segs = []
+            wood.seg(pts, rng.uniform(10, 15), rng.uniform(13, 19), order=0, kids=False, base_hidden=True, wob=2,
+                     rng=rng)
+            wood.draw(doc, rng, bark_lines=False)
+        wood.segs = saved
+        return
+    strands = _BANYAN.pop(id(doc), [])
     polys = []
     for pts in strands:
         for k in range(rng.randint(1, 3)):
@@ -596,7 +604,7 @@ def banyan(seed):
                 bumps=(9, 12), hatch_sp=7.0)
     return broadleaf(seed, 1180, 860, BANYAN, sty, bark=BARK_GREY, env=(0.5, 0.33, 0.46, 0.27),
                      counts=(14, 7, 3), kr=0.27, trunk_w=120, flare=70, n_branch=6, roots=banyan_roots,
-                     branch_spread=1.2, fork_k=0.45, under_k=(0.78, 0.45), base_w=200, tufts=4)
+                     branch_spread=0.95, fork_k=0.45, under_k=(0.78, 0.45), base_w=200, tufts=4)
 
 # ------------------------------------------------------------------ palmyra (tala) palm
 

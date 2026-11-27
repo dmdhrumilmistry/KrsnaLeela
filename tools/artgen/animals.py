@@ -3,7 +3,7 @@
 import math
 from geom import (Group, smooth, polyline, ellipse, circle, add, sub, mul, lerp, rot, norm, perp, dist, halfplane,
                   ellipse_pts, clip, vgrad, rgrad, curve_pts, frame, Aff)
-from kit import brush, tube, shade_in, ellipse_region, W_SIL, W_IN, bead_chain, band, flower, leaf, peacock_feather
+from kit import brush, tube, lock, shade_in, ellipse_region, W_SIL, W_IN, bead_chain, band, flower, leaf, peacock_feather
 from palette import INK, shade, light, mix, GOLD, GOLD_SH, GOLD_HI, GOLD_INK, RUBY, PEARL, EMERALD
 from rig import Character
 from characters import character
@@ -503,67 +503,107 @@ def dhenuka():
 # ----------------------------------------------------------------- elephant
 @character("kuvalayapida")
 def kuvalayapida():
+    from kit import scales, fur, tube as _tube
     S = 1.0
-    coat, sh, ink = "#7a7688", "#5e5a6e", "#2a2230"
-    q = Quad("kuvalayapida", "Kuvalayāpīḍa", S, coat, sh, ink=ink, hoof=coat)
+    coat, sh, ink = "#7e7a8c", "#5e5a70", "#22202c"
+    steel, steel_sh = "#8a9ab0", "#5a6a84"
+    q = Quad("kuvalayapida", "Kuvalayāpīḍa", S, coat, sh, ink=ink, hoof=coat, ember="#ff7a3a")
     ch = q.ch
+    ch.precision = 0
     body = ch.part("body", "", (0, 0), 0)
-    bp = smooth([(150, -330), (80, -392), (-40, -400), (-150, -370), (-210, -300), (-214, -220), (-180, -170),
+    bp = smooth([(150, -330), (80, -396), (-40, -404), (-150, -374), (-210, -300), (-214, -220), (-180, -170),
                  (-60, -150), (60, -156), (140, -190), (170, -260)], True)
-    _fill(body, bp, coat, sh, ellipse_region((0, -60), 260, 150, n=40), ink=ink, sw=q.sw * 1.3)
-    # caparison (decorated blanket)
-    cp = smooth([(110, -360), (-120, -372), (-150, -250), (-20, -226), (110, -246)], True)
-    body.add(cp, vgrad((0, "#b8283a"), (1, "#7a1a2a")))
-    body.add(brush([(-150, -250), (-20, -226), (110, -246)], 10, "flat"), GOLD, GOLD_INK, 0.8)
-    for i in range(9):
-        x = -140 + i * 30
-        body.add(circle((x, -236 + (abs(x + 20) / 40)), 4), GOLD, GOLD_INK, 0.6)
-        body.add(brush([(x, -232), (x, -214)], 2, "taper", n=4), GOLD)
+    _fill(body, bp, coat, sh, ellipse_region((0, -60), 260, 150, n=40), ink=ink, sw=3.2)
+    dress(body, bp, coat, sh, ink, 1.6, demon="#ff7a3a", seed=13, sw=3.2, fur_n=20)
+    # war caparison + scale-mail armour + gold trims and bells
+    cp = smooth([(118, -368), (-130, -380), (-168, -250), (-20, -222), (118, -246)], True)
+    body.add(cp, vgrad((0, "#c02a3e"), (1, "#7a1a2a")))
+    arm = smooth([(100, -360), (-110, -370), (-140, -280), (-20, -262), (100, -276)], True)
+    body.add(arm, vgrad((0, light(steel, 0.25)), (0.5, steel), (1, steel_sh)))
+    scales(body, arm, "#3a4a64", size=22, op=0.55, w=1.8, hi="#e8f0ff")
+    body.ink(arm, 2.4, ink)
+    for pts in ([(100, -360), (-110, -370)], [(-140, -280), (-20, -262), (100, -276)]):
+        body.add(brush(pts, 9, "flat"), GOLD, GOLD_INK, 0.8)
+    body.add(brush([(-168, -250), (-20, -222), (118, -246)], 12, "flat"), GOLD, GOLD_INK, 0.9)
+    for i in range(10):
+        x = -156 + i * 29
+        y = -238 + abs(x + 20) * 0.08
+        body.add(brush([(x, y), (x, y + 16)], 2, "flat", n=3), GOLD_SH)
+        body.add(circle((x, y + 20), 5), GOLD, GOLD_INK, 0.7)
     for i in range(4):
-        body.add(circle((-80 + i * 55, -310), 9), GOLD, GOLD_INK, 0.6)
-        body.add(circle((-80 + i * 55, -310), 4.5), RUBY)
-    body.ink(cp, q.sw, ink)
-    for nm, pts, z, far in (("leg_fb", [(70, -200), (74, -90), (76, -14)], -2, True), ("leg_bb", [(-130, -200), (-126, -90), (-124, -14)], -2, True),
-                            ("leg_ff", [(110, -200), (112, -90), (114, -14)], -1, False), ("leg_bf", [(-170, -200), (-164, -90), (-162, -14)], -1, False)):
-        q.leg(nm, [pts[0], pts[1], (pts[2][0], -2)], [44, 38, 36], z, far=far, foot="pad", top_ink_from=0)
+        c = (-70 + i * 50, -316)
+        body.add(circle(c, 11), GOLD, GOLD_INK, 0.8)
+        body.add(circle(c, 5), RUBY)
+    body.ink(cp, 3.0, ink)
+    for nm, pts, z, far in (("leg_fb", [(70, -200), (74, -90), (76, -2)], -2, True), ("leg_bb", [(-130, -200), (-126, -90), (-124, -2)], -2, True),
+                            ("leg_ff", [(110, -200), (112, -90), (114, -2)], -1, False), ("leg_bf", [(-170, -200), (-164, -90), (-162, -2)], -1, False)):
+        lg = q.leg(nm, pts, [44, 38, 36], z, far=far, foot="pad", top_ink_from=0)
+        x = pts[1][0]
+        mc = steel if not far else q.back(steel)
+        # greave plate + gold anklet with bells
+        gp = smooth([(x - 32, -150), (x + 32, -150), (x + 30, -80), (x, -66, "s"), (x - 30, -80)], True)
+        lg.add(gp, vgrad((0, light(mc, 0.2)), (1, shade(mc, 0.8))), ink, 2.2)
+        lg.add(brush([(x - 32, -148), (x + 32, -148)], 6, "flat"), GOLD, GOLD_INK, 0.6)
+        lg.add(circle((x, -112), 6), GOLD, GOLD_INK, 0.6)
+        lg.add(brush([(x - 38, -34), (x + 38, -30)], 8, "flat"), GOLD, GOLD_INK, 0.7)
+        for j in range(5):
+            lg.add(circle((x - 28 + j * 14, -20), 4), GOLD, GOLD_INK, 0.6)
     q.tail([(-208, -300), (-226, -250), (-228, -200)], 6, z=-1)
     pv = (150, -290)
     head = ch.part("head", "body", pv, 2)
     T = frame(pv, 1.0)
     hg = Group()
-    hp = smooth([(-40, -90), (20, -130), (80, -120), (120, -70), (130, -10), (126, 60), (124, 140), (130, 210),
-                 (144, 250), (120, 262), (100, 220), (96, 150), (90, 80), (60, 60), (20, 40), (-30, 20)], True)
-    hg.add(hp, coat)
-    shade_in(hg, hp, halfplane((110, 400), (110, -200)), sh)
-    hg.ink(hp, q.sw * 1.3, ink)
-    for y in range(80, 240, 22):
-        hg.add(brush([(100, y), (112, y + 3), (124, y)], 1.4, "taper", n=5), mix(sh, ink, 0.4), opacity=0.7)
-    # tusks
-    tk = brush([(80, 70), (120, 110), (160, 100), (178, 70)], 13, lambda t: 1 - 0.85 * t, n=16)
-    hg.add(tk, "#f6efe0", ink, q.sw)
+    hp = smooth([(-40, -100), (30, -146), (100, -118), (136, -60), (140, 10), (110, 60), (60, 70), (10, 56), (-40, 30)], True)
+    hg.add(hp, vgrad((0, light(coat, 0.12)), (1, coat)))
+    shade_in(hg, hp, halfplane((150, 200), (120, -200)), sh)
+    fur(hg, hp, mix(sh, ink, 0.3), n=12, length=16, w=1.6, ang=2.0, seed=2, op=0.55)
+    hg.rim(hp, 6, "#c8c4d8", 0.6)
+    hg.ink(hp, 3.2, ink)
+    # trunk
+    tr = _tube([(112, 10), (134, 100), (142, 190), (150, 252), (180, 276), (198, 256)], [44, 34, 26, 18, 12, 7])
+    hg.add(tr["path"], vgrad((0, coat), (1, sh)))
+    shade_in(hg, tr["path"], halfplane((150, -50), (170, 300)), sh)
+    for i in range(3, len(tr["left"]) - 4, 2):
+        hg.add(brush([tr["left"][i], tr["center"][i], tr["right"][i]], 1.8, "taper", n=5), mix(sh, ink, 0.4), opacity=0.7)
+    hg.rim(tr["path"], 5, "#c8c4d8", 0.5)
+    hg.ink(tr["path"], 3.0, ink)
+    for t_ in (0.35, 0.55):
+        i = int(len(tr["center"]) * t_)
+        band(hg, tr["left"][i], tr["right"][i], 8, GOLD, sag=0.15)
+    # tusk with gold rings and a steel blade cap
+    tk = brush([(80, 50), (130, 96), (190, 96), (222, 62)], 18, lambda t: 1 - 0.75 * t, n=18)
+    hg.add(tk, vgrad((0, "#fffaee"), (1, "#d8ccb0")), ink, 2.6)
+    for p_ in ((128, 94), (160, 100)):
+        hg.add(ellipse(p_, 6, 11, 0.3), GOLD, GOLD_INK, 0.8)
+    hg.add(smooth([(204, 80), (232, 52), (240, 30, "s"), (216, 64)], True), "#d8e0ec", ink, 2)
     # ear
-    ear = smooth([(10, -90), (-60, -110), (-100, -40), (-80, 60), (-30, 70), (10, 20)], True)
-    hg.add(ear, coat)
-    shade_in(hg, ear, halfplane((-60, -200), (-40, 200)), sh)
-    hg.ink(ear, q.sw * 1.2, ink)
-    hg.add(brush([(-20, -70), (-70, -40), (-60, 30)], 2, "taper"), mix(sh, ink, 0.4), opacity=0.7)
-    # headdress
-    hd = smooth([(20, -126), (90, -118), (124, -60), (100, -20), (40, -60)], True)
-    hg.add(hd, "#b8283a", ink, q.sw)
-    hg.add(brush([(20, -126), (90, -118), (124, -60)], 7, "flat"), GOLD, GOLD_INK, 0.6)
-    hg.add(circle((80, -70), 10), GOLD, GOLD_INK, 0.8)
-    hg.add(circle((80, -70), 5), RUBY)
-    for i in range(5):
-        p = (40 + i * 16, -60 + i * 10)
-        hg.add(circle(p, 3), PEARL, GOLD_INK, 0.4)
+    ear = smooth([(10, -96), (-60, -118), (-110, -50), (-96, 60), (-44, 86), (12, 40)], True)
+    hg.add(ear, vgrad((0, coat), (1, sh)))
+    shade_in(hg, ear, ellipse_region((-50, 0), 40, 60), "#b08a9a")
+    hg.ink(ear, 3.0, ink)
+    hg.add(brush([(-104, -48), (-92, 58), (-44, 84)], 6, "flat", n=12), GOLD, GOLD_INK, 0.6)
+    hg.add(brush([(-20, -80), (-70, -40), (-60, 30)], 2.4, "taper"), mix(sh, ink, 0.4), opacity=0.7)
+    # armoured head plate with spike and plume
+    pl = smooth([(20, -140), (100, -116), (132, -62), (138, 20), (126, 70), (112, 20), (96, -50), (40, -96)], True)
+    hg.add(pl, vgrad((0, light(steel, 0.3)), (0.5, steel), (1, steel_sh)))
+    hg.ink(pl, 2.6, ink)
+    hg.add(brush([(20, -140), (100, -116), (132, -62), (138, 20), (126, 70)], 7, "flat", n=20), GOLD, GOLD_INK, 0.7)
+    for p_ in ((60, -110), (100, -80), (118, -30), (124, 20)):
+        hg.add(circle(p_, 5), GOLD, GOLD_INK, 0.6)
+    hg.add(ellipse((96, -70), 12, 15), RUBY, GOLD_INK, 0.8)
+    sp = smooth([(36, -136), (52, -140), (40, -200, "s")], True)
+    hg.add(sp, "#d8e0ec", ink, 2)
+    for tip in ((-10, -230), (10, -240), (-30, -210)):
+        hg.add(lock((40, -150), tip, 18, 0.2, curl=0.4), vgrad((0, "#e04a3a"), (1, "#8a1a2a")), ink, 1.6)
     head.extend(hg.mapped(T))
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
         stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
-        animal_eye(eg, (90, -24), 22, 12 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ink=ink, lashes=False)
+        animal_eye(eg, (70, -30), 20, 11 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ink=ink, lashes=False)
         if stt == "open":
-            eg.add(brush([(72, -40), (92, -36), (110, -44)], 4, "taper"), ink)
+            eg.add(ellipse((70, -30), 26, 18), "#ff5a2a", opacity=0.2)
+            eg.add(brush([(50, -46), (72, -40), (92, -50)], 5, "taper"), ink)
         layers["eyes"][st] = eg.mapped(T)
     ch.set_layers(layers)
     return ch
