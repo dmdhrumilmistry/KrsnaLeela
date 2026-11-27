@@ -167,6 +167,13 @@ func play() -> void:
 	if flag("birth_secret"):
 		await think("A secret. I promised. I don't even know what it is yet — but I promised.")
 	set_flag("birth_night_awake")
+	var c3 := await ask("", "The whole village is asleep. What now?", [
+		{"text": "Tiptoe back to bed and hold the secret tight.", "aff": {"elders": 1}},
+		{"text": "Sit by Nanda Bābā's door and keep watch till morning.", "prema": 1},
+		{"text": "Go and whisper to the cows: \"Something wonderful happened!\"", "aff": {"cows": 1}},
+	])
+	if c3 == 1:
+		await think("I don't know who I'm guarding. Only that I want to stay near.")
 	fx("fireflies", "courtyard", {"amount": 30})
 	await narrate("All Gokula is asleep. Not one person knows yet. But the cows in the shed are standing, every one of them, facing Nanda's house.")
 	await time("night", 0.5)

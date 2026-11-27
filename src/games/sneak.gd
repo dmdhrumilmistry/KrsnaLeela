@@ -111,14 +111,14 @@ func _make_cone(stage: Stage, sight: float) -> MeshInstance3D:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3(sight, 0, -sight * 0.6), Vector3(sight, 0, sight * 0.6)])
-	arrays[Mesh.ARRAY_COLOR] = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.05)])
+	arrays[Mesh.ARRAY_COLOR] = PackedColorArray([Color(1, 1, 1, 0.6), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.18)])
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_color = Color(1, 0.9, 0.4, 0.4)
+	m.albedo_color = Color(1, 0.88, 0.35, 1.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = m
@@ -127,7 +127,7 @@ func _make_cone(stage: Stage, sight: float) -> MeshInstance3D:
 
 
 func _tint(cone: MeshInstance3D, alarmed: bool) -> void:
-	(cone.material_override as StandardMaterial3D).albedo_color = Color(1, 0.35, 0.25, 0.5) if alarmed else Color(1, 0.9, 0.4, 0.4)
+	(cone.material_override as StandardMaterial3D).albedo_color = Color(1, 0.3, 0.2, 1.0) if alarmed else Color(1, 0.88, 0.35, 1.0)
 
 
 func _on_used(_id: String) -> void:

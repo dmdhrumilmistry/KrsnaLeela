@@ -104,6 +104,11 @@ func play() -> void:
 	pose(p, "hug")
 	await narrate("Your mother hugs you at the door. Then she holds you at arm's length and looks at you, puzzled, as if you were someone she loved very much — and yet, somehow, not quite the same.")
 	await say(mom, "Strange. All year you've been so… I don't know. Come inside. I made your favourite.", "bliss")
+	await ask(mom, "", [
+		{"text": "Hug her back, extra tight.", "aff": {"elders": 1}, "reply": "There. That's my {boy}. …Mostly.", "reply_expr": "bliss"},
+		{"text": "\"Ma, I had the strangest dream today…\"", "prema": 1, "reply": "Dreams in the middle of the day! Tell me while you eat.", "reply_expr": "smile"},
+		{"text": "\"All year? Ma, I only left this morning!\"", "aff": {"sakha": 1}, "reply": "Silly child. Of course you did. Of course…", "reply_expr": "surprised"},
+	])
 	pose(mom, "idle")
 	pose(p, "idle")
 	await narrate("King Parīkṣit once asked how the people of Vraja could love Kṛṣṇa, someone else's son, even more than their own. The sage answered: everyone loves their own self most of all, and everything else for the self's sake. And Kṛṣṇa is the Self of every self — the soul of all souls.")
