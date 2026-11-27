@@ -8,7 +8,7 @@ func play() -> void:
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.6, 0.8)
 	await walk(player, "riverside+0,2")
-	await cam("riverside", 7.0, 1.0)
+	await cam("riverside+0,1.2", 4.2, 1.0)
 	ambience("water_loop", true)
 	var spots := {
 		"print": {"at": "riverside+-2.2,0.8", "label": "Something in the clay", "icon": "question"},
@@ -30,6 +30,7 @@ func play() -> void:
 			await say(gp, "Oh… oh, {name}. Look at the little flag on the sole. That's Him. That's His foot.", "cry")
 		2: await think("The dust is cool, and smells of the river. For a moment it's as if He just walked past.")
 	ambience("water_loop", false)
+	go(player, "courtyard+0.8,1.6")
 	await leave()
 
 

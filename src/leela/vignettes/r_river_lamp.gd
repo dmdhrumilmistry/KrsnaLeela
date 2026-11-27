@@ -8,7 +8,7 @@ func play() -> void:
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.6, 0.8)
 	await walk(player, "riverside+0,2")
-	await cam("riverside", 7.0, 1.0)
+	await cam("riverside+0,1.2", 4.2, 1.0)
 	ambience("water_loop", true)
 	await narrate("You've brought a little lamp made from a leaf-cup — a cotton wick, a spoonful of ghee. The gopīs say the Yamunā carries lamps all the way to wherever He is.")
 	var r := await play_game("hold", {"title": "Set the lamp on the water", "hint": "Hold and release to lower it gently, keeping the flame inside the golden band.", "seconds": 8, "difficulty": 0.3, "icon": "keep_lamp"})
@@ -30,4 +30,5 @@ func play() -> void:
 		keepsake("lamp")
 		remember("I floated a ghee lamp on the Yamunā and made a wish for Him. I kept the second lamp, to light again.")
 	ambience("water_loop", false)
+	go(player, "courtyard+0.8,1.6")
 	await leave()

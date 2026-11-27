@@ -8,7 +8,7 @@ func play() -> void:
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.6, 0.8)
 	await walk(player, "riverside+0.6,2")
-	await cam("riverside", 7.0, 1.0)
+	await cam("riverside+0,1.2", 4.2, 1.0)
 	ambience("water_loop", true)
 	var s: Figure = cast["sridama"]
 	await walk(s, "riverside+-1,2.2")
@@ -32,4 +32,5 @@ func play() -> void:
 		fx("petals", "riverside", {"amount": 12, "once": true})
 		await narrate("The flower spins once, and the current takes it — round the bend that Balarāma made, toward Mathurā.")
 	ambience("water_loop", false)
+	go(player, "courtyard+0.8,1.6")
 	await leave()

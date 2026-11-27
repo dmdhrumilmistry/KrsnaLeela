@@ -9,7 +9,7 @@ func play() -> void:
 	await begin(pk, -1.6, 0.8)
 	await say("me", "The river's calling. I can smell the lotuses from here.", "smile")
 	await walk(player, "riverside+0,1.6")
-	await cam("riverside", 7.0, 1.0)
+	await cam("riverside+0,1.2", 4.2, 1.0)
 	ambience("water_loop", true)
 	await narrate("Where the water was black and poisoned not so long ago, the Yamunā is clear again — and full of lotuses, pink and white and blue, nodding on their long stems.")
 	var spots := {
@@ -45,4 +45,5 @@ func play() -> void:
 		"(Kṛṣṇa danced on the serpent's hoods until he left forever. And the river remembers.)",
 		"(No — Kṛṣṇa danced on Kāliya's hoods and sent him away. How could I forget?)")
 	ambience("water_loop", false)
+	go(player, "courtyard+0.8,1.6")
 	await leave()
