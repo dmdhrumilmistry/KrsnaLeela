@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Milking with Nanda Bābā: the old cowherd's lessons, one pail at a time.
 
-const META := {"title": "Milk the cows with Nanda", "spot": "elders", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Milk the cows with Nanda", "spot": "elders", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

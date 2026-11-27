@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Decorating the cows: red paint on their horns, bells on their necks, flowers in their tails.
 
-const META := {"title": "Decorate the cows", "spot": "cows", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Decorate the cows", "spot": "cows", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

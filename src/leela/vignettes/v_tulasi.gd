@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Watering Tulasī-devī in the courtyard, and a moment of quiet.
 
-const META := {"title": "Tend the tulasī", "spot": "forest", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": false}
+const META := {"title": "Tend the tulasī", "spot": "forest", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": false}
 
 
 func play() -> void:

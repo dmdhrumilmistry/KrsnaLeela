@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Hide-and-seek: find Kṛṣṇa — then try to hide from Him.
 
-const META := {"title": "Hide-and-seek", "spot": "krsna", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Hide-and-seek", "spot": "krsna", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

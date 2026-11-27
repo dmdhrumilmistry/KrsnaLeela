@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Yaśodā sends you to fetch Kṛṣṇa for His meal. He has other ideas.
 
-const META := {"title": "Bring Kṛṣṇa to eat", "spot": "yasoda", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Bring Kṛṣṇa to eat", "spot": "yasoda", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

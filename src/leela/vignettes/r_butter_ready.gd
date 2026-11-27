@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Every morning, Yaśodā still churns fresh butter — in case He comes home today.
 
-const META := {"title": "Butter, in case He comes", "spot": "yasoda", "era": ["uddhava", "viraha"], "from": 46, "to": 81, "repeat": true}
+const META := {"title": "Butter, in case He comes", "spot": "yasoda", "era": ["uddhava", "viraha", "remembrance"], "from": 46, "to": 90, "repeat": true}
 
 
 func play() -> void:

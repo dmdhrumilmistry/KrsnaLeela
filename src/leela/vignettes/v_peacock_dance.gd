@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## The peacocks are dancing by the twin trees. Dance with them!
 
-const META := {"title": "Dance with the peacocks", "spot": "forest", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Dance with the peacocks", "spot": "forest", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

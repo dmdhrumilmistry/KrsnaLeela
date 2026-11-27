@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Subala challenges you to a race to the village gate. Loser carries the winner!
 
-const META := {"title": "Race to the gate", "spot": "sakhas", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Race to the gate", "spot": "sakhas", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Kṛṣṇa tries three riddles on you, then dares you to stump Him.
 
-const META := {"title": "Kṛṣṇa's riddles", "spot": "krsna", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Kṛṣṇa's riddles", "spot": "krsna", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 # answer first; it is shuffled among the others
 const RIDDLES := [

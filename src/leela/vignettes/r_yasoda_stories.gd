@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Yaśodā wants to hear about the things her son did in the forest, where she couldn't see.
 
-const META := {"title": "Tell Mother a story", "spot": "yasoda", "era": ["uddhava", "viraha"], "from": 46, "to": 81, "repeat": false}
+const META := {"title": "Tell Mother a story", "spot": "yasoda", "era": ["uddhava", "viraha", "remembrance"], "from": 46, "to": 90, "repeat": false}
 
 
 func play() -> void:

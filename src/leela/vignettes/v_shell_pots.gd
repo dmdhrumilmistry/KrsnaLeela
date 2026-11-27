@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Three pots, one butter ball, and very quick blue hands. Bet your butter?
 
-const META := {"title": "Which pot has the butter?", "spot": "krsna", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Which pot has the butter?", "spot": "krsna", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

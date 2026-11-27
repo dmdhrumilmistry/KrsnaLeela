@@ -21,7 +21,7 @@ func _play() -> Dictionary:
 	var dir := 1 if rng.randf() < 0.5 else -1
 	var half := 11.0
 	leela.cam(centre, 9.0, 0.6)
-	leela.ui.set_objective("Count the %s as they pass by!" % Art.display_name(animal).to_lower())
+	leela.ui.set_objective("Count them as they pass by!")
 	await get_tree().create_timer(0.8).timeout
 	var rows := maxi(1, int(params.get("rows", 3)))
 	var figs: Array[Figure] = []
@@ -57,7 +57,7 @@ func _play() -> Dictionary:
 	var labels := []
 	for v in options:
 		labels.append(str(v))
-	var q: String = params.get("question", "How many %s walked by?" % Art.display_name(animal).to_lower())
+	var q: String = params.get("question", "How many walked by?")
 	var idx: int = await leela.ui.choose(q, labels)
 	var chosen: int = options[idx]
 	var ok := chosen == total

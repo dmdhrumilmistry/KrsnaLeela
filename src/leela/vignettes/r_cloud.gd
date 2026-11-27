@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## A dark cloud over Govardhana, and Lalitā is sure it's Him.
 
-const META := {"title": "A dark cloud", "spot": "gopis", "era": ["uddhava", "viraha"], "from": 46, "to": 81, "repeat": true}
+const META := {"title": "A dark cloud", "spot": "gopis", "era": ["uddhava", "viraha", "remembrance"], "from": 46, "to": 90, "repeat": true}
 
 
 func play() -> void:

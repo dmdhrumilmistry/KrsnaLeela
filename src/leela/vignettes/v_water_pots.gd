@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Fetch water from the Yamunā with the gopīs — balance the pot, survive the teasing.
 
-const META := {"title": "Fetch water with the gopīs", "spot": "gopis", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": true}
+const META := {"title": "Fetch water with the gopīs", "spot": "gopis", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": true}
 
 
 func play() -> void:

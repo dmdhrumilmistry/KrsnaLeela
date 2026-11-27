@@ -1,7 +1,7 @@
 extends "res://src/leela/vignettes/_kit.gd"
 ## Animal charades with the cowherd boys: guess what Subala is — then be something yourself.
 
-const META := {"title": "Guess the animal", "spot": "sakhas", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": false}
+const META := {"title": "Guess the animal", "spot": "sakhas", "era": ["vrindavan"], "from": 11, "to": 39, "repeat": false}
 
 
 func play() -> void:
