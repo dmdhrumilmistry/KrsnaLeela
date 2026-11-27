@@ -6,7 +6,7 @@ const INFO := {
 	"remembrance": "For seven days the sky fell, and a seven-year-old boy held up a mountain with one hand, smiling at us.",
 }
 
-const LIFT_SCALE := 0.5
+const LIFT_SCALE := 0.3
 
 var _hill_home := Transform3D.IDENTITY
 
@@ -106,7 +106,7 @@ func play() -> void:
 	fx("dust", "under", {"amount": 60, "radius": 6.0})
 	fx("light", k2.head_position() + Vector3(0, 1.0, 0), {"amount": 20})
 	music("victory")
-	await cam(Vector3(0, 2.6, 0.5), 15.0, 1.5)
+	await cam(Vector3(0, 4.0, 0.5), 21.0, 1.5)
 	await caption("Giridhārī — the lifter of the hill.", 3.0)
 	await say(k2, "Mother! Father! Everyone of Vraja — come under! Bring the cows, the carts, everything. Don't be afraid — this hill won't fall. I'm holding it. Your rescue was arranged long ago.", "happy")
 	music("kirtan")

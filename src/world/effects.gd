@@ -136,8 +136,8 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 			p.gravity = Vector3(0, -0.4, 0)
 			p.angular_velocity_min = -120
 			p.angular_velocity_max = 120
-			p.scale_amount_min = 0.12
-			p.scale_amount_max = 0.22
+			p.scale_amount_min = 0.06
+			p.scale_amount_max = 0.11
 			p.hue_variation_min = -0.08
 			p.hue_variation_max = 0.08
 			p.color = opts.get("color", Color(0.98, 0.6, 0.62))
@@ -234,6 +234,8 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 			p.color_ramp = _gradient([Color(1, 1, 0.85, 0), Color(1, 0.95, 0.7, 1), Color(1, 0.9, 0.6, 0)])
 			if opts.has("to"):
 				p.direction = (stage.resolve(opts.to) - stage.resolve(opts.get("from", Vector3.ZERO))).normalized()
+			if not opts.get("ambient", false) and not opts.has("duration"):
+				root.set_meta("duration", 2.5)
 		"whirlwind":
 			p = _particles(_soft_dot(), 160, 1.6)
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
@@ -288,9 +290,9 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 			p.gravity = Vector3.ZERO
 			p.initial_velocity_min = 0.0
 			p.initial_velocity_max = 0.15
-			p.scale_amount_min = 0.6
-			p.scale_amount_max = 1.2
-			p.color_ramp = _gradient([Color(1, 0.9, 0.6, 0), Color(opts.get("color", Color(1, 0.9, 0.6)), 0.25), Color(1, 0.9, 0.6, 0)])
+			p.scale_amount_min = 0.25
+			p.scale_amount_max = 0.5
+			p.color_ramp = _gradient([Color(1, 0.9, 0.6, 0), Color(opts.get("color", Color(1, 0.9, 0.6)), 0.14), Color(1, 0.9, 0.6, 0)])
 		"stars":
 			p = _particles(_soft_dot(), 60, 3.0, true)
 			p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE

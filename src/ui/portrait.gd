@@ -3,7 +3,7 @@ extends Control
 ## Large illustrated bust of a speaker, drawn from the same rig as the 3D
 ## figure but at portrait resolution, breathing, blinking and talking.
 
-const SCALE := 1.55          # svg units -> pixels (at 720p)
+const SCALE := 1.32          # svg units -> pixels (at 720p)
 const RASTER := 2.4
 
 var rig_id := ""
@@ -103,7 +103,9 @@ func _layout() -> void:
 		return
 	# feet at the origin; place so the head sits in the upper part of the frame
 	var h: float = rig.get("height", 430.0) * SCALE * _fit_scale()
-	_root.position = Vector2(size.x * 0.5, h * (0.92 if kind == "biped" else 1.05) + 30.0)
+	# the control's top sits 40px above the screen; keep the crown ~50px below
+	# the screen edge and let the dialogue box hide the legs
+	_root.position = Vector2(size.x * 0.5, h + 90.0 if kind == "biped" else h * 1.05 + 60.0)
 
 
 func _notification(what: int) -> void:
