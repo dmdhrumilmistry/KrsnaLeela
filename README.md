@@ -81,8 +81,10 @@ headless as a test, then exports:
 Release signing for the stores is left to you. Set it in the Android and iOS
 presets.
 
-The web export is single-threaded, so it runs on any static host, such as
-GitHub Pages, without special headers.
+The web export is single-threaded, so it runs on any static host without
+special headers. The **Deploy web build** workflow (`.github/workflows/deploy.yml`)
+publishes it to GitHub Pages on every push to `main` — set **Settings → Pages →
+Source** to **GitHub Actions** once.
 
 ## Project layout
 
