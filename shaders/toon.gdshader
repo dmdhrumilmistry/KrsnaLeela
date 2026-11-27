@@ -27,6 +27,16 @@ uniform bool use_uv = false;          // sample with the mesh UVs
 varying vec3 v_wnormal;
 varying vec3 v_wpos;
 
+// Vertex colours are authored in sRGB. The Compatibility renderer uses them as
+// they are; Forward+/Mobile (Metal, Vulkan, D3D12) shade in linear space.
+vec3 vertex_rgb(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return c;
+#else
+	return mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+#endif
+}
+
 void vertex() {
 	if (sway > 0.0) {
 		vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -41,7 +51,7 @@ void vertex() {
 
 void fragment() {
 	vec3 base = albedo.rgb;
-	if (use_vertex_color) { base *= COLOR.rgb; }
+	if (use_vertex_color) { base *= vertex_rgb(COLOR.rgb); }
 	vec3 n = normalize(v_wnormal);
 	if (use_tex) {
 		vec3 t;
