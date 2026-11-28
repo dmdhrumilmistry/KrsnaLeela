@@ -22,6 +22,12 @@ else
   godot --headless --path . --export-debug "Android" "$out"
 fi
 test -s "$out"
-# Show who signed it (fails if the APK isn't validly signed)
+# Verify the signature (apksigner's exit code decides) and show the signer.
 apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
-"$apksigner" verify --print-certs "$out" | grep -E 'Signer #1 certificate (DN|SHA-256 digest)'
+certs="$("$apksigner" verify --print-certs "$out")"
+signer="$(printf '%s\n' "$certs" | grep -m1 'certificate DN:' || true)"
+printf '%s\n' "$certs" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u || true
+if [ -n "${RELEASE_KEYSTORE:-}" ] && printf '%s' "$signer" | grep -q 'Android Debug'; then
+  echo "::error::Expected the release key, but the APK is signed with the debug key." >&2
+  exit 1
+fi
