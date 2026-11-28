@@ -1,28 +1,28 @@
 extends Leela
-## SB 10.70 — Kṛṣṇa's daily routine in Dvārakā; the messenger of the captive kings.
+## SB 10.70 - Kṛṣṇa's daily routine in Dvārakā; the messenger of the captive kings.
 
 const INFO := {
-	"remembrance": "He rises before dawn, bathes, gives cows away by the thousand — and still has time for one caged king's letter.",
+	"remembrance": "He rises before dawn, bathes, gives cows away by the thousand - and still has time for one caged king's letter.",
 }
 
 
 func play() -> void:
-	await open_card("A ghee-seller returns from Dvārakā with a day-in-the-life of the King of kings — and everyone has questions.")
+	await open_card("A ghee-seller returns from Dvārakā with a day-in-the-life of the King of kings - and everyone has questions.")
 	await scene("gokula", {"time": "morning", "music": "vraja_morning", "mood": "warm"})
 	var gh := actor("gopa_elder", "courtyard+1,0", {"name": "Ghee-seller Dāmu", "state": "talk"})
 	var g1 := actor("gopi_a", "neighbour", {"state": "carry"})
 	var p := me("courtyard+-1,1.2")
 	await cam("courtyard", 7.0, 0.01)
 	await narrate("Dāmu sells ghee in the far cities. He has been to Dvārakā itself. All Vraja's children surround him before he can set down his pots.")
-	await say(gh, "I saw the King of Dvārakā going about His day! Before the sun is up, the rooster crows — and the queens complain, because the rooster has woken Him and He must leave their arms.", "happy")
-	await say(gh, "He sits quiet in meditation on Himself — imagine! — then bathes in the sacred water, and prays at dawn.", "smile")
+	await say(gh, "I saw the King of Dvārakā going about His day! Before the sun is up, the rooster crows - and the queens complain, because the rooster has woken Him and He must leave their arms.", "happy")
+	await say(gh, "He sits quiet in meditation on Himself - imagine! - then bathes in the sacred water, and prays at dawn.", "smile")
 	var c := await ask(gh, "Guess what He does after His worship, {name}?", [
-		{"text": "He goes to milk the cows.", "aff": {"cows": 1}, "reply": "Not quite — He gives cows away. Thirteen thousand and eighty-four, with gold-covered horns, to brāhmaṇas.", "reply_expr": "smile"},
-		{"text": "He eats a big breakfast.", "aff": {"forest": 1}, "reply": "Soon — after He has given gifts.", "reply_expr": "mischief"},
+		{"text": "He goes to milk the cows.", "aff": {"cows": 1}, "reply": "Not quite - He gives cows away. Thirteen thousand and eighty-four, with gold-covered horns, to brāhmaṇas.", "reply_expr": "smile"},
+		{"text": "He eats a big breakfast.", "aff": {"forest": 1}, "reply": "Soon - after He has given gifts.", "reply_expr": "mischief"},
 		{"text": "He looks at Himself in the mirror.", "aff": {"gopi": 1}, "reply": "Ha! He is far too busy for mirrors. He greets the sun and gives gifts.", "reply_expr": "laugh"},
 	])
 	var r := await play_game("count", {"animal": "cow", "total": 7, "question": "Dāmu shows how cows are given. How many cows passed in the line?"})
-	await say(gh, "Then He goes to the assembly hall, Sudharmā. The minstrels sing, dancers dance, even the demigods watch. And His wisdom settles every dispute — I saw the kings listen to Him like children.", "smile")
+	await say(gh, "Then He goes to the assembly hall, Sudharmā. The minstrels sing, dancers dance, even the demigods watch. And His wisdom settles every dispute - I saw the kings listen to Him like children.", "smile")
 	await scene("hall", {"time": "noon", "music": "dvaraka", "mood": "gold", "vision": true})
 	var k := actor("krsna_prince", "throne", {"state": "sit", "face": "front"})
 	var m := actor("king", "door", {"name": "Messenger", "state": "bow"})

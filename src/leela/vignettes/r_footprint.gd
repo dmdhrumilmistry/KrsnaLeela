@@ -41,8 +41,8 @@ func _found(id: String) -> void:
 			await narrate("A footprint, small and perfect, baked hard in the clay since the last rains. On its sole: tiny marks, like a flag, a lotus, a thunderbolt.")
 			var r := await play_game("trace", {"title": "Trace the footprint", "shape": "footprints"})
 			await quiz("me", "(Which marks are on the soles of His feet?)", ["A flag, a lotus, a thunderbolt", "A cow, a butter pot, a flute", "Nothing at all"], 0,
-				"(A flag, a lotus, a thunderbolt — just like the old people say. It really is His.)",
-				"(No — look: a flag, a lotus, a thunderbolt. Just like the old people always said.)")
+				"(A flag, a lotus, a thunderbolt - just like the old people say. It really is His.)",
+				"(No - look: a flag, a lotus, a thunderbolt. Just like the old people always said.)")
 		"reed":
 			await narrate("A length of bamboo, broken off and thrown in the reeds. Someone has burned holes in it, one, two, three, four… and then given up.")
 			await think("A flute He started and never finished. Or did He leave it for someone?")

@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.57 — Satrājit murdered, the jewel returned.
+## SB 10.57 - Satrājit murdered, the jewel returned.
 ## Read: https://vedabase.io/en/library/sb/10/57/
 
 const INFO := {
@@ -45,7 +45,7 @@ func play() -> void:
 	await cam("center", 9.0, 0.01)
 	await narrate("Some old men remembered that wherever Akrūra lived, rain fell, and sickness stayed away. Akrūra had left the city in fear. Kṛṣṇa invited him back, with kind words.")
 	await say(kk, "Uncle Akrūra, the jewel is with you. I knew it all along. Please take it out so that everyone sees.", "smile")
-	await say(ak, "I was afraid, Lord. I thought You might not trust me. Here is the jewel — I kept it because I did not know what else to do.", "cry")
+	await say(ak, "I was afraid, Lord. I thought You might not trust me. Here is the jewel - I kept it because I did not know what else to do.", "cry")
 	var j := await ask("Nanda", "How should Kṛṣṇa treat Akrūra now?", [
 		{"text": "Forgive him and give him the jewel.", "aff": {"elders": 1}, "prema": 1, "reply": "He did exactly that.", "reply_expr": "happy"},
 		{"text": "Scold him for hiding it.", "aff": {"sakha": 1}, "reply": "He teased him, a little, with a smile.", "reply_expr": "smile"},

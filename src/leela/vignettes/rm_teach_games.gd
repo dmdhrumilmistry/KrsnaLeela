@@ -1,13 +1,13 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Years later. The little ones of Vraja want to play the old games — and now YOU ask the riddles.
+## Years later. The little ones of Vraja want to play the old games - and now YOU ask the riddles.
 
 const META := {"title": "Teach the little ones", "spot": "sakhas", "era": ["remembrance"], "from": 85, "to": 90, "repeat": true}
 
 const RIDDLES := [
 	["\"I have a hundred eyes, and not one of them can see. I ride on Somebody's head. What am I?\"", "A peacock feather!"],
 	["\"I'm hollow and full of holes, but kiss me and I sing. What am I?\"", "A flute!"],
-	["\"I'm made of clay, I wear a rope necklace, I hang from the ceiling — and a certain boy still finds me.\"", "A butter pot!"],
-	["\"Who is the thief the whole village chases — and when they catch Him, they feed Him more?\"", "Kṛṣṇa!"],
+	["\"I'm made of clay, I wear a rope necklace, I hang from the ceiling - and a certain boy still finds me.\"", "A butter pot!"],
+	["\"Who is the thief the whole village chases - and when they catch Him, they feed Him more?\"", "Kṛṣṇa!"],
 ]
 
 
@@ -15,7 +15,7 @@ func play() -> void:
 	var s: Figure = cast["sridama"]
 	await begin(s)
 	var kid := extra("stoka", near(s, 1.6, 0.8), {"name": "Little Bhadra", "face": player, "scale": 0.8})
-	await say(s, "{name}! These little ones won't leave me alone. They want to hear about Him. You tell them — you remember the riddles better than I do.", "smile")
+	await say(s, "{name}! These little ones won't leave me alone. They want to hear about Him. You tell them - you remember the riddles better than I do.", "smile")
 	await say(kid, "Riddles! Riddles! Kṛṣṇa's riddles!", "happy")
 	var opts := []
 	for r in RIDDLES:
@@ -39,11 +39,11 @@ func play() -> void:
 		])
 	await say(kid, "Now teach us a game! A real one, from when He was here!", "happy")
 	var g := await ask("", "Which game will you teach them?", [
-		{"text": "Hide-and-seek — the way He played it, always peeking.", "aff": {"sakha": 1}},
-		{"text": "Animal charades — frogs and monkeys and peacocks.", "aff": {"forest": 1}},
+		{"text": "Hide-and-seek - the way He played it, always peeking.", "aff": {"sakha": 1}},
+		{"text": "Animal charades - frogs and monkeys and peacocks.", "aff": {"forest": 1}},
 		{"text": "Losers carry the winners, like at Bhāṇḍīra.", "aff": {"sakha": 1}},
 	])
 	var r := await play_game("catch", {"title": "Play with the little ones", "item": "keep_ball", "count": 6, "seconds": 10})
-	await narrate("You play until the little ones are rolling in the dust, shrieking with laughter — and for a moment the courtyard sounds exactly the way it did, long ago.")
+	await narrate("You play until the little ones are rolling in the dust, shrieking with laughter - and for a moment the courtyard sounds exactly the way it did, long ago.")
 	await say(s, "Did you hear that laugh, just now? The big one, from behind the cowshed? …No. Must have been the wind.", "bliss")
 	await leave()

@@ -21,7 +21,7 @@ func play() -> void:
 	fx("notes", pk.global_position + Vector3(-1.0, 1.8, -0.6), {"once": true})
 	sfx("peacock", 0.5)
 	await wait(0.8)
-	await narrate("And then — from very far off, or very close, it's hard to say — three notes. Then the peacock spreads its tail and begins to dance.")
+	await narrate("And then - from very far off, or very close, it's hard to say - three notes. Then the peacock spreads its tail and begins to dance.")
 	pose(pk, "dance")
 	var d := await ask("", "Did you hear it?", [
 		{"text": "I heard it. I'll always hear it.", "prema": 2},

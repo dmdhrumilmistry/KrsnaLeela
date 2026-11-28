@@ -16,7 +16,7 @@ func play() -> void:
 	var c := await ask(gp, "{name}, you tell it. What message should we send back to Mathurā?", [
 		{"text": "\"Come home. The cows won't eat.\"", "aff": {"cows": 1}},
 		{"text": "\"We're not angry. Come home anyway.\"", "prema": 1},
-		{"text": "\"Don't bother coming back — we're perfectly happy!\" (Nobody believes it.)", "aff": {"gopi": 1}},
+		{"text": "\"Don't bother coming back - we're perfectly happy!\" (Nobody believes it.)", "aff": {"gopi": 1}},
 		{"text": "\"We remember everything. Every single day.\"", "prema": 1, "aff": {"gopi": 1}},
 	])
 	match c:
@@ -28,10 +28,10 @@ func play() -> void:
 			pose(gp, "idle")
 		3: await say(g2, "Every single day. Even the days we try not to.", "bliss")
 	emote(gp, "?")
-	await narrate("The bee lands on Lalitā's hand, stays a moment, and flies off — northeast, toward Mathurā.")
+	await narrate("The bee lands on Lalitā's hand, stays a moment, and flies off - northeast, toward Mathurā.")
 	await quiz(g2, "Do you remember what Uddhava said when he left? About where Kṛṣṇa really is?", [
-		"That He's in our hearts, always — we're never apart from Him", "That He'd come back next spring", "That He'd forgotten Vraja"], 0,
+		"That He's in our hearts, always - we're never apart from Him", "That He'd come back next spring", "That He'd forgotten Vraja"], 0,
 		"Yes. Uddhava said even great sages bow to the dust of our feet, because we never stop thinking of Him. Imagine that.",
-		"No — he said Kṛṣṇa is always in our hearts. That we're never truly apart from Him.")
+		"No - he said Kṛṣṇa is always in our hearts. That we're never truly apart from Him.")
 	await say(gp, "In our hearts. Well. I'd still rather have Him in the courtyard.", "smile")
 	await leave()

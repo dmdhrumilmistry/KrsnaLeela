@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.71 — Uddhava's counsel; Kṛṣṇa goes to Indraprastha.
+## SB 10.71 - Uddhava's counsel; Kṛṣṇa goes to Indraprastha.
 
 const INFO := {
 	"remembrance": "Uddhava wrote that Kṛṣṇa chose to go, and the city of the Pāṇḍavas turned out with flowers to meet Him.",
@@ -7,7 +7,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Another letter from Uddhava — this time about wise counsel, a long chariot road, and a joyful welcome.")
+	await open_card("Another letter from Uddhava - this time about wise counsel, a long chariot road, and a joyful welcome.")
 	await scene("gokula", {"time": "evening", "music": "vraja_evening", "mood": "warm"})
 	var nanda := actor("nanda", "courtyard", {"state": "sit"})
 	var u := actor("uddhava", "courtyard+1.8,0.2", {"name": "Uddhava (visiting)", "state": "talk"})
@@ -17,7 +17,7 @@ func play() -> void:
 	await say(u, "Dear Nanda, I have come in person this time, to read to you what I could not put in a letter.", "smile")
 	await say(u, "Kṛṣṇa asked me: 'Should I go to Indraprastha for the Pāṇḍavas' sacrifice, or first free the imprisoned kings?' I gave Him my opinion.", "calm")
 	var c := await ask(u, "What would you have advised, {name}?", [
-		{"text": "Do both — free the kings, then go.", "aff": {"elders": 1}, "prema": 1, "reply": "That is what I said! The sacrifice cannot be complete unless Jarāsandha is defeated, and defeating him frees the kings.", "reply_expr": "happy"},
+		{"text": "Do both - free the kings, then go.", "aff": {"elders": 1}, "prema": 1, "reply": "That is what I said! The sacrifice cannot be complete unless Jarāsandha is defeated, and defeating him frees the kings.", "reply_expr": "happy"},
 		{"text": "Go to the sacrifice first.", "aff": {"sakha": 1}, "reply": "A kind thought. But the kings were waiting.", "reply_expr": "smile"},
 		{"text": "Free the kings first, no matter what.", "aff": {"gopi": 1}, "reply": "The same compassion He has. Yes.", "reply_expr": "smile"},
 	])

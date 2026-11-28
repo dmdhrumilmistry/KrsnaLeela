@@ -21,5 +21,5 @@ func play() -> void:
 	pose(p, "sit")
 	await say(k, "Then stay. The sun is going down, and the cows know the way home.", "bliss")
 	flower_rain(8.0)
-	await caption("Kṛṣṇa Līlā — thank you for living in Vraja.", 4.0)
+	await caption("Kṛṣṇa Līlā - thank you for living in Vraja.", 4.0)
 	await ui.card("Śrīmad-Bhāgavatam · Canto 10", "Hari bol", "Every chapter of the Tenth Canto is in your Leela Book, with a link to read it in full at vedabase.io.", "Your journal holds %d memories and %d keepsakes." % [Game.journal.size(), Game.keepsakes.size()], "Return")

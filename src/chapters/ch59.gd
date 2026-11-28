@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.59 — The killing of the demon Naraka.
+## SB 10.59 - The killing of the demon Naraka.
 ## Read: https://vedabase.io/en/library/sb/10/59/
 
 const INFO := {

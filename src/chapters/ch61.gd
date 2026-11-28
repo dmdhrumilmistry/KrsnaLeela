@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.61 — Balarāma slays Rukmī.
+## SB 10.61 - Balarāma slays Rukmī.
 ## Read: https://vedabase.io/en/library/sb/10/61/
 
 const INFO := {
@@ -38,7 +38,7 @@ func play() -> void:
 		{"text": "Accept. Show him how it's done.", "aff": {"sakha": 1}, "reply": "Balarāma did, and began to win.", "reply_expr": "mischief"},
 		{"text": "Ask someone neutral to watch.", "aff": {"forest": 1}, "reply": "That would have saved a lot of trouble.", "reply_expr": "smile"},
 	])
-	var r := await play_game("memory", {"title": "The dice game — match the pairs", "icons": ["keep_ball", "keep_bell", "keep_stone", "keep_lamp"], "seconds": 30})
+	var r := await play_game("memory", {"title": "The dice game - match the pairs", "icons": ["keep_ball", "keep_bell", "keep_stone", "keep_lamp"], "seconds": 30})
 	await narrate("Rukmī wins the first round, and the king of Kaliṅga laughs out loud at Balarāma. Balarāma wins the next, at a hundred thousand coins, but Rukmī cries that it was his by cheating. Balarāma wins again, at a hundred million in gold, and again Rukmī cries 'It was mine!' The kings of Kaliṅga laugh and say: 'Cowherds don't understand dice. They know only cows.'")
 	await say(bl, "Rukmī, you cheat.", "angry")
 	await say(rm, "A cowherd! Roaming in forests with cattle! What do you know of dice? Kings alone play it well.", "angry")

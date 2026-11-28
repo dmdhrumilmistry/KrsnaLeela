@@ -23,7 +23,7 @@ func play() -> void:
 			{"text": "If He forgets, we'll remind Him. Loudly.", "aff": {"sakha": 1}},
 		])
 	pose(s, "idle")
-	await say(s, "All right. One game. Throw me the ball — and if you drop it, you have to moo.", "smile")
+	await say(s, "All right. One game. Throw me the ball - and if you drop it, you have to moo.", "smile")
 	var r := await play_game("catch", {"title": "Play catch with Śrīdāmā", "item": "keep_ball", "count": 8, "seconds": 12})
 	if r.get("score", 1.0) >= 0.5:
 		await say(s, "Not bad! You catch like Subala. Almost like Kṛṣṇa.", "happy")

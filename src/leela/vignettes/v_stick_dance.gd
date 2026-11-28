@@ -13,7 +13,7 @@ func play() -> void:
 	var c := await ask(su, "Whose partner will you be?", [
 		{"text": "Subala's.", "aff": {"sakha": 1}},
 		{"text": "Śrīdāmā's.", "aff": {"sakha": 1}},
-		{"text": "Both — make it a circle of three!", "prema": 1},
+		{"text": "Both - make it a circle of three!", "prema": 1},
 	])
 	pose(su, "dance")
 	pose(sd, "dance")
@@ -33,13 +33,13 @@ func play() -> void:
 	var k: Figure = krsna
 	face(k, player)
 	emote(k, "music")
-	await say(k, "Not bad! But you're forgetting the turn at the end. Watch Me — clack, clack, spin!", "happy")
+	await say(k, "Not bad! But you're forgetting the turn at the end. Watch Me - clack, clack, spin!", "happy")
 	pose(k, "dance")
 	await wait(1.0)
 	pose(k, "idle")
 	await ask(su, "Show Him your spin?", [
-		{"text": "(Spin — and land perfectly.)", "aff": {"sakha": 1}, "reply": "Wah! Kṛṣṇa's clapping!", "reply_expr": "happy"},
-		{"text": "(Spin — and land in Śrīdāmā's arms.)", "aff": {"gopi": 1}, "prema": 1, "reply": "That's a new move. Keep it in. Everyone will love it.", "reply_expr": "mischief"},
+		{"text": "(Spin - and land perfectly.)", "aff": {"sakha": 1}, "reply": "Wah! Kṛṣṇa's clapping!", "reply_expr": "happy"},
+		{"text": "(Spin - and land in Śrīdāmā's arms.)", "aff": {"gopi": 1}, "prema": 1, "reply": "That's a new move. Keep it in. Everyone will love it.", "reply_expr": "mischief"},
 	])
 	if c == 2:
 		await say(sd, "A circle of three works better. We should always dance like that.", "smile")

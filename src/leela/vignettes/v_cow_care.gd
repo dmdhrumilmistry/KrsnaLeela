@@ -25,7 +25,7 @@ func play() -> void:
 	var k: Figure = krsna
 	face(k, cw)
 	await say(k, "Ooh, she's beautiful! {name}, she's going to be impossible now. She'll walk at the front of the herd all day.", "happy")
-	await quiz(k, "Do you know why we decorate the cows?", ["Because they're our mothers — they feed all of Vraja", "So thieves can find them", "To scare away the crows"], 0,
+	await quiz(k, "Do you know why we decorate the cows?", ["Because they're our mothers - they feed all of Vraja", "So thieves can find them", "To scare away the crows"], 0,
 		"Yes! Mother Yaśodā feeds Me, and the cows feed Mother Yaśodā. So they're everyone's mothers.",
-		"No, silly — because they're our mothers! They feed all of Vraja.")
+		"No, silly - because they're our mothers! They feed all of Vraja.")
 	await leave()

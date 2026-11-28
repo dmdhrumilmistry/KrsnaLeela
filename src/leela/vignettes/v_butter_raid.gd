@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## A butter raid on a neighbour's house — and a choice about the monkeys.
+## A butter raid on a neighbour's house - and a choice about the monkeys.
 
 const META := {"title": "A butter raid", "spot": "krsna", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": false}
 
@@ -10,7 +10,7 @@ func play() -> void:
 	await begin(k, 1.0, 0.5)
 	rename(gp, "Viśākhā")
 	await say(k, "{name}. Shh. Come closer. I have a plan.", "mischief")
-	await say(k, "The house at the end of the lane has a pot of butter cooling on the window ledge. Viśākhā is guarding it — but she keeps turning around to look for Me.", "mischief")
+	await say(k, "The house at the end of the lane has a pot of butter cooling on the window ledge. Viśākhā is guarding it - but she keeps turning around to look for Me.", "mischief")
 	var c := await ask(k, "Will you be My partner?", [
 		{"text": "Of course. I'll get the butter, You keep watch.", "aff": {"sakha": 1}},
 		{"text": "Wouldn't it be easier to just ask her?", "aff": {"gopi": 1}},
@@ -37,7 +37,7 @@ func play() -> void:
 		{"text": "All for You, Kṛṣṇa. You planned it.", "cost": {"butter": 1}, "aff": {"sakha": 1},
 			"reply": "Mm! Then I'll give half to the monkeys anyway. Look at their faces!", "reply_expr": "happy"},
 		{"text": "Run! Before they steal it!", "aff": {"sakha": 1},
-			"reply": "Ha! Stealing from a thief — that's very bad manners, monkeys!", "reply_expr": "mischief"},
+			"reply": "Ha! Stealing from a thief - that's very bad manners, monkeys!", "reply_expr": "mischief"},
 	])
 	if d == 0:
 		fx("butter", near(k, 0, 0) + Vector3(0, 1.2, 0), {"once": true})

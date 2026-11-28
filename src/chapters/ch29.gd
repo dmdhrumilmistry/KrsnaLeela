@@ -1,22 +1,22 @@
 extends Leela
-## SB 10.29 — Kṛṣṇa and the gopīs meet for the rāsa dance.
+## SB 10.29 - Kṛṣṇa and the gopīs meet for the rāsa dance.
 ## A gopī player is among the gopīs; a gopa player, like all of Vraja's men
 ## that night, sleeps under Yogamāyā's spell and glimpses it as a dream.
 ## Read: https://vedabase.io/en/library/sb/10/29/
 
 const INFO := {
-	"remembrance": "The full autumn moon, the jasmine, and the flute calling one name — mine.",
+	"remembrance": "The full autumn moon, the jasmine, and the flute calling one name - mine.",
 }
 
 
 func play() -> void:
-	await open_card("Autumn. The jasmine is blooming. The moon rises full and red over the forest — and a flute begins to play.")
+	await open_card("Autumn. The jasmine is blooming. The moon rises full and red over the forest - and a flute begins to play.")
 	if gopi():
 		await _gopi()
 	else:
 		await _gopa()
 	remember(g("That night I slept a strange sweet sleep and dreamed of a flute, and of the girls of Vraja running into the moonlit forest like rivers to the sea.",
-		"The flute called and I left the milk boiling. He told us to go home. We could not. Then — for being proud of His love — we lost Him."))
+		"The flute called and I left the milk boiling. He told us to go home. We could not. Then - for being proud of His love - we lost Him."))
 	await close_card()
 
 
@@ -33,7 +33,7 @@ func _gopi() -> void:
 	music("flute_call")
 	fx("notes", "path_east", {"amount": 20})
 	sfx("chime", 0.6)
-	await narrate("And then — from the forest — the flute. Not the cow-call. A song you have never heard, that seems to say only one name. Yours.")
+	await narrate("And then - from the forest - the flute. Not the cow-call. A song you have never heard, that seems to say only one name. Yours.")
 	var c := await ask("", "What were you doing when you heard it?", [
 		{"text": "Milking the cow.", "aff": {"cows": 1}},
 		{"text": "Watching the milk on the stove.", "aff": {"elders": 1}},
@@ -43,13 +43,13 @@ func _gopi() -> void:
 	await narrate([
 		"The pail is left half-full under the cow. She turns her head to look at you go, and does not mind at all.",
 		"The milk rises in the pot, and boils over, and you are already gone.",
-		"One eye lined with kajal, the other bare — you don't notice. You are already running.",
+		"One eye lined with kajal, the other bare - you don't notice. You are already running.",
 		"You set the spoon down in the middle of a bite. Your brother stares, mouth open.",
 	][c])
 	await say(gm, "Child? Where are you going at this hour? Come back!", "worried")
 	await narrate("All over Vraja, the same thing is happening. Girls leave the pots on the fire, the cakes in the oven, the ornaments half-fastened. Fathers and brothers call after them. They do not hear. Their hearts have already gone ahead.")
 	var gb := actor("gopi_b", "neighbour+0,0.8", {"face": 1, "state": "pray"})
-	await narrate("Some cannot get out — their doors are barred. Your friend sits by her window with her eyes closed, thinking of Him so completely that the longing burns away every bond, and her soul reaches Him before anyone's feet do.")
+	await narrate("Some cannot get out - their doors are barred. Your friend sits by her window with her eyes closed, thinking of Him so completely that the longing burns away every bond, and her soul reaches Him before anyone's feet do.")
 	fx("light", gb.head_position(), {"from": gb.head_position(), "to": gb.head_position() + Vector3(8, 4, -6)})
 	await walk(p, "path_east", true)
 
@@ -66,8 +66,8 @@ func _gopi() -> void:
 	pose(k, "idle")
 	await narrate("They come from every side through the silver trees and find Him by the river, among the jasmine. He lowers His flute and greets them as if this were the most ordinary meeting in the world.")
 	await say(k, "Welcome, fortunate ones! What can I do for you? Is everything well in Vraja?", "smile")
-	await say(k, "Why have you come here? The night is dark and the forest is full of wild animals. Your families will be searching for you. Go home — look after your husbands and children, your parents and your cows.", "calm")
-	await say(k, "If you love Me, hear about Me, remember Me, sing My names — that brings you close to Me. Being here doesn't. So go home.", "calm")
+	await say(k, "Why have you come here? The night is dark and the forest is full of wild animals. Your families will be searching for you. Go home - look after your husbands and children, your parents and your cows.", "calm")
+	await say(k, "If you love Me, hear about Me, remember Me, sing My names - that brings you close to Me. Being here doesn't. So go home.", "calm")
 	for f in [ga, gc, gd, ge, p]:
 		pose(f, "cry")
 	await narrate("The gopīs stand with their heads lowered, scratching the earth with their toes. The kajal runs down their faces with their tears. For a long moment no one can speak.")
@@ -77,10 +77,10 @@ func _gopi() -> void:
 		{"text": "\"You're the dearest Self of everyone. Where else would we go?\"", "prema": 2},
 	])
 	await say(gc, "You say a woman's duty is to serve her family. But You are the Soul of every soul. Serving You is the purpose of every duty.", "cry")
-	await say(ga, "Who in the three worlds would not forget herself when Your flute plays? Please — accept us as Your servants.", "cry")
+	await say(ga, "Who in the three worlds would not forget herself when Your flute plays? Please - accept us as Your servants.", "cry")
 	for f in [ga, gc, gd, ge, p]:
 		pose(f, "idle")
-	await narrate("Kṛṣṇa, who needs nothing from anyone, smiles — and the smile is like the moon coming out from behind a cloud.")
+	await narrate("Kṛṣṇa, who needs nothing from anyone, smiles - and the smile is like the moon coming out from behind a cloud.")
 	expr(k, "bliss")
 	fx("sparkle", k.head_position(), {"amount": 30})
 	await narrate("He stands among them like the moon among the stars. They sing His glories, and He sings back to them.")
@@ -95,7 +95,7 @@ func _gopi() -> void:
 		{"text": "\"How can He be so kind to someone like me?\"", "prema": 1},
 	])
 	await narrate("And in every gopī's heart, at the same moment, the same small proud thought blossoms: out of all the women of the world, He loves ME best.")
-	await narrate("Kṛṣṇa sees it. To take away that pride — and to give them even more — He suddenly…")
+	await narrate("Kṛṣṇa sees it. To take away that pride - and to give them even more - He suddenly…")
 	music("")
 	await vanish(k, 0.4)
 	sfx("gasp")
@@ -111,8 +111,8 @@ func _gopa() -> void:
 	var p := me("home+-0.4,1.6")
 	pose(p, "sleep")
 	await cam("home+0.5,1", 7.0, 0.01)
-	await narrate("It is the autumn of Kṛṣṇa's promise. The full moon rises red-gold and the whole village smells of jasmine. And tonight, over every house in Vraja, a strange, sweet sleep falls — deep as a well.")
-	await narrate("It is Yogamāyā, Kṛṣṇa's own mysterious power. Tonight is not for the men and boys of Vraja to see. The fathers, the brothers, the husbands sleep — and each dreams that everyone he loves is safe beside him.")
+	await narrate("It is the autumn of Kṛṣṇa's promise. The full moon rises red-gold and the whole village smells of jasmine. And tonight, over every house in Vraja, a strange, sweet sleep falls - deep as a well.")
+	await narrate("It is Yogamāyā, Kṛṣṇa's own mysterious power. Tonight is not for the men and boys of Vraja to see. The fathers, the brothers, the husbands sleep - and each dreams that everyone he loves is safe beside him.")
 	await time("moonlit", 2.0)
 	music("flute_call")
 	sfx("chime", 0.5)
@@ -129,7 +129,7 @@ func _gopa() -> void:
 		girls.append(actor(["gopi_a", "gopi_b", "gopi_c", "gopi_a"][i], "left+%d,%d" % [1 + i, (i % 2) * 2], {"face": 1, "name": "Gopī"}))
 	p = me("right+-1,2")
 	await cam("circle", 12.0, 0.01)
-	await narrate("In the dream you are standing at the edge of a moonlit forest. Far away, by the river, a dark figure is playing a flute — and from every path, the girls of Vraja are running toward Him, the way rivers run to the sea.")
+	await narrate("In the dream you are standing at the edge of a moonlit forest. Far away, by the river, a dark figure is playing a flute - and from every path, the girls of Vraja are running toward Him, the way rivers run to the sea.")
 	for i in girls.size():
 		go(girls[i], "circle+%d,%f" % [i * 2 - 3, 0.4 + (i % 2) * 0.8], true)
 	await narrate("You try to call out, but your voice makes no sound. You try to walk closer, and the forest gently grows longer between you.")
@@ -138,7 +138,7 @@ func _gopa() -> void:
 	await say(deer, "(Her eyes say:) Not tonight, little cowherd. This night belongs to them. Listen from here.", "calm")
 	await narrate("So you listen. The flute plays a phrase, and the whole forest seems to hum it back.")
 	await play_game("echo", {"title": "The flute in the dream", "rounds": 3, "start_len": 3})
-	await narrate("Then, faint across the water, His voice — in the dream it seems to speak right inside your ear:")
+	await narrate("Then, faint across the water, His voice - in the dream it seems to speak right inside your ear:")
 	await say(k, "Sleep, {name}. You have Me every morning, in the pasture. Tonight I have a promise to keep.", "calm")
 	var w := await ask("", "", [
 		{"text": "\"I'm glad, Kṛṣṇa. Keep it.\"", "prema": 2},

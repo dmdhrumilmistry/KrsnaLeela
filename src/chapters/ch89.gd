@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.89 — Bhṛgu's test; the brāhmaṇa's sons; Arjuna beyond the universe.
+## SB 10.89 - Bhṛgu's test; the brāhmaṇa's sons; Arjuna beyond the universe.
 
 const INFO := {
 	"remembrance": "Arjuna boasted he could save a child; it was Kṛṣṇa who took him past the darkness to a place where all the children are kept.",
@@ -20,7 +20,7 @@ func play() -> void:
 	var c := await ask(gh, "And Viṣṇu? What do you think Bhṛgu did to Him, {name}?", [
 		{"text": "Kicked Him on the chest!", "aff": {"sakha": 1}, "reply": "He did! Viṣṇu was sleeping with Lakṣmī, and Bhṛgu kicked Him right on the chest.", "reply_expr": "laugh"},
 		{"text": "Bowed respectfully.", "aff": {"elders": 1}, "reply": "No, he did the opposite, on purpose.", "reply_expr": "mischief"},
-		{"text": "Told Him a riddle.", "aff": {"forest": 1}, "reply": "No — something much ruder.", "reply_expr": "smile"},
+		{"text": "Told Him a riddle.", "aff": {"forest": 1}, "reply": "No - something much ruder.", "reply_expr": "smile"},
 	])
 	await say(gh, "Viṣṇu rose and bowed to the sage. 'Forgive me, did my hard chest hurt your foot?' He rubbed the sage's foot. And Bhṛgu knew: here is the Lord who forgives. The sages praised Him as the greatest.", "bliss")
 	await say(gh, "Now the real tale. In Dvārakā, a brāhmaṇa's wife gave birth, and the baby died at once. Again and again, nine times. The brāhmaṇa cried out at the king's door: 'A false king ruins the land!'", "worried")
@@ -29,7 +29,7 @@ func play() -> void:
 	var br := actor("brahmana", "street+-2,0.6", {"name": "The grieving brāhmaṇa", "state": "cry"})
 	var k := actor("krsna_prince", "palace", {"state": "idle"})
 	await cam("street", 8.0, 0.01)
-	await say(arj, "Brāhmaṇa, I am Arjuna. When the tenth child comes, I will guard him with my bow — and if I fail, I will enter the fire.", "angry")
+	await say(arj, "Brāhmaṇa, I am Arjuna. When the tenth child comes, I will guard him with my bow - and if I fail, I will enter the fire.", "angry")
 	await narrate("When the tenth baby is about to be born, the brāhmaṇa runs to Arjuna. Arjuna builds a cage of arrows around the house, tighter than a shell. But the child is born, cries once, and disappears into the sky.")
 	var r := await play_game("dodge", {"hazard": "debris", "seconds": 7.0, "density": 0.4})
 	await say(arj, "…I failed.", "cry")

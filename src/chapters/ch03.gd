@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.3 — The Birth of Lord Kṛṣṇa.
+## SB 10.3 - The Birth of Lord Kṛṣṇa.
 ## Read: https://vedabase.io/en/library/sb/10/3/
 ## Told by the fire on the night of Aṣṭamī; the player falls asleep and
 ## dreams the birth in Kaṁsa's prison, then wakes in a hushed, rain-washed
@@ -19,7 +19,7 @@ func play() -> void:
 	var p := me("seat_front", {"state": "sit", "face": "fire"})
 	await cam("fire", 6.5, 0.01)
 	await narrate("It is the middle of the rainy season, but tonight the sky over Gokula is clear and full of stars. The air smells of flowers that should be asleep.")
-	await say(nani, "Something is different tonight, children. Can you feel it? Go and look — come back and tell me what you see.", "calm")
+	await say(nani, "Something is different tonight, children. Can you feel it? Go and look - come back and tell me what you see.", "calm")
 	pose(p, "idle")
 	var seen := [0]
 	await explore_all("Look for the strange signs", {
@@ -33,13 +33,13 @@ func play() -> void:
 			await think("The fire isn't flickering at all. Its flame stands straight up, still and golden, like a lamp in a temple.")
 		elif id == "bird":
 			sfx("peacock", 0.5)
-			await think("A cuckoo is singing — in the middle of the night! And the bees are humming, as if it were morning.")
+			await think("A cuckoo is singing - in the middle of the night! And the bees are humming, as if it were morning.")
 		elif id == "flowers":
 			fx("petals", "tulasi", {"amount": 12, "duration": 2.0})
-			await think("A cool, sweet breeze. Down at the pond, the lotuses have all opened — at night!")
+			await think("A cool, sweet breeze. Down at the pond, the lotuses have all opened - at night!")
 		elif id == "sky":
 			sfx("rumble", 0.3)
-			await think("The stars are so bright. Far away, soft clouds rumble — not like thunder. More like the sea, singing."))
+			await think("The stars are so bright. Far away, soft clouds rumble - not like thunder. More like the sea, singing."))
 	await walk(p, "seat_front")
 	pose(p, "sit")
 	face(p, "fire")
@@ -53,7 +53,7 @@ func play() -> void:
 	])
 	var upa := actor("gopa_elder", "fire+5,1", {"name": "Upananda", "face": -1})
 	await walk(upa, "seat_r+1.4,-0.6")
-	await say(upa, "Clouds are coming up from the south. Rain soon — a big one. Off to bed, little calves!", "smile")
+	await say(upa, "Clouds are coming up from the south. Rain soon - a big one. Off to bed, little calves!", "smile")
 	await narrate("But you are so warm, and Nānī's shawl is so soft, that your eyes close right there by the fire…")
 	await caption("…and you dream.", 2.0)
 
@@ -77,10 +77,10 @@ func play() -> void:
 	await narrate("At midnight, like the full moon rising in the east, He appeared: dark as a rain cloud, with lotus eyes, dressed in yellow silk. Four arms held a conch, a disc, a club and a lotus. A great jewel glowed at His throat.")
 	pose(v, "pray")
 	pose(d, "pray")
-	await say(v, "My Lord! I have nothing — so in my mind I give ten thousand cows to the priests in thanks!", "bliss")
+	await say(v, "My Lord! I have nothing - so in my mind I give ten thousand cows to the priests in thanks!", "bliss")
 	await say(v, "You are beyond everything, and yet You have come into our little prison room.", "bliss")
-	await say(d, "Please — hide this form. If Kaṁsa sees You like this… and if people hear that I gave birth to the Lord of the universe, they will laugh at me.", "worried")
-	await say(lord, "Long ago you were Pṛśni and Sutapā. For twelve thousand years of the gods you prayed, eating only leaves and air. When I came, you asked for a son like Me. There is no one like Me — so I came Myself.", "smile")
+	await say(d, "Please - hide this form. If Kaṁsa sees You like this… and if people hear that I gave birth to the Lord of the universe, they will laugh at me.", "worried")
+	await say(lord, "Long ago you were Pṛśni and Sutapā. For twelve thousand years of the gods you prayed, eating only leaves and air. When I came, you asked for a son like Me. There is no one like Me - so I came Myself.", "smile")
 	await say(lord, "This is the third time I am your son. Now love Me as your child, and carry Me to Gokula.", "smile")
 	flash(Color(1, 1, 0.95))
 	sfx("sparkle")
@@ -116,16 +116,16 @@ func play() -> void:
 	dp.set_alpha(0.75)
 	fx("rain", null, {"duration": 30.0})
 	await cam("bank", 8.0, 0.01)
-	await narrate("Outside, the rain pours down and thunder rolls. But over Vasudeva's head a great white serpent spreads its hoods like an umbrella — Ananta, who always serves the Lord.")
+	await narrate("Outside, the rain pours down and thunder rolls. But over Vasudeva's head a great white serpent spreads its hoods like an umbrella - Ananta, who always serves the Lord.")
 	fx("glow", v.head_position() + Vector3(0, 1.0, 0), {"amount": 24, "color": Color(1, 1, 0.9)})
 	await narrate("The Yamunā is in flood, roaring and foaming. Vasudeva steps into it, holding the basket high.")
 	await walk(v, "shallows")
 	var r := await play_game("hold", {"title": "Through the flood", "hint": "In your dream you hold the edge of Vasudeva's cloth. Hold to keep him steady against the current!", "seconds": 12.0, "difficulty": 0.45, "icon": "keep_lotus"})
 	if r.score < 0.5:
-		await think("The water tugs and tugs — but somehow his feet never slip.")
+		await think("The water tugs and tugs - but somehow his feet never slip.")
 	sfx("whoosh")
 	flash(Color(0.8, 0.9, 1.0))
-	await narrate("And then the river does something rivers never do. It parts — making a path, just as the ocean once made a path for Lord Rāmacandra.")
+	await narrate("And then the river does something rivers never do. It parts - making a path, just as the ocean once made a path for Lord Rāmacandra.")
 	await walk(v, "far_water")
 	await vanish(v, 0.6)
 
@@ -135,14 +135,14 @@ func play() -> void:
 	var v2 := actor("vasudeva", "path_east", {"face": -1, "state": "carry"})
 	await cam("door", 7.0, 0.01)
 	await walk(v2, "door+1.6,0.8")
-	await narrate("Everyone in Nanda's house is fast asleep. Vasudeva gently lays his son down beside Yaśodā — and lifts up the baby girl who was born to her that same night.")
+	await narrate("Everyone in Nanda's house is fast asleep. Vasudeva gently lays his son down beside Yaśodā - and lifts up the baby girl who was born to her that same night.")
 	var kb := actor("krsna_baby", "door+0.9,0.9", {"state": "sleep"})
 	kb.set_glow(true, Color(0.7, 0.8, 1.0))
 	pose(v2, "carry")
 	await say(v2, "Be happy here, my son. Be loved.", "cry")
 	await walk(v2, "path_east")
 	remove(v2)
-	await narrate("Then he crossed back through the river, returned to the prison, laid the little girl beside Devakī — and put the chains back on his own wrists.")
+	await narrate("Then he crossed back through the river, returned to the prison, laid the little girl beside Devakī - and put the chains back on his own wrists.")
 	await narrate("Yaśodā slept on, so tired that she never knew whether she had had a son or a daughter.")
 	expr(y, "bliss")
 
@@ -158,14 +158,14 @@ func play() -> void:
 	}, func(id):
 		if id == "door":
 			sfx("laugh_child", 0.3)
-			await think("A tiny sound from inside — a baby's small sleepy cry. Then a long, happy sigh, as if the whole house were smiling in its sleep.")
+			await think("A tiny sound from inside - a baby's small sleepy cry. Then a long, happy sigh, as if the whole house were smiling in its sleep.")
 		elif id == "prints":
 			await think("Big footprints in the wet earth, coming from the river… and going back to it. Who walks to the Yamunā in a flood, in the middle of the night?")
 		elif id == "sky":
 			fx("petals", "front", {"duration": 4.0, "width": 8.0})
-			await think("The clouds have opened. The stars are enormous. And something soft is falling — flower petals? From the sky?"))
+			await think("The clouds have opened. The stars are enormous. And something soft is falling - flower petals? From the sky?"))
 	if flag("birth_secret"):
-		await think("A secret. I promised. I don't even know what it is yet — but I promised.")
+		await think("A secret. I promised. I don't even know what it is yet - but I promised.")
 	set_flag("birth_night_awake")
 	var c3 := await ask("", "The whole village is asleep. What now?", [
 		{"text": "Tiptoe back to bed and hold the secret tight.", "aff": {"elders": 1}},

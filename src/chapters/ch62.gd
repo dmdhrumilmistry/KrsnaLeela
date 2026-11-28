@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.62 — Ūṣā and Aniruddha.
+## SB 10.62 - Ūṣā and Aniruddha.
 ## Read: https://vedabase.io/en/library/sb/10/62/
 
 const INFO := {
@@ -19,7 +19,7 @@ func play() -> void:
 	await narrate("Nārada has come to Vraja again. This time he is lighter than ever, humming, as he does when a story is about love, and about trouble.")
 	await say(nd, "Shall I tell a story with a painting in it?", "smile")
 	var c := await ask(nd, "Have you ever dreamed of someone you had never met, {name}?", [
-		{"text": "Yes — and I woke up wishing it were true.", "aff": {"gopi": 1}, "prema": 1, "reply": "Then you will understand the princess.", "reply_expr": "smile"},
+		{"text": "Yes - and I woke up wishing it were true.", "aff": {"gopi": 1}, "prema": 1, "reply": "Then you will understand the princess.", "reply_expr": "smile"},
 		{"text": "No, but I've dreamed of Kṛṣṇa.", "aff": {"sakha": 1}, "prema": 1, "reply": "Ah! Everyone has. That one is almost always true.", "reply_expr": "happy"},
 		{"text": "No. I forget my dreams.", "aff": {"elders": 1}, "reply": "Lucky you. Ūṣā couldn't.", "reply_expr": "smile"},
 	])
@@ -31,7 +31,7 @@ func play() -> void:
 	await say(us, "Where are you? Where did you go, my love? Where are you?", "cry")
 	await say(ci, "Ūṣā, who are you speaking to?", "surprised")
 	await narrate("Ūṣā's friend Citralekhā, the minister's daughter, is a gifted artist, with a kind of magic in her brush. She says: 'I will paint every young man in the three worlds, and you must show me which one.'")
-	var r := await play_game("memory", {"title": "Citralekhā's portraits — match the pairs", "icons": ["keep_lotus", "keep_flute", "keep_feather", "keep_bell", "keep_conch"], "seconds": 40})
+	var r := await play_game("memory", {"title": "Citralekhā's portraits - match the pairs", "icons": ["keep_lotus", "keep_flute", "keep_feather", "keep_bell", "keep_conch"], "seconds": 40})
 	await narrate("She paints the gods, the gandharvas, the nāgas, the princes of many kingdoms. She paints Vasudeva and Śūrasena. She paints Balarāma, and Kṛṣṇa. When Ūṣā sees one of the paintings, she blushes, and lowers her head.")
 	var q := await quiz("Nārada Muni", "Which one did Ūṣā choose, {name}? A hint: he is Kṛṣṇa's grandson.", ["Aniruddha", "Pradyumna", "Balarāma"], 0,
 		"Aniruddha! Pradyumna's son, with eyes as dark as his grandfather's.",
@@ -48,7 +48,7 @@ func play() -> void:
 	g = actor("gopi_a", "courtyard+-2,1.4", {"state": "sit"})
 	p = me("courtyard+0,2")
 	await say(g, "A girl who dreams of someone, and Citralekhā who goes to find him. I would like a friend like that.", "smile")
-	await say(nd, "You have one — right next to you.", "mischief")
+	await say(nd, "You have one - right next to you.", "mischief")
 	var f := await ask(nd, "Would you fly across the sky for a friend's dream?", [
 		{"text": "Without a second thought.", "aff": {"sakha": 1}, "prema": 1, "reply": "That's Citralekhā's heart.", "reply_expr": "happy"},
 		{"text": "I'd paint the portraits instead.", "aff": {"gopi": 1}, "reply": "Every friend has a gift.", "reply_expr": "smile"},

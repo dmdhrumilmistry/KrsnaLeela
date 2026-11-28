@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.46 — Uddhava visits Vṛndāvana.
+## SB 10.46 - Uddhava visits Vṛndāvana.
 ## Read: https://vedabase.io/en/library/sb/10/46/
 
 const INFO := {
@@ -8,7 +8,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Dusk in Vṛndāvana. A chariot with the flag of Mathurā, and a visitor who looks exactly like Kṛṣṇa — almost.")
+	await open_card("Dusk in Vṛndāvana. A chariot with the flag of Mathurā, and a visitor who looks exactly like Kṛṣṇa - almost.")
 	await scene("gokula", {"time": "dusk", "music": "separation", "mood": "sorrow"})
 	var y := actor("yasoda", "door+0,0.5", {"state": "sit"})
 	var n := actor("nanda", "courtyard+1,0.5")
@@ -16,8 +16,8 @@ func play() -> void:
 	var p := me("path_east+-1,0")
 	await cam(p, 8.0, 0.01)
 	await narrate("Many weeks have passed since the cowherds came home from Mathurā. Vraja has not been the same. The cows lick their calves without lowing, the peacocks forget to dance, and the evening flute does not come from the forest. Only the cowherds' lamps still burn.")
-	await say(g1, "{name}, look! A chariot on the road — the flag of Mathurā!", "surprised")
-	await narrate("A chariot comes up the road at the hour when the cows are being milked and the dust of their hooves is still hanging in the sunset. The charioteer's hands are on the reins, his eyes are dark, his chest broad. He wears yellow silk and a garland of lotuses. A person might almost think —")
+	await say(g1, "{name}, look! A chariot on the road - the flag of Mathurā!", "surprised")
+	await narrate("A chariot comes up the road at the hour when the cows are being milked and the dust of their hooves is still hanging in the sunset. The charioteer's hands are on the reins, his eyes are dark, his chest broad. He wears yellow silk and a garland of lotuses. A person might almost think -")
 	var u := actor("uddhava", "path_east+4,0", {"name": "Uddhava"})
 	await walk(u, "path_east+0.5,0.6")
 	await say(g1, "It's Kṛṣṇa!", "happy")
@@ -25,7 +25,7 @@ func play() -> void:
 	var c := await ask("", "Uddhava is a stranger, and the whole village is peeking from doorways. What does {name} do?", [
 		{"text": "Offer to show him the way to Nanda's house.", "aff": {"elders": 1}, "prema": 1},
 		{"text": "Ask first: \"Did Kṛṣṇa send you?\"", "aff": {"sakha": 1}},
-		{"text": "Offer him water — he must be thirsty from the road.", "aff": {"cows": 1}},
+		{"text": "Offer him water - he must be thirsty from the road.", "aff": {"cows": 1}},
 	])
 	if c == 1:
 		await say(u, "He did. Every word that I carry is His.", "smile")
@@ -34,12 +34,12 @@ func play() -> void:
 	await walk(p, "courtyard+-1,1.2")
 	await walk(u, "courtyard+-2,0.4")
 	await narrate("Nanda recognises him and rushes forward. He takes Uddhava's hands in both his own, as if he were embracing Kṛṣṇa Himself. The old chief of the cowherds seats him, brings food, washes his feet, offers him a bed, and when Uddhava has rested he asks, softly:")
-	await say(n, "Is Vasudeva well, now that he is out of prison? Are his friends happy? And — our Kṛṣṇa — does He remember His father and mother, and His friends, and the cows, and the hill, and the forest? Does He ever think of Vraja?", "sad")
+	await say(n, "Is Vasudeva well, now that he is out of prison? Are his friends happy? And - our Kṛṣṇa - does He remember His father and mother, and His friends, and the cows, and the hill, and the forest? Does He ever think of Vraja?", "sad")
 	await say(n, "When will He come back? When will we see that face again, with those curls and that smile?", "cry")
 	await narrate("Yaśodā has come up behind them. When she hears these questions, her tears fall so fast that her milk falls too, wetting her clothes. She cannot say a word.")
 	var q := await quiz(u, "{name}, I will ask you what Kṛṣṇa asked me, so I can answer Him. What does a mother like Yaśodā need most to hear about her son?", ["That He is a great king", "That He is well and remembers her", "That He killed many demons"], 1,
-		"Yes. Kings and kills — He knows she doesn't care. She wants to hear that He is warm, fed, and thinks of her.",
-		"Not quite. She does not care about the crown. She wants to know that He is warm, fed — and remembers her.")
+		"Yes. Kings and kills - He knows she doesn't care. She wants to hear that He is warm, fed, and thinks of her.",
+		"Not quite. She does not care about the crown. She wants to know that He is warm, fed - and remembers her.")
 	await narrate("Uddhava tries to console them with what he has learned. 'Kṛṣṇa is the Lord of all. He is in every heart. He cannot be separated from anyone.' But Nanda and Yaśodā barely hear. Their eyes only fill with tears, and they look through him toward the dark road.")
 	var spots := {
 		"yasoda": {"at": y, "label": "Sit with Yaśodā", "icon": "talk"},

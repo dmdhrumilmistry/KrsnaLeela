@@ -32,7 +32,7 @@ func _play() -> Dictionary:
 	var kind: String = params.get("hazard", "debris")
 	var seconds: float = params.get("seconds", 20.0)
 	var gap := 1.0 / maxf(0.2, float(params.get("density", 1.0)))
-	var obj: String = params.get("objective", "Dodge the falling %s — leave the shadows!" % kind)
+	var obj: String = params.get("objective", "Dodge the falling %s - leave the shadows!" % kind)
 	leela.ui.set_objective(obj)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()

@@ -33,7 +33,7 @@ func _play() -> Dictionary:
 	c.only = ["sneak_target"]
 	c.set_active(true)
 	leela.follow(player)
-	leela.ui.set_objective(params.get("objective", "Sneak to the goal — stay out of the lit cones!"))
+	leela.ui.set_objective(params.get("objective", "Sneak to the goal - stay out of the lit cones!"))
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	# per watcher state

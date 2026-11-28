@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.84 — The sages' teachings; Vasudeva's sacrifice; Vraja turns home.
+## SB 10.84 - The sages' teachings; Vasudeva's sacrifice; Vraja turns home.
 
 const INFO := {
 	"remembrance": "We stayed for months. Then the carts creaked homeward, and the last thing He gave me was something to carry.",
@@ -7,7 +7,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Great sages arrive at Kurukṣetra. Kṛṣṇa honours them — and Vasudeva has a question.")
+	await open_card("Great sages arrive at Kurukṣetra. Kṛṣṇa honours them - and Vasudeva has a question.")
 	await scene("kurukshetra", {"time": "morning", "music": "kirtan", "mood": "gold"})
 	var k := actor("krsna_prince", "center", {"state": "idle"})
 	var b := actor("balarama_prince", "center+-1.8,0", {"state": "idle"})
@@ -17,13 +17,13 @@ func play() -> void:
 	actor("brahmana", "left+0,1.4", {"name": "Sage Vasiṣṭha", "state": "walk"})
 	var p := me("front+-1,-1")
 	await cam("center", 9.0, 0.01)
-	await narrate("Days have passed since the eclipse. Now the great sages come: Nārada, Vyāsa, Vasiṣṭha and many others, to pay their respects. When they see Kṛṣṇa, something unusual happens: the kings stand to honour the sages — and the sages bow to Kṛṣṇa.")
+	await narrate("Days have passed since the eclipse. Now the great sages come: Nārada, Vyāsa, Vasiṣṭha and many others, to pay their respects. When they see Kṛṣṇa, something unusual happens: the kings stand to honour the sages - and the sages bow to Kṛṣṇa.")
 	await say(k, "O sages, since you come, I am pleased. Everyone who sees you is purified. Nowhere in all the land is such a gathering of the wise.", "smile")
 	await say(n, "Lord, it is You who have made it so. For most, You appear a king, a cowherd, a charioteer. We know You are more.", "bliss")
 	var c := await ask(k, "I have a favour to ask of you, {name}: how should one honour a sage?", [
 		{"text": "With a seat, water and kind words.", "aff": {"elders": 1}, "prema": 1, "reply": "That is how Vasudeva will do it too. Watch.", "reply_expr": "smile"},
 		{"text": "By listening carefully.", "aff": {"gopi": 1}, "reply": "True: the sages love to be heard.", "reply_expr": "smile"},
-		{"text": "By offering them our best food.", "aff": {"cows": 1}, "reply": "Yes — and then sharing it.", "reply_expr": "laugh"},
+		{"text": "By offering them our best food.", "aff": {"cows": 1}, "reply": "Yes - and then sharing it.", "reply_expr": "laugh"},
 	])
 	await narrate("Vasudeva, Kṛṣṇa's father, who has heard the sages say 'Kṛṣṇa is God', comes forward, folding his hands.")
 	await say(vas, "Sages, I want to be free from the web of karma, from the endless action. How may a householder be freed?", "worried")
@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("So Vasudeva performs a great sacrifice, with Kṛṣṇa as his guest of honour. Everyone attends: the sages, the kings, the Yadus, and the people of Vraja. And it is the most beautiful feast Kurukṣetra has ever seen.")
 	var r := await play_game("gather", {"label": "sacrificial flower", "icon": "item_flower", "count": 4, "objective": "Gather flowers for Vasudeva's sacrifice"})
 	flower_rain(4.0)
-	await narrate("For months — three, four, who is counting? — the people of Vraja stay on. The cowherd boys and the Yadu princes play together. The gopīs sit beside the queens and talk about nothing. Yaśodā watches her son eat, and cannot stop smiling.")
+	await narrate("For months - three, four, who is counting? - the people of Vraja stay on. The cowherd boys and the Yadu princes play together. The gopīs sit beside the queens and talk about nothing. Yaśodā watches her son eat, and cannot stop smiling.")
 	await scene("kurukshetra", {"time": "dusk", "music": "separation", "mood": "gold"})
 	k = actor("krsna_prince", "camp", {"state": "idle"})
 	var nanda := actor("nanda", "camp+-1.4,0.6", {"state": "idle"})
@@ -48,11 +48,11 @@ func play() -> void:
 	await say(k, "{name}. Before you go, I have something for you.", "smile")
 	var gave := false
 	if not Game.keepsakes.has("feather"):
-		await say(k, "Hold out your hand. This is a peacock feather — it fell from My crown this morning. I kept it for you.", "mischief")
+		await say(k, "Hold out your hand. This is a peacock feather - it fell from My crown this morning. I kept it for you.", "mischief")
 		keepsake("feather")
 		gave = true
 	elif not Game.keepsakes.has("conch"):
-		await say(k, "Hold out your hand. A small conch from Dvārakā's shore. Hold it to your ear and you will hear the sea — and Me.", "mischief")
+		await say(k, "Hold out your hand. A small conch from Dvārakā's shore. Hold it to your ear and you will hear the sea - and Me.", "mischief")
 		keepsake("conch")
 		gave = true
 	else:
@@ -60,7 +60,7 @@ func play() -> void:
 	var d := await ask(k, "Tell Me, {name}, what shall I say when I see Vraja in My dreams?", [
 		{"text": "That the cows are waiting.", "aff": {"cows": 1}, "prema": 1, "reply": "Then I'll hear them lowing every evening.", "reply_expr": "smile"},
 		{"text": "That we remember You.", "aff": {"gopi": 1}, "prema": 1, "reply": "And I, you.", "reply_expr": "bliss"},
-		{"text": "Come home soon.", "aff": {"sakha": 1}, "prema": 1, "reply": "I will — in a way that does not need a chariot.", "reply_expr": "smile"},
+		{"text": "Come home soon.", "aff": {"sakha": 1}, "prema": 1, "reply": "I will - in a way that does not need a chariot.", "reply_expr": "smile"},
 	])
 	await narrate("He folds you in His arms for a moment, and you smell something like tulasī and rain. Then, with a laugh, He ruffles your hair, the way He always did.")
 	pose(p, "hug")

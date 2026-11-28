@@ -11,8 +11,8 @@ func play() -> void:
 	sfx("thunder", 0.3)
 	await narrate("Over Govardhana Hill a single dark cloud is moving, heavy with rain, edged with a thin gold line of sun.")
 	expr(gp, "surprised")
-	await say(gp, "{name}! Look — look there! That's Him, isn't it? That dark colour, and the yellow light at the edge like His cloth…", "surprised")
-	await say(gp, "And there's lightning in it, like the garland on His chest. And the peacocks are calling — they think so too!", "bliss")
+	await say(gp, "{name}! Look - look there! That's Him, isn't it? That dark colour, and the yellow light at the edge like His cloth…", "surprised")
+	await say(gp, "And there's lightning in it, like the garland on His chest. And the peacocks are calling - they think so too!", "bliss")
 	sfx("peacock", 0.7)
 	var c := await ask(gp, "It's Him. Isn't it?", [
 		{"text": "It's a cloud, Lalitā. But it does look like Him.", "aff": {"gopi": 1},
@@ -22,7 +22,7 @@ func play() -> void:
 		{"text": "Let's run to the hill and see!", "aff": {"sakha": 1},
 			"reply": "Ha… you sound like Him. \"Let's run and see!\" No, little one. Let's just watch.", "reply_expr": "smile"},
 	])
-	await narrate("The cloud drifts over the village and lets a few drops fall — warm, like tears that aren't sad.")
+	await narrate("The cloud drifts over the village and lets a few drops fall - warm, like tears that aren't sad.")
 	var r := await play_game("catch", {"title": "Catch the raindrops", "item": "lotus", "count": 6, "seconds": 10})
 	await say(gp, "When He was here, He used to open His mouth to the rain like a little bird. Every year I'll stand in the first rain, and open my mouth like a fool, and think of Him.", "bliss")
 	var d := await ask(gp, "Will you stand in it with me?", [
@@ -31,6 +31,6 @@ func play() -> void:
 	])
 	if d == 1:
 		pose(gp, "laugh")
-		await narrate("And she does laugh — really laugh — for the first time in days.")
+		await narrate("And she does laugh - really laugh - for the first time in days.")
 		pose(gp, "idle")
 	await leave()

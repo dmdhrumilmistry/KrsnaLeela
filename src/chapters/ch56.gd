@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.56 — The Syamantaka jewel.
+## SB 10.56 - The Syamantaka jewel.
 ## Read: https://vedabase.io/en/library/sb/10/56/
 
 const INFO := {
@@ -18,7 +18,7 @@ func play() -> void:
 	await cam(gp, 8.0, 0.01)
 	await narrate("Ghee-Uncle has been back to Dvārakā, and has some gossip he can't wait to tell. He drops a pebble on the ground, then another. 'Do you know,' he says, 'that Kṛṣṇa was once called a thief?'")
 	await say(s, "Kṛṣṇa a thief? Of course He is! Butter!", "laugh")
-	await say(gp, "Ha, yes — but this time He did not do it. A man in Dvārakā said He stole a jewel. And the whole thing is a story, so listen.", "mischief")
+	await say(gp, "Ha, yes - but this time He did not do it. A man in Dvārakā said He stole a jewel. And the whole thing is a story, so listen.", "mischief")
 	var c := await ask(gp, "What do you think a jewel as bright as the sun does to the person who owns it?", [
 		{"text": "Makes them rich and happy.", "aff": {"elders": 1}, "reply": "Not always. It makes them nervous.", "reply_expr": "smile"},
 		{"text": "Makes everyone jealous.", "aff": {"sakha": 1}, "prema": 1, "reply": "Right! Jealousy is the usual price of a gem.", "reply_expr": "happy"},
@@ -54,8 +54,8 @@ func play() -> void:
 	await say(jb, "Who are you, entering my cave?", "angry")
 	await narrate("The fight lasts twenty-eight days. They strike each other with fists and trees and stones, and the sound rings off the cave walls. The people waiting outside, hearing nothing for twelve days, give up and go home, saying Kṛṣṇa has died.")
 	var h := await play_game("rhythm", {"title": "The great duel", "hint": "Strike with the Lord!", "music": "battle", "beats": 24, "icon": "aff_sakha", "lanes": 2})
-	await narrate("Jāmbavān grows weaker, and finally, bruised, folds his hands. 'You are no ordinary man. You must be the Lord Himself — my Lord Rāma of long ago, who built the bridge to Laṅkā.'")
-	await say(jb, "My Lord! The same Lord who killed Rāvaṇa — and I took You for a thief in my cave!", "bliss")
+	await narrate("Jāmbavān grows weaker, and finally, bruised, folds his hands. 'You are no ordinary man. You must be the Lord Himself - my Lord Rāma of long ago, who built the bridge to Laṅkā.'")
+	await say(jb, "My Lord! The same Lord who killed Rāvaṇa - and I took You for a thief in my cave!", "bliss")
 	await say(kc, "I came for the jewel, to clear My name. Jāmbavān, I want nothing else.", "smile")
 	await say(jb, "I will give the jewel, and something more: my daughter, Jāmbavatī.", "bliss")
 	keepsake("jewel")

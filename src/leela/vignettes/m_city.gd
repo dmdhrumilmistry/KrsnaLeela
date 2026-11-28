@@ -7,7 +7,7 @@ const META := {"title": "Explore the city", "spot": "sakhas", "era": ["mathura"]
 func play() -> void:
 	var s: Figure = cast["sridama"]
 	await begin(s)
-	await say(s, "{name}! Look at it — walls taller than Govardhana, gates of gold, and everyone wearing shoes. Shoes! Let's look around.", "happy")
+	await say(s, "{name}! Look at it - walls taller than Govardhana, gates of gold, and everyone wearing shoes. Shoes! Let's look around.", "happy")
 	await say(s, "We'll stay together. If we get lost, moo, and I'll moo back.", "mischief")
 	var spots := {
 		"sweets": {"at": "shop+0.6,1.4", "label": "A sweet shop", "icon": "keep_sweet"},
@@ -30,14 +30,14 @@ func _visit(id: String) -> void:
 		"sweets":
 			await narrate("Towers of laḍḍus, golden and round, stacked higher than your head. The shopkeeper eyes your dusty feet.")
 			var c := await ask("", "The shopkeeper says he'll trade one laḍḍu for a lump of fresh Vraja butter.", [
-				{"text": "Trade — and save the laḍḍu for Kṛṣṇa.", "cost": {"butter": 1}, "prema": 1},
+				{"text": "Trade - and save the laḍḍu for Kṛṣṇa.", "cost": {"butter": 1}, "prema": 1},
 				{"text": "No thanks. Mother Yaśodā's sweets are better.", "aff": {"elders": 1}},
 			])
 			if c == 0:
 				set_flag("saved_laddu", true)
 				await think("I'll keep it wrapped in a leaf until I see Him.")
 		"garlands":
-			await narrate("A garland seller is threading jasmine at astonishing speed. He tells you, glowing, that two cowherd boys came by and he gave them his best garlands — and they blessed him.")
+			await narrate("A garland seller is threading jasmine at astonishing speed. He tells you, glowing, that two cowherd boys came by and he gave them his best garlands - and they blessed him.")
 			await say(s, "Two cowherd boys! That's them! Even here, everyone loves them in one minute flat.", "happy")
 			affinity("sakha", 1)
 		"palace":

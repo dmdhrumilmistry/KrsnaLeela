@@ -190,7 +190,7 @@ func _build_hud() -> void:
 	for k in Game.AFFINITIES:
 		var box := HBoxContainer.new()
 		box.add_theme_constant_override("separation", 2)
-		box.tooltip_text = "%s — %s" % [Game.AFFINITIES[k].name, Game.AFFINITIES[k].desc]
+		box.tooltip_text = "%s - %s" % [Game.AFFINITIES[k].name, Game.AFFINITIES[k].desc]
 		box.mouse_filter = Control.MOUSE_FILTER_PASS
 		box.add_child(icon_rect(Game.AFFINITIES[k].icon, 34))
 		var l := label("0", 22, INK)
@@ -198,7 +198,7 @@ func _build_hud() -> void:
 		row.add_child(box)
 		hud_badges[k] = l
 	var pbox := HBoxContainer.new()
-	pbox.tooltip_text = "Prema — your love for Kṛṣṇa"
+	pbox.tooltip_text = "Prema - your love for Kṛṣṇa"
 	pbox.add_child(icon_rect("prema", 34))
 	hud_prema = label("0", 22, VERMILION)
 	pbox.add_child(hud_prema)
@@ -570,7 +570,7 @@ func hide_dialogue() -> void:
 
 
 # --------------------------------------------------------------------------
-# Choices — the decision panel
+# Choices - the decision panel
 # --------------------------------------------------------------------------
 
 func _build_choice() -> void:

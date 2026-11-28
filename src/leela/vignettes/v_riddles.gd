@@ -11,9 +11,9 @@ const RIDDLES := [
 	{"q": "I am hollow, and full of holes, and I hold nothing at all. But kiss me, and I sing so sweetly the cows stop chewing. What am I?",
 		"a": ["A flute", "A sieve", "A bamboo basket", "A conch shell"],
 		"yes": "The flute! Empty things make the best music. Remember that, {name}."},
-	{"q": "You beat me and spin me and pull me all morning long. At the end I give you my heart — soft and white. What am I?",
+	{"q": "You beat me and spin me and pull me all morning long. At the end I give you my heart - soft and white. What am I?",
 		"a": ["Yogurt in the churning pot", "A drum", "A spinning top", "Balarāma's wrestling partner"],
-		"yes": "Yogurt! And its heart is butter — which is why I'm always looking for its heart."},
+		"yes": "Yogurt! And its heart is butter - which is why I'm always looking for its heart."},
 	{"q": "I run all day and never leave my bed. I'm dark, like someone you know, and I sing to Him whenever He comes near. What am I?",
 		"a": ["The Yamunā river", "A sleepy calf", "A dark cloud", "The road to Mathurā"],
 		"yes": "The Yamunā! She runs all day and still stays right here in Vraja."},
@@ -26,12 +26,12 @@ const RIDDLES := [
 	{"q": "I'm made of clay. I wear a rope necklace and hang from the ceiling to stay safe. And still a certain boy finds me. What am I?",
 		"a": ["A butter pot", "A swing", "A temple bell", "A bird's nest"],
 		"yes": "A butter pot! The rope was a good try. A mortar and a stool are a better one."},
-	{"q": "Who is the thief that the whole village chases — and when they catch Him, they feed Him even more?",
+	{"q": "Who is the thief that the whole village chases - and when they catch Him, they feed Him even more?",
 		"a": ["You, Kṛṣṇa!", "A monkey", "Balarāma", "The wind"],
 		"yes": "Shh! Shh! The answer is… a monkey. Definitely a monkey. Say it with Me."},
 	{"q": "I'm a ball of gold that grows on a tree. Bees sing to me, and I smell of rain. What am I?",
 		"a": ["A kadamba flower", "A mango", "The sun", "A laḍḍu"],
-		"yes": "A kadamba flower! My favourite tree to climb — and to jump from."},
+		"yes": "A kadamba flower! My favourite tree to climb - and to jump from."},
 	{"q": "I go to the forest every morning and come home every evening, and I never take a single step. What am I?",
 		"a": ["Your lunch bundle", "A bird", "The sun", "A cart"],
 		"yes": "Your lunch bundle! It rides on your stick. Mine never comes home full."},
@@ -42,7 +42,7 @@ func play() -> void:
 	var k: Figure = krsna
 	await begin(k)
 	await say(k, "{name}! You look like someone with a sharp mind today. Let's test it.", "mischief")
-	await say(k, "Three riddles. Get them right and you're the cleverest cowherd in Vraja — after Me, of course.", "smile")
+	await say(k, "Three riddles. Get them right and you're the cleverest cowherd in Vraja - after Me, of course.", "smile")
 	var order := range(RIDDLES.size())
 	order.shuffle()
 	var score := 0
@@ -52,19 +52,19 @@ func play() -> void:
 		var answer: String = opts[0]
 		opts.shuffle()
 		var ok := await quiz(k, rd.q, opts, opts.find(answer), rd.yes,
-			"Ha! No, no — it's %s. Think about it… you'll laugh in a moment." % answer.to_lower())
+			"Ha! No, no - it's %s. Think about it… you'll laugh in a moment." % answer.to_lower())
 		if ok:
 			score += 1
 			emote(player, "star")
 	if score == 3:
-		await say(k, "All three! I'll have to find harder ones. Here — a reward from My own secret supply.", "happy")
+		await say(k, "All three! I'll have to find harder ones. Here - a reward from My own secret supply.", "happy")
 		emote(k, "butter")
 		item("butter", 1)
 	elif score == 0:
-		await say(k, "Not one! Never mind — you were thinking about lunch. I could tell.", "mischief")
+		await say(k, "Not one! Never mind - you were thinking about lunch. I could tell.", "mischief")
 	else:
 		await say(k, "%d out of three. Not bad for someone who just woke up." % score, "smile")
-	var c := await ask(k, "Now it's your turn. Ask Me one — try to stump Me!", [
+	var c := await ask(k, "Now it's your turn. Ask Me one - try to stump Me!", [
 		{"text": "\"What is darker than a monsoon cloud, and sweeter than butter?\"", "prema": 1,
 			"reply": "Hmm… a cloud made of butter? No? …Oh. Oh! You mean Me. That's not a riddle, that's flattery.", "reply_expr": "bliss"},
 		{"text": "\"What has four legs in the morning and none at night?\"", "aff": {"sakha": 1},
@@ -74,5 +74,5 @@ func play() -> void:
 	])
 	if c == 0:
 		emote(k, "love")
-	await say(k, "Come back tomorrow. I'll have a riddle not even Balarāma can answer — and he knows everything. He says.", "smile")
+	await say(k, "Come back tomorrow. I'll have a riddle not even Balarāma can answer - and he knows everything. He says.", "smile")
 	await leave()

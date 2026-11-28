@@ -1,6 +1,6 @@
 class_name Interlude
 extends Leela
-## "A day in Vraja" — played between chapters. You wake in the village and
+## "A day in Vraja" - played between chapters. You wake in the village and
 ## choose whom to spend the day with; each visit is a small vignette full of
 ## decisions, Kṛṣṇa's questions, games and chores. Your choices shape your
 ## bonds (affinities) and sometimes how later chapters greet you.
@@ -119,4 +119,4 @@ func _morning_line(era: String) -> String:
 func _evening_line(era: String) -> String:
 	match era:
 		"uddhava", "viraha", "remembrance": return "Evening. Lamps are lit, and someone has news."
-	return "Evening comes — and with it, a day Vraja will remember forever."
+	return "Evening comes - and with it, a day Vraja will remember forever."

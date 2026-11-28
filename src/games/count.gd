@@ -1,5 +1,5 @@
 extends MiniGame
-## 3D: animals walk across the stage one after another — count them, then answer.
+## 3D: animals walk across the stage one after another - count them, then answer.
 ## params: animal (rig id, default "calf"), total (default 7), question,
 ##   rows (how many separate paths, default 3)
 ## result: correct (bool), won (= correct), score (1.0 right, 0.5 off by one, else 0.2)

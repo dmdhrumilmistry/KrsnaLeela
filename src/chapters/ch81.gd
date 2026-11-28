@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.81 — The Lord blesses Sudāmā.
+## SB 10.81 - The Lord blesses Sudāmā.
 
 const INFO := {
 	"remembrance": "One handful of flat rice, and a hut became a palace. Sudāmā never asked, and so he received everything.",
@@ -15,7 +15,7 @@ func play() -> void:
 	var p := me("seat_front")
 	pose(p, "sit")
 	await cam("fire", 8.0, 0.01)
-	await say(t, "Last night: Sudāmā, ashamed, hid the bundle. But Kṛṣṇa — who sees into every heart — knew.", "smile")
+	await say(t, "Last night: Sudāmā, ashamed, hid the bundle. But Kṛṣṇa - who sees into every heart - knew.", "smile")
 	await say(yas, "Of course He knew. When He was small He knew where every butter-pot was hidden.", "smile")
 	await scene("hall", {"time": "noon", "music": "dvaraka", "mood": "gold", "vision": true})
 	var k := actor("krsna_prince", "throne+-1,0", {"state": "sit"})
@@ -23,7 +23,7 @@ func play() -> void:
 	var sud := actor("sudama", "throne+-2.5,0.8", {"name": "Sudāmā", "state": "sit"})
 	await cam("throne", 7.0, 0.01)
 	await say(k, "What is this you hold behind you, dear friend? I think it is exactly what I'm hungry for.", "mischief")
-	var c := await ask("", "Sudāmā is shy. What do you do — you, who are watching from the corner?", [
+	var c := await ask("", "Sudāmā is shy. What do you do - you, who are watching from the corner?", [
 		{"text": "Whisper: \"Give it to Him, He wants it.\"", "aff": {"sakha": 1}, "prema": 1},
 		{"text": "Stay quiet and let him decide.", "aff": {"elders": 1}},
 		{"text": "Walk over and hand it to Kṛṣṇa yourself.", "aff": {"gopi": 1}, "prema": 1},
@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("Kṛṣṇa snatches the bundle, opens the torn cloth, and takes a handful of the flat rice. He pops it in His mouth.")
 	await say(k, "Mm! This is the sweetest thing I've tasted. This makes Me content, and the whole universe with Me.", "bliss")
 	var r := await play_game("offer", {"title": "What would you pack for Kṛṣṇa?", "items": [{"icon": "keep_rice", "name": "Flat rice", "good": true}, {"icon": "item_butter", "name": "Butter", "good": true}, {"icon": "keep_sweet", "name": "A sweet", "good": true}, {"icon": "keep_jewel", "name": "A jewel", "good": false}], "need": 3})
-	await narrate("He takes a second handful — and Rukmiṇī, the goddess of fortune, gently grips His wrist: one handful is enough, she says, for all fortune already rests on His being pleased.")
+	await narrate("He takes a second handful - and Rukmiṇī, the goddess of fortune, gently grips His wrist: one handful is enough, she says, for all fortune already rests on His being pleased.")
 	await say(rk, "That is enough, my Lord. One has already made him richer than he could dream.", "smile")
 	await narrate("Sudāmā stays the night. He asks for nothing. He does not even think of asking. The next morning, honoured by Kṛṣṇa, he starts for home, too shy to ask for anything.")
 	await scene("gokula", {"time": "dawn", "music": "vraja_morning", "mood": "gold", "vision": true})

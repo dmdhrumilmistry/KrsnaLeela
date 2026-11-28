@@ -15,7 +15,7 @@ func play() -> void:
 	face(k, player)
 	var c := await ask(su, "Whose team are you on, {name}?", [
 		{"text": "Kṛṣṇa's team!", "prema": 1},
-		{"text": "Balarāma's team — somebody has to give Him a challenge.", "aff": {"sakha": 1}},
+		{"text": "Balarāma's team - somebody has to give Him a challenge.", "aff": {"sakha": 1}},
 	])
 	var captain: Figure = k if c == 0 else b
 	await say(captain, "Good! With {name} on our side we can't lose. Probably.", "happy")
@@ -25,7 +25,7 @@ func play() -> void:
 	pose(player, "idle")
 	var won: bool = r.score >= 0.5
 	if won:
-		await say(captain, "We won! {name} didn't wobble once. Well — once.", "happy")
+		await say(captain, "We won! {name} didn't wobble once. Well - once.", "happy")
 		affinity("sakha", 1)
 	else:
 		await say(captain, "We lost! Never mind. Now we get to carry the winners, which is just as much fun if you think about it.", "smile")
@@ -35,6 +35,6 @@ func play() -> void:
 		prema(1)
 	await ask(su, "Same teams tomorrow?", [
 		{"text": "Same teams!", "aff": {"sakha": 1}},
-		{"text": "Mix them up — everyone should get a turn with Kṛṣṇa.", "prema": 1},
+		{"text": "Mix them up - everyone should get a turn with Kṛṣṇa.", "prema": 1},
 	])
 	await leave()

@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.47 — The Bhramara-gītā (song of the bee).
+## SB 10.47 - The Bhramara-gītā (song of the bee).
 ## Read: https://vedabase.io/en/library/sb/10/47/
 
 const INFO := {
@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("(What the gopī says is her own, and it was spoken so long ago that no one can say the words exactly. This is what {name} remembers.)")
 	await say(ga, "O bee, stay away from my feet. Your whiskers are yellow from the saffron of His garland, the garland that lay on another woman's breast.", "angry")
 	await say(ga, "You are black, and He is black. You sip honey and fly away, and so does He. Such is a friend, my dear, who tastes and abandons.", "sad")
-	await say(ga, "Why does He sing of us in the city? He who drank from our lips and then left — why does He sing? Do you sing the same song, bee, to every flower?", "cry")
+	await say(ga, "Why does He sing of us in the city? He who drank from our lips and then left - why does He sing? Do you sing the same song, bee, to every flower?", "cry")
 	var d := await ask("", "The gopī's voice breaks. The bee circles, humming. Uddhava is silent. What does {name} say?", [
 		{"text": "\"Don't be angry. He loves you.\"", "aff": {"gopi": 1}, "prema": 1, "reply": "Hush, child. Anger is only the form love takes when it waits too long.", "reply_expr": "cry"},
 		{"text": "\"Ask the bee to take your message to Him.\"", "aff": {"sakha": 1}, "reply": "Yes… yes, he will have to carry it. A bee flies fast.", "reply_expr": "sad"},
@@ -48,8 +48,8 @@ func play() -> void:
 	await say(u, "I will tell Him exactly what you said.", "cry")
 
 	# The message
-	await narrate("The gopīs fall silent. Uddhava turns to you, {name}. He is about to ride back to Mathurā — but not yet.")
-	await say(u, "I will stay a few more weeks, to hear all the songs of Vraja. But when I go, I will carry something from Vraja to Kṛṣṇa — and you are the one who knows Vraja's heart best. What shall I tell Him?", "smile")
+	await narrate("The gopīs fall silent. Uddhava turns to you, {name}. He is about to ride back to Mathurā - but not yet.")
+	await say(u, "I will stay a few more weeks, to hear all the songs of Vraja. But when I go, I will carry something from Vraja to Kṛṣṇa - and you are the one who knows Vraja's heart best. What shall I tell Him?", "smile")
 	var m := await ask("", "What message will you send back to Kṛṣṇa?", [
 		{"text": "\"Please come home. We are waiting.\"", "aff": {"gopi": 1}, "prema": 1, "flag": "message_to_krsna_home"},
 		{"text": "\"We are well. We hope You are happy too.\"", "aff": {"elders": 1}, "prema": 1, "flag": "message_to_krsna_well"},

@@ -8,10 +8,10 @@ func play() -> void:
 	var k: Figure = krsna
 	var y: Figure = cast["yasoda"]
 	await begin(k, 1.6, 0.4)
-	await narrate("Kṛṣṇa has decided that crawling is for babies. He pulls Himself up on your arm and stands — wobbling, ankle-bells jingling, extremely pleased.")
+	await narrate("Kṛṣṇa has decided that crawling is for babies. He pulls Himself up on your arm and stands - wobbling, ankle-bells jingling, extremely pleased.")
 	pose(k, "idle")
 	expr(k, "happy")
-	await say(y, "{name}, help Him practise! Kneel a little way off and call Him to you. Not too far — those legs are new.", "smile")
+	await say(y, "{name}, help Him practise! Kneel a little way off and call Him to you. Not too far - those legs are new.", "smile")
 	var c := await ask("", "How will you coax Him to walk to you?", [
 		{"text": "Hold out your arms wide.", "prema": 1},
 		{"text": "Hold up a lump of butter.", "cost": {"butter": 1}, "aff": {"elders": 1}},
@@ -37,7 +37,7 @@ func play() -> void:
 				await narrate("He makes it all the way to you, grabs %s, and laughs as if He has conquered the world." % lure)
 			"mother":
 				pose(y, "hug")
-				await narrate("This time He walks straight past you — into His mother's arms.")
+				await narrate("This time He walks straight past you - into His mother's arms.")
 				await say(y, "My little walker! Soon I won't be able to catch You at all.", "bliss")
 				pose(y, "churn")
 		pose(player, "idle"))

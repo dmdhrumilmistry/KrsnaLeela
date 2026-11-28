@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Śrīdāmā is making clay animals for the baby. Help him — and choose a gift.
+## Śrīdāmā is making clay animals for the baby. Help him - and choose a gift.
 
 const META := {"title": "Clay toys with Śrīdāmā", "spot": "sakhas", "era": ["gokula"], "from": 6, "to": 10, "repeat": true}
 
@@ -10,7 +10,7 @@ func play() -> void:
 	await begin(s)
 	pose(s, "sit")
 	pose(player, "sit")
-	await say(s, "{name}! Look — I made a cow. Well, it was a cow. Now it's more of a potato with ears.", "happy")
+	await say(s, "{name}! Look - I made a cow. Well, it was a cow. Now it's more of a potato with ears.", "happy")
 	await say(s, "Let's make a whole herd for the baby! I lined them all up to dry… but the wind mixed them up. Help me find the pairs.", "smile")
 	var r := await play_game("memory", {"title": "Match the clay toys", "icons": ["aff_cows", "item_butter", "keep_feather", "keep_flute", "lotus", "keep_bell"], "seconds": 60})
 	if r.won:
@@ -19,7 +19,7 @@ func play() -> void:
 	else:
 		await say(s, "Never mind. Half of them look the same anyway.", "smile")
 	var c := await ask(s, "Which one should we give to Him?", [
-		{"text": "The little clay cow — every cowherd needs a cow.", "aff": {"cows": 1}},
+		{"text": "The little clay cow - every cowherd needs a cow.", "aff": {"cows": 1}},
 		{"text": "The clay butter pot. He'll understand.", "aff": {"sakha": 1}},
 		{"text": "The peacock. It's a bit lopsided, but it's beautiful.", "aff": {"forest": 1}},
 		{"text": "All of them. Why choose?", "prema": 1},
@@ -38,7 +38,7 @@ func play() -> void:
 	await say(s, "He likes us! {name}, when He's bigger, we'll take the real calves out together. You, me, and Him. Promise?", "happy")
 	await ask(s, "", [
 		{"text": "Promise.", "aff": {"sakha": 1}},
-		{"text": "Promise — and Balarāma too.", "aff": {"sakha": 1}},
+		{"text": "Promise - and Balarāma too.", "aff": {"sakha": 1}},
 	])
 	pose(s, "idle")
 	await leave()

@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.41 — Kṛṣṇa and Balarāma enter Mathurā; washerman, weaver, Sudāmā the florist.
+## SB 10.41 - Kṛṣṇa and Balarāma enter Mathurā; washerman, weaver, Sudāmā the florist.
 ## Read: https://vedabase.io/en/library/sb/10/41/
 
 const INFO := {
@@ -56,10 +56,10 @@ func play() -> void:
 	# weaver
 	await narrate("The cowherd friends leave with their bundle. But a weaver soon runs up and, without being asked, dresses the brothers in splendid, perfectly fitting robes and ornaments.")
 	var wv := actor("brahmana", "street+2,1", {"name": "Weaver"})
-	await say(wv, "These sleeves — yes — and this gold border! I have waited my whole life to dress someone as beautiful as You.", "bliss")
+	await say(wv, "These sleeves - yes - and this gold border! I have waited my whole life to dress someone as beautiful as You.", "bliss")
 	await say(k, "{name}, he did not ask for anything. What shall we give him?", "smile")
 	await ask(k, "", [
-		{"text": "A blessing — that he'll be rich and happy.", "aff": {"elders": 1}, "prema": 1, "reply": "He will have wealth, strength, memory — and in the end, Me. Done.", "reply_expr": "bliss"},
+		{"text": "A blessing - that he'll be rich and happy.", "aff": {"elders": 1}, "prema": 1, "reply": "He will have wealth, strength, memory - and in the end, Me. Done.", "reply_expr": "bliss"},
 		{"text": "A hug.", "aff": {"gopi": 1}, "reply": "A hug and a blessing. He is already full.", "reply_expr": "happy"},
 	])
 	remove(wv)
@@ -75,12 +75,12 @@ func play() -> void:
 	var bl := await ask(k, "Sudāmā has done everything right. What blessing shall we give?", [
 		{"text": "That he always remembers Kṛṣṇa.", "prema": 1, "reply": "Yes. And that he is never poor in friendship.", "reply_expr": "bliss"},
 		{"text": "That his garlands never fade.", "aff": {"gopi": 1}, "reply": "A Sudāmā garland will stay fresh for a thousand years, then.", "reply_expr": "happy"},
-		{"text": "That he has many customers!", "aff": {"sakha": 1}, "reply": "He will — everyone in Mathurā will want flowers by tomorrow.", "reply_expr": "mischief"},
+		{"text": "That he has many customers!", "aff": {"sakha": 1}, "reply": "He will - everyone in Mathurā will want flowers by tomorrow.", "reply_expr": "mischief"},
 	])
 	await say(k, "Sudāmā, ask for any boon.", "smile")
 	await say(sd, "Only that my heart stays fixed on You, that I may be a friend to Your friends, and kind to every living creature.", "bliss")
 	flash(Color(1, 0.95, 0.8))
-	await narrate("The Lord grants him strength, long life, beauty and everything he could want — and a mind that rests on Kṛṣṇa. Sudāmā goes back to his flowers, a new man.")
+	await narrate("The Lord grants him strength, long life, beauty and everything he could want - and a mind that rests on Kṛṣṇa. Sudāmā goes back to his flowers, a new man.")
 	keepsake("garland")
 	set_flag("sudama_florist", true)
 	remember("In Mathurā the washerman said no, the weaver and Sudāmā said yes. Kṛṣṇa taught me that love needs only one kind word at the door.")

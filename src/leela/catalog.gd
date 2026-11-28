@@ -6,8 +6,8 @@ extends RefCounted
 ## project in plain words. Read the chapters themselves at
 ## https://vedabase.io/en/library/sb/10/
 ##
-## mode: "lived" — you are there as a Vrajavāsī;
-##       "told"  — you hear it in Vraja from someone who was there.
+## mode: "lived" - you are there as a Vrajavāsī;
+##       "told"  - you hear it in Vraja from someone who was there.
 
 const CHAPTERS := {
 	1: {"title": "The Advent of Lord Kṛṣṇa: Introduction", "place": "Mathurā", "mode": "told",
@@ -25,9 +25,9 @@ const CHAPTERS := {
 	7: {"title": "The Killing of the Demon Tṛṇāvarta", "place": "Gokula", "mode": "lived",
 		"summary": "At a festival for the baby's first turning-over, a little kick from Kṛṣṇa topples a heavy handcart. Later the demon Tṛṇāvarta carries Him off in a whirlwind of dust, but the baby grows heavy as a mountain and the demon falls dead. Yaśodā sees the universe in His yawning mouth."},
 	8: {"title": "Lord Kṛṣṇa Shows the Universal Form Within His Mouth", "place": "Gokula", "mode": "lived",
-		"summary": "Garga Muni secretly names the two boys Kṛṣṇa and Balarāma. The brothers crawl, then walk and toddle through Gokula; they steal butter and feed the monkeys. When friends report that Kṛṣṇa ate dirt, Yaśodā looks in His mouth and sees the whole cosmos — then forgets, and simply loves her son."},
+		"summary": "Garga Muni secretly names the two boys Kṛṣṇa and Balarāma. The brothers crawl, then walk and toddle through Gokula; they steal butter and feed the monkeys. When friends report that Kṛṣṇa ate dirt, Yaśodā looks in His mouth and sees the whole cosmos - then forgets, and simply loves her son."},
 	9: {"title": "Mother Yaśodā Binds Lord Kṛṣṇa", "place": "Gokula", "mode": "lived",
-		"summary": "Yaśodā leaves Kṛṣṇa to save the milk boiling over; He breaks the yogurt pot in anger and runs off with butter. She chases Him with a stick and tries to tie Him to a mortar, but every rope is two fingers short — until He sees her tired and lets Himself be bound. He is Dāmodara, tied at the waist by love."},
+		"summary": "Yaśodā leaves Kṛṣṇa to save the milk boiling over; He breaks the yogurt pot in anger and runs off with butter. She chases Him with a stick and tries to tie Him to a mortar, but every rope is two fingers short - until He sees her tired and lets Himself be bound. He is Dāmodara, tied at the waist by love."},
 	10: {"title": "The Deliverance of the Yamala-arjuna Trees", "place": "Gokula", "mode": "lived",
 		"summary": "Dragging the mortar, little Kṛṣṇa crawls between two arjuna trees and pulls them down with a crash. Out step Nalakūvara and Maṇigrīva, sons of Kuvera, cursed long ago by Nārada for their arrogance; they offer prayers and depart. The cowherds cannot believe a child did this."},
 	11: {"title": "The Childhood Pastimes of Kṛṣṇa", "place": "Gokula → Vṛndāvana", "mode": "lived",
@@ -141,13 +141,13 @@ const CHAPTERS := {
 	65: {"title": "Lord Balarāma Visits Vṛndāvana", "place": "Vṛndāvana", "mode": "lived",
 		"summary": "Balarāma returns to Vraja. Everyone embraces Him and asks for news; the gopīs ask whether Kṛṣṇa ever remembers them. He stays two months. One night He calls the Yamunā to Him; when she does not come He drags her with His plough, and she bows."},
 	66: {"title": "Pauṇḍraka, the False Vāsudeva", "place": "Kāśī", "mode": "told",
-		"summary": "King Pauṇḍraka dresses up as Kṛṣṇa — false arms, conch, disc — and demands that the real Vāsudeva give up His title. Kṛṣṇa obliges in battle and beheads him, and the king of Kāśī as well. The Kāśī king's son Sudakṣiṇa invokes a fire-demon against Dvārakā; the Sudarśana disc turns it back and it burns Sudakṣiṇa and Vārāṇasī."},
+		"summary": "King Pauṇḍraka dresses up as Kṛṣṇa - false arms, conch, disc - and demands that the real Vāsudeva give up His title. Kṛṣṇa obliges in battle and beheads him, and the king of Kāśī as well. The Kāśī king's son Sudakṣiṇa invokes a fire-demon against Dvārakā; the Sudarśana disc turns it back and it burns Sudakṣiṇa and Vārāṇasī."},
 	67: {"title": "Lord Balarāma Slays Dvivida Gorilla", "place": "Raivataka hill", "mode": "told",
 		"summary": "The ape Dvivida, friend of Naraka, terrorises the land. He mocks Balarāma and the women at Raivataka hill; Balarāma kills him with a blow of His bare hands."},
 	68: {"title": "The Marriage of Sāmba", "place": "Hastināpura", "mode": "told",
 		"summary": "Kṛṣṇa's son Sāmba carries off Duryodhana's daughter and is captured by the Kauravas. Balarāma comes to make peace; insulted, He hooks the city with His plough and begins to drag it into the Gaṅgā until they beg forgiveness."},
 	69: {"title": "Nārada Muni Visits Lord Kṛṣṇa's Palaces in Dvārakā", "place": "Dvārakā", "mode": "told",
-		"summary": "Nārada wonders how Kṛṣṇa manages sixteen thousand queens. In palace after palace he finds Kṛṣṇa busy with a different duty — and always welcoming Nārada as if seeing him for the first time."},
+		"summary": "Nārada wonders how Kṛṣṇa manages sixteen thousand queens. In palace after palace he finds Kṛṣṇa busy with a different duty - and always welcoming Nārada as if seeing him for the first time."},
 	70: {"title": "Lord Kṛṣṇa's Daily Activities", "place": "Dvārakā", "mode": "told",
 		"summary": "Kṛṣṇa rises before dawn, meditates, bathes, gives away cows and sits in the assembly. A messenger arrives from kings imprisoned by Jarāsandha; Nārada arrives with Yudhiṣṭhira's invitation to the Rājasūya sacrifice."},
 	71: {"title": "The Lord Travels to Indraprastha", "place": "Indraprastha", "mode": "told",
@@ -159,7 +159,7 @@ const CHAPTERS := {
 	74: {"title": "The Deliverance of Śiśupāla at the Rājasūya Sacrifice", "place": "Indraprastha", "mode": "told",
 		"summary": "At Yudhiṣṭhira's great sacrifice, Kṛṣṇa is chosen for the first worship. Śiśupāla insults Him bitterly; Kṛṣṇa stays silent until Śiśupāla draws his sword, and then His disc takes his head, and his soul is seen to merge into the Lord."},
 	75: {"title": "Duryodhana Humiliated", "place": "Indraprastha", "mode": "told",
-		"summary": "Everyone serves at the sacrifice. Duryodhana, jealous of the Pāṇḍavas' magical palace, mistakes water for floor and floor for water and is laughed at — the seed of the great war."},
+		"summary": "Everyone serves at the sacrifice. Duryodhana, jealous of the Pāṇḍavas' magical palace, mistakes water for floor and floor for water and is laughed at - the seed of the great war."},
 	76: {"title": "The Battle Between Śālva and the Vṛṣṇis", "place": "Dvārakā", "mode": "told",
 		"summary": "Śiśupāla's friend Śālva obtains a flying iron city from the demon Maya and attacks Dvārakā while Kṛṣṇa is away. Pradyumna leads the defence and is wounded; his charioteer carries him from the field."},
 	77: {"title": "Lord Kṛṣṇa Slays the Demon Śālva", "place": "Above the sea", "mode": "told",
@@ -171,9 +171,9 @@ const CHAPTERS := {
 	80: {"title": "The Brāhmaṇa Sudāmā Visits Lord Kṛṣṇa in Dvārakā", "place": "Dvārakā", "mode": "told",
 		"summary": "Kṛṣṇa's poor schoolmate Sudāmā, urged by his wife, walks to Dvārakā with a little flat rice wrapped in cloth. Kṛṣṇa leaps from Rukmiṇī's bed to embrace him, washes his feet, and they remember their school days in the forest."},
 	81: {"title": "The Lord Blesses Sudāmā Brāhmaṇa", "place": "Dvārakā", "mode": "told",
-		"summary": "Kṛṣṇa finds the hidden bundle and eats a handful of the flat rice with delight; Rukmiṇī stops Him from eating a second. Sudāmā asks for nothing and walks home — to find a palace where his hut stood."},
+		"summary": "Kṛṣṇa finds the hidden bundle and eats a handful of the flat rice with delight; Rukmiṇī stops Him from eating a second. Sudāmā asks for nothing and walks home - to find a palace where his hut stood."},
 	82: {"title": "Kṛṣṇa and Balarāma Meet the Inhabitants of Vṛndāvana", "place": "Kurukṣetra", "mode": "lived",
-		"summary": "For a solar eclipse, people from every land gather at Kurukṣetra — the Yadus from Dvārakā and the cowherds from Vraja. After so many years Nanda and Yaśodā hold their sons again. The gopīs see Kṛṣṇa, and take Him into their hearts."},
+		"summary": "For a solar eclipse, people from every land gather at Kurukṣetra - the Yadus from Dvārakā and the cowherds from Vraja. After so many years Nanda and Yaśodā hold their sons again. The gopīs see Kṛṣṇa, and take Him into their hearts."},
 	83: {"title": "Draupadī Meets the Queens of Kṛṣṇa", "place": "Kurukṣetra", "mode": "lived",
 		"summary": "Kṛṣṇa asks after Yudhiṣṭhira and his relatives. Draupadī asks Kṛṣṇa's queens how each came to marry Him, and they tell their stories."},
 	84: {"title": "The Sages' Teachings at Kurukṣetra", "place": "Kurukṣetra", "mode": "lived",
@@ -181,7 +181,7 @@ const CHAPTERS := {
 	85: {"title": "Lord Kṛṣṇa Instructs Vasudeva and Retrieves Devakī's Sons", "place": "Dvārakā", "mode": "told",
 		"summary": "Vasudeva, understanding his son is God, praises Him; Kṛṣṇa gently teaches him. Devakī asks to see the six sons Kaṁsa killed, and Kṛṣṇa and Balarāma bring them back from the lower worlds; they drink their mother's milk and are freed."},
 	86: {"title": "Arjuna Kidnaps Subhadrā, and Kṛṣṇa Blesses His Devotees", "place": "Dvārakā & Mithilā", "mode": "told",
-		"summary": "Arjuna, disguised as a sannyāsī, wins and carries off Subhadrā with Kṛṣṇa's blessing. Kṛṣṇa then visits two devotees in Mithilā at once — King Bahulāśva and the poor brāhmaṇa Śrutadeva — staying with each."},
+		"summary": "Arjuna, disguised as a sannyāsī, wins and carries off Subhadrā with Kṛṣṇa's blessing. Kṛṣṇa then visits two devotees in Mithilā at once - King Bahulāśva and the poor brāhmaṇa Śrutadeva - staying with each."},
 	87: {"title": "The Prayers of the Personified Vedas", "place": "Beyond the worlds", "mode": "told",
 		"summary": "Asked how words can describe what is beyond words, Śukadeva tells how the Vedas themselves, like bards waking a king, sing to the Lord at the dawn of creation: everything points to Him."},
 	88: {"title": "Lord Śiva Saved from Vṛkāsura", "place": "The Himālayas", "mode": "told",
@@ -189,7 +189,7 @@ const CHAPTERS := {
 	89: {"title": "Kṛṣṇa and Arjuna Retrieve a Brāhmaṇa's Sons", "place": "Dvārakā → the spiritual world", "mode": "told",
 		"summary": "Bhṛgu tests the three great gods and finds Viṣṇu most tolerant. In Dvārakā a brāhmaṇa loses nine newborn sons; Arjuna vows to save the tenth and fails. Kṛṣṇa drives Arjuna beyond the universe to Mahā-Viṣṇu, who returns all the boys."},
 	90: {"title": "Summary of Lord Kṛṣṇa's Glories", "place": "Dvārakā & Vraja", "mode": "told",
-		"summary": "Kṛṣṇa lives in Dvārakā with His queens and descendants, and Śukadeva closes the canto by summing up His glories — the one who lives in Vraja, who moves among the cowherds, and who is victorious forever."},
+		"summary": "Kṛṣṇa lives in Dvārakā with His queens and descendants, and Śukadeva closes the canto by summing up His glories - the one who lives in Vraja, who moves among the cowherds, and who is victorious forever."},
 }
 
 

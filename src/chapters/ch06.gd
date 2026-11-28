@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.6 — The Killing of the Demon Pūtanā.
+## SB 10.6 - The Killing of the Demon Pūtanā.
 ## Read: https://vedabase.io/en/library/sb/10/6/
 
 const INFO := {
@@ -29,7 +29,7 @@ func play() -> void:
 		await think("I promised Nanda Bābā I'd guard Him. This is guarding. Sort of.")
 	await walk(p, "door+2,1.2")
 	face(p, kb)
-	var r := await play_game("tap", {"title": "Rock the cradle", "hint": "Rock gently and steadily — tap, tap — until the baby sleeps.", "icon": "heart", "taps": 16, "seconds": 9.0, "sound": "chime"})
+	var r := await play_game("tap", {"title": "Rock the cradle", "hint": "Rock gently and steadily - tap, tap - until the baby sleeps.", "icon": "heart", "taps": 16, "seconds": 9.0, "sound": "chime"})
 	if r.won:
 		pose(kb, "sleep")
 		await think("His eyes have closed. He's smiling in His sleep.")
@@ -59,24 +59,24 @@ func play() -> void:
 		await walk(p, "door+2.4,1.4", true)
 		await say(y, "A visitor? How lovely! Let her in, let her in!", "happy")
 	await walk(pu, "door+1.8,0.9")
-	await narrate("Nobody stops her. She walks straight into Nanda's house, to the bed where the baby lies — His great power hidden like fire under ash.")
+	await narrate("Nobody stops her. She walks straight into Nanda's house, to the bed where the baby lies - His great power hidden like fire under ash.")
 	expr(kb, "worried")
 	await narrate("The baby knows exactly who she is. He squeezes His eyes shut, as if afraid.")
 	pose(pu, "sit")
 	pose(kb, "idle")
 	kb.teleport("door+1.4,0.9")
 	await narrate("She lifts Him onto her lap like someone picking up a sleeping snake, thinking it's a rope. Yaśodā and Rohiṇī watch, charmed. Such a kind lady.")
-	await think("Something smells wrong. Bitter — like crushed poison-leaves. Why does nobody else notice?")
+	await think("Something smells wrong. Bitter - like crushed poison-leaves. Why does nobody else notice?")
 	var c2 := await ask("", "The lady is lifting the baby to feed Him.", [
 		{"text": "Tug at Yaśodā's sari.", "aff": {"elders": 1}},
 		{"text": "Reach out for the baby.", "prema": 1},
 		{"text": "Stay quiet. Grown-ups know best.", "aff": {"gopi": 1}},
 	])
 	if c2 == 0:
-		await say(y, "Shh, {name}. Don't be rude — she's being so kind.", "smile")
+		await say(y, "Shh, {name}. Don't be rude - she's being so kind.", "smile")
 	elif c2 == 1:
 		await say(pu, "Ah-ah. Not yet, child. He's mine for now.", "smile")
-	await narrate("She was like a sharp sword in a soft velvet sheath. She offered Him her milk — and she had smeared it with a deadly poison.")
+	await narrate("She was like a sharp sword in a soft velvet sheath. She offered Him her milk - and she had smeared it with a deadly poison.")
 
 	# --- He drinks her life away
 	music("danger")
@@ -84,7 +84,7 @@ func play() -> void:
 	await wait(0.6)
 	pose(pu, "scared")
 	expr(pu, "cry")
-	await narrate("The baby grips her with both little hands — and drinks. He drinks the poison. Then He keeps drinking, and draws out her very life.")
+	await narrate("The baby grips her with both little hands - and drinks. He drinks the poison. Then He keeps drinking, and draws out her very life.")
 	await say(pu, "Let go! Let me go! LET ME GO!", "cry")
 	shake(0.4)
 	sfx("rumble")
@@ -102,10 +102,10 @@ func play() -> void:
 	remove(kb)
 	kb = actor("krsna_baby", "path_east+-3.4,1.2", {"state": "crawl", "face": -1})
 	await cam("path_east+-3,0.5", 13.0, 1.5)
-	await narrate("And she falls — not as a lovely lady, but in her true shape: a monstrous body that flattens the trees for twelve miles around. Teeth like ploughshares. Nostrils like mountain caves. Hair the colour of copper.")
+	await narrate("And she falls - not as a lovely lady, but in her true shape: a monstrous body that flattens the trees for twelve miles around. Teeth like ploughshares. Nostrils like mountain caves. Hair the colour of copper.")
 	pose(g1, "idle")
 	pose(p, "idle")
-	await narrate("And right on top of her chest, crawling about as if it were a little hill, perfectly happy and not the least bit afraid — the baby.")
+	await narrate("And right on top of her chest, crawling about as if it were a little hill, perfectly happy and not the least bit afraid - the baby.")
 	var lt := fx("light", pu.head_position(), {"from": pu.head_position(), "to": kb.head_position()})
 	sfx("chime")
 	await wait(1.2)
@@ -117,7 +117,7 @@ func play() -> void:
 	await say(kb, "Ā! Ā-ā!", "happy")
 	await ask("", "He giggles and stretches His arms up to you, as if asking: wasn't that fun?", [
 		{"text": "Scoop Him up and run to Yaśodā.", "aff": {"elders": 1}},
-		{"text": "Laugh with Him — He's safe!", "aff": {"sakha": 1}, "prema": 1},
+		{"text": "Laugh with Him - He's safe!", "aff": {"sakha": 1}, "prema": 1},
 		{"text": "Shout for the gopīs to come.", "aff": {"gopi": 1}},
 	])
 	await walk_all([[y, "path_east+-4,1.4"], [ro, "path_east+-5,0.8"]], true)
@@ -127,14 +127,14 @@ func play() -> void:
 
 	# --- protections
 	var nani := actor("gopi_elder", "path_east+-6,1.8", {"name": "Nānī", "face": 1})
-	await say(nani, "Quick — bring the cows' tails, the cow-dust, the cow-dung! We'll protect Him the old way.", "worried")
+	await say(nani, "Quick - bring the cows' tails, the cow-dust, the cow-dung! We'll protect Him the old way.", "worried")
 	await narrate("The elder gopīs wave cows' tails all around Him. They wash Him, dust Him with earth from the cows' hooves, and mark twelve places on His little body with sacred clay, as tilaka.")
 	await say(nani, "{name}, steady hands. Help me draw the protecting mark on His forehead.", "calm")
 	var t := await play_game("trace", {"title": "The protecting tilaka", "hint": "Trace the mark slowly, the way Nānī shows you.", "shape": "tilak", "seconds": 30})
 	if t.score >= 0.6:
 		await say(nani, "Perfect. Straight as a lotus stem.", "smile")
 		affinity("elders", 1)
-	await say(nani, "May Aja guard His feet, Yajña His thighs, Keśava His heart, Viṣṇu His arms, Urukrama His face — and may the Lord guard Him in front, behind, sleeping, waking, sitting and running!", "bliss")
+	await say(nani, "May Aja guard His feet, Yajña His thighs, Keśava His heart, Viṣṇu His arms, Urukrama His face - and may the Lord guard Him in front, behind, sleeping, waking, sitting and running!", "bliss")
 	await narrate("The old gopīs are praying to the Lord to protect… the Lord. He listens to it all very seriously. Then Yaśodā feeds Him and lays Him down to sleep.")
 
 	# --- Nanda comes home
@@ -146,7 +146,7 @@ func play() -> void:
 	p = me("path_east+-6,1.8", {"face": 1})
 	await cam("path_east+-3,0.5", 13.0, 0.01)
 	await say(n, "What… what is this?! Is everyone safe? My son?", "surprised")
-	await say(upa, "Safe, brother. Safe and sleeping. This came for Him — and He finished it.", "calm")
+	await say(upa, "Safe, brother. Safe and sleeping. This came for Him - and He finished it.", "calm")
 	await say(n, "Vasudeva knew. He saw it coming all the way from Mathurā. He must be a great seer.", "surprised")
 	if flag("guard_gokula"):
 		var c3 := await ask(n, "{name}! Were you guarding Gokula, as you promised?", [
@@ -158,12 +158,12 @@ func play() -> void:
 	fx("smoke", body.global_position + Vector3(0, 1.5, 0), {"duration": 6.0})
 	await vanish(body, 2.0)
 	stop(fire)
-	var c4 := await ask("", "The smoke drifts over the village. You sniff — and blink in surprise.", [
+	var c4 := await ask("", "The smoke drifts over the village. You sniff - and blink in surprise.", [
 		{"text": "It smells like temple incense!", "prema": 1},
 		{"text": "It smells like sandalwood.", "aff": {"forest": 1}},
 		{"text": "It smells… sweet? How?", "aff": {"elders": 1}},
 	])
-	await say(upa, "Like aguru incense. She came to kill Him — but she offered Him milk, like a mother. Even that much, offered to Him, made her pure.", "calm")
+	await say(upa, "Like aguru incense. She came to kill Him - but she offered Him milk, like a mother. Even that much, offered to Him, made her pure.", "calm")
 	await narrate("Pūtanā wanted to kill the Lord, yet He gave her the place of a mother. Then what will He give to those who love Him truly, like Yaśodā, like the cows, like the gopīs?")
 	var kb2 := actor("krsna_baby", "door+1,0.8", {"state": "lie"})
 	await walk(n, "door+1.8,1")

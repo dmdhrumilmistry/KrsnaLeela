@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.25 — Lord Kṛṣṇa lifts Govardhana Hill.
+## SB 10.25 - Lord Kṛṣṇa lifts Govardhana Hill.
 ## Read: https://vedabase.io/en/library/sb/10/25/
 
 const INFO := {
@@ -14,13 +14,13 @@ var _hill_home := Transform3D.IDENTITY
 func play() -> void:
 	await open_card("The king of heaven has noticed that no one is worshiping him.")
 
-	# Indra's anger — a vision
+	# Indra's anger - a vision
 	await scene("heaven", {"time": "noon", "music": "danger", "mood": "storm", "vision": true})
 	var ind := actor("indra", "lotus+0,1", {"face": 1, "scale": 1.3})
 	await cam(ind, 6.0, 0.01)
 	await narrate("High above the clouds, Indra, king of the demigods and lord of rain, has seen the cowherds feed his offerings to a hill.")
 	await say(ind, "These forest people have grown fat and proud! They throw away my sacrifice on the word of a chattering child who thinks himself wise.", "angry")
-	await say(ind, "Sāṁvartaka clouds — you who drown the worlds at the end of time — go to Vraja! Destroy their pride and their cattle. I will follow on Airāvata with the winds.", "angry")
+	await say(ind, "Sāṁvartaka clouds - you who drown the worlds at the end of time - go to Vraja! Destroy their pride and their cattle. I will follow on Airāvata with the winds.", "angry")
 	sfx("thunder")
 	flash(Color(0.8, 0.85, 1.0))
 	shake(0.4)
@@ -44,7 +44,7 @@ func play() -> void:
 	await play_game("dodge", {"hazard": "hail", "seconds": 10.0, "density": 0.6})
 	var c := await ask("", "Everyone is screaming. What do you grab first?", [
 		{"text": "The little calf, shivering by the wall.", "aff": {"cows": 2}},
-		{"text": "The old gopī's hand — she can't see the path.", "aff": {"elders": 2}},
+		{"text": "The old gopī's hand - she can't see the path.", "aff": {"elders": 2}},
 		{"text": "Run for Kṛṣṇa!", "prema": 1, "aff": {"sakha": 1}},
 	])
 	if c == 0:
@@ -61,15 +61,15 @@ func play() -> void:
 		go(cw, k.global_position + Vector3(randf_range(0.8, 2.6), 0, randf_range(-1.2, 1.2)))
 	await narrate("The cows run to Kṛṣṇa and huddle around His feet, ducking their heads, trying to cover their calves with their bodies.")
 	walk_all([[n, k.global_position + Vector3(-1.4, 0, 0.6)], [y, k.global_position + Vector3(-2.2, 0, 1.2)], [ga, k.global_position + Vector3(-1.0, 0, 1.6)]])
-	await say(n, "Kṛṣṇa! Indra is angry — save the cows! Save us all!", "worried")
-	await say(ga, "You love those who love You. Please — there's nowhere else to go!", "cry")
-	await narrate("Kṛṣṇa looks at His people, drenched and shaking. He knows exactly whose doing this is. Indra thinks himself the master of the world — that pride must be broken. And these are His own family; He has promised to protect those who take shelter of Him.")
+	await say(n, "Kṛṣṇa! Indra is angry - save the cows! Save us all!", "worried")
+	await say(ga, "You love those who love You. Please - there's nowhere else to go!", "cry")
+	await narrate("Kṛṣṇa looks at His people, drenched and shaking. He knows exactly whose doing this is. Indra thinks himself the master of the world - that pride must be broken. And these are His own family; He has promised to protect those who take shelter of Him.")
 	pose(p, "idle")
 	await walk(p, k.global_position + Vector3(-0.6, 0, 1.2))
 	face(k, p)
 	var t := await ask(k, "{name}. Do you trust Me?", [
-		{"text": "With my whole life.", "prema": 2, "reply": "Then follow Me — and bring everyone.", "reply_expr": "calm"},
-		{"text": "Yes — but what can You do against the sky?", "aff": {"elders": 1}, "reply": "Watch. Come — everyone, to Govardhana!", "reply_expr": "mischief"},
+		{"text": "With my whole life.", "prema": 2, "reply": "Then follow Me - and bring everyone.", "reply_expr": "calm"},
+		{"text": "Yes - but what can You do against the sky?", "aff": {"elders": 1}, "reply": "Watch. Come - everyone, to Govardhana!", "reply_expr": "mischief"},
 		{"text": "Always. Let's go!", "aff": {"sakha": 1}, "prema": 1, "reply": "That's My {sakha}. Everyone, to the hill!", "reply_expr": "happy"},
 	])
 	stop(rain)
@@ -95,20 +95,20 @@ func play() -> void:
 	await cam("hill", 14.0, 0.01)
 	sfx("thunder")
 	shake(0.4)
-	await narrate("At the foot of Govardhana, Kṛṣṇa — seven years old — walks up to the hill, as if He were going to pick a flower.")
+	await narrate("At the foot of Govardhana, Kṛṣṇa - seven years old - walks up to the hill, as if He were going to pick a flower.")
 	await cam(k2, 7.0, 1.0)
 	await say(k2, "Hold on, Govardhana. Today you become an umbrella.", "mischief")
 	pose(k2, "lift")
 	sfx("rumble")
 	shake(0.8)
-	await narrate("He slips one hand under the great hill — and lifts it. The way a child lifts a mushroom out of the grass.")
+	await narrate("He slips one hand under the great hill - and lifts it. The way a child lifts a mushroom out of the grass.")
 	await _lift(hill, k2, 3.0)
 	fx("dust", "under", {"amount": 60, "radius": 6.0})
 	fx("light", k2.head_position() + Vector3(0, 1.0, 0), {"amount": 20})
 	music("victory")
 	await cam(Vector3(0, 4.0, 0.5), 21.0, 1.5)
-	await caption("Giridhārī — the lifter of the hill.", 3.0)
-	await say(k2, "Mother! Father! Everyone of Vraja — come under! Bring the cows, the carts, everything. Don't be afraid — this hill won't fall. I'm holding it. Your rescue was arranged long ago.", "happy")
+	await caption("Giridhārī - the lifter of the hill.", 3.0)
+	await say(k2, "Mother! Father! Everyone of Vraja - come under! Bring the cows, the carts, everything. Don't be afraid - this hill won't fall. I'm holding it. Your rescue was arranged long ago.", "happy")
 	music("kirtan")
 	walk_all([[n2, "under+-2,0.6"], [y2, "under+-1.2,1.4"], [g1, "under+-3,1.8"], [g2, "under+2.4,1.6"], [ge2, "under+3,0.4"], [sd, "under+1.8,0.4"], [st, "under+3.4,1.8"]])
 	await play_game("herd", {"animal": "calf", "count": 3, "pen": "under", "objective": "Lead the calves in under the hill, out of the hail"})
@@ -125,12 +125,12 @@ func play() -> void:
 	pose(st, "hold")
 	await walk(p, "under+1,1")
 	pose(p, "hold")
-	var h := await play_game("hold", {"title": "Prop up Govardhana!", "hint": "Hold your stick steady against the rock — don't let it slip!", "seconds": 10.0, "difficulty": 0.5, "icon": "keep_stone"})
+	var h := await play_game("hold", {"title": "Prop up Govardhana!", "hint": "Hold your stick steady against the rock - don't let it slip!", "seconds": 10.0, "difficulty": 0.5, "icon": "keep_stone"})
 	pose(p, "idle")
 	face(k2, p)
 	expr(k2, "mischief")
-	var q := await ask(k2, "{name}! Thank goodness you came — My arm was getting SO tired. …Who's really holding it up, do you think?", [
-		{"text": "Us, of course! Look at my stick!", "aff": {"sakha": 2}, "reply": "Ha! Yes, you. Don't let go now — if you let go, it might fall!", "reply_expr": "laugh"},
+	var q := await ask(k2, "{name}! Thank goodness you came - My arm was getting SO tired. …Who's really holding it up, do you think?", [
+		{"text": "Us, of course! Look at my stick!", "aff": {"sakha": 2}, "reply": "Ha! Yes, you. Don't let go now - if you let go, it might fall!", "reply_expr": "laugh"},
 		{"text": "You are. We're just leaning on our sticks.", "prema": 1, "reply": "Shh. Don't tell Śrīdāmā. He's so proud of his stick.", "reply_expr": "mischief"},
 		{"text": "Both of us. Your hand and our love.", "prema": 2, "reply": "Now that's the real answer. Love holds up more than hills.", "reply_expr": "bliss"},
 	])
@@ -138,7 +138,7 @@ func play() -> void:
 
 	# Seven days
 	await caption("The first day.", 2.0)
-	await say(y2, "Gopāla, You haven't eaten anything. Here — a little butter…", "worried")
+	await say(y2, "Gopāla, You haven't eaten anything. Here - a little butter…", "worried")
 	await say(k2, "Mother, I'm not hungry, truly. Feed the little ones. I'm happy just looking at all of you.", "smile")
 	var d1 := await ask("", "Kṛṣṇa won't eat. What can you give Him instead?", [
 		{"text": "Sing Him a song about the cows.", "aff": {"cows": 1}, "prema": 1},
@@ -147,14 +147,14 @@ func play() -> void:
 	])
 	await say(k2, ["Moo-oo! That's My favourite song. Again!", "And then I opened My mouth like THIS… careful, I'll drop the hill laughing!", "You're looking at Me the way the calves do. I like it."][d1], "happy")
 	await caption("The third day.", 2.0)
-	await narrate("Nobody is hungry. Nobody is tired. Nobody even feels the cold. All of Vraja simply sits and gazes at Him — His smile, His raised arm, His little finger under the mountain — and the days go by like moments.")
+	await narrate("Nobody is hungry. Nobody is tired. Nobody even feels the cold. All of Vraja simply sits and gazes at Him - His smile, His raised arm, His little finger under the mountain - and the days go by like moments.")
 	await quiz(k2, "{name}, riddle! What's bigger than this hill, but fits inside a cowherd's heart?", ["The sky", "Mother Yaśodā's love", "Balarāma's appetite"], 1,
 		"Right! Mother's love. It even fits inside Me.",
-		"Ha! Close — but it's Mother Yaśodā's love. Look at her — she hasn't blinked in three days.")
+		"Ha! Close - but it's Mother Yaśodā's love. Look at her - she hasn't blinked in three days.")
 	emote(y2, "love")
 	await caption("The fifth day.", 2.0)
 	await say(k2, "{name}, come closer. Can I ask you something?", "calm")
-	var d5 := await ask(k2, "If I set this hill down right now — would you be afraid?", [
+	var d5 := await ask(k2, "If I set this hill down right now - would you be afraid?", [
 		{"text": "Not if You're here.", "prema": 1, "reply": "Then you understand the whole secret of Vraja.", "reply_expr": "bliss"},
 		{"text": "Yes! Please don't!", "aff": {"elders": 1}, "reply": "Don't worry. I'd never drop anything you love.", "reply_expr": "smile"},
 		{"text": "I'd catch it with my stick.", "aff": {"sakha": 1}, "reply": "My brave {sakha}! I believe you'd try.", "reply_expr": "laugh"},
@@ -168,7 +168,7 @@ func play() -> void:
 	await time("morning", 2.0)
 	mood("gold")
 	music("victory")
-	await say(k2, "It's over! The wind has stopped, the rivers are going down. Everyone come out — take your cows, your carts, your children. Slowly!", "happy")
+	await say(k2, "It's over! The wind has stopped, the rivers are going down. Everyone come out - take your cows, your carts, your children. Slowly!", "happy")
 	walk_all([[n2, "left+3,0.6"], [y2, "front+-1.4,0.6"], [g1, "left+4,1.8"], [g2, "right+-3,1.4"], [ge2, "right+-2,0.4"], [sd, "front+2.4,0.6"], [st, "front+3,1.4"], [p, "front+0.6,0.6"]])
 	for i in herd.size():
 		go(herd[i], "front+%d,%d" % [i * 2 - 4, 1])
@@ -189,16 +189,16 @@ func play() -> void:
 	pose(y2, "idle")
 	await walk(p, k2.global_position + Vector3(1.1, 0, 1.0))
 	face(k2, p)
-	await narrate("Kṛṣṇa bends down and picks up a small smooth stone that fell from the hill — warm, as if it had been sitting in the sun, not the storm.")
+	await narrate("Kṛṣṇa bends down and picks up a small smooth stone that fell from the hill - warm, as if it had been sitting in the sun, not the storm.")
 	keepsake("stone")
 	await say(k2, "For you. A piece of My umbrella. If you're ever afraid, hold it and remember these seven days.", "smile")
-	var last := await ask(k2, "So — shall we go back to the cows?", [
+	var last := await ask(k2, "So - shall we go back to the cows?", [
 		{"text": "Yes! The cows have been waiting a whole week!", "aff": {"cows": 1}},
 		{"text": "First, let Mother Yaśodā feed You!", "aff": {"elders": 1}, "prema": 1},
 	])
 	if last == 1:
 		await say(y2, "Seven days without a crumb! Come home this instant, Giridhārī.", "happy")
-	await narrate("Soon Kṛṣṇa is herding cows with His friends as if nothing had happened — and the gopīs go home singing about the day He lifted the hill.")
+	await narrate("Soon Kṛṣṇa is herding cows with His friends as if nothing had happened - and the gopīs go home singing about the day He lifted the hill.")
 	remember("For seven days the sky fell, and a seven-year-old boy held up Govardhana with one hand. We propped it with our sticks. He let us think we were helping.")
 	await close_card()
 

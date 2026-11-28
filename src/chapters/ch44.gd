@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.44 — The killing of Kaṁsa.
+## SB 10.44 - The killing of Kaṁsa.
 ## Read: https://vedabase.io/en/library/sb/10/44/
 
 const INFO := {
@@ -20,7 +20,7 @@ func play() -> void:
 	await narrate("The brothers have entered the arena, tusks still in hand. The Mathurā crowd, who saw a boy take down an elephant, whisper in fear that two children are about to fight two giants. Cāṇūra, the king's wrestler, steps up and calls out in a booming voice.")
 	await say(cn, "Cowherd boys! You are heroes, I hear. The king has heard of your fame and wishes to see you wrestle. Come and show him!", "angry")
 	await say(k, "We are only forest boys. But if the king himself commands us, we cannot refuse. We will wrestle our best.", "smile")
-	var s1 := await ask("", "The people in the stands are muttering. Elderly women, brāhmaṇas, children — they say it is unfair. {name}, what do you do?", [
+	var s1 := await ask("", "The people in the stands are muttering. Elderly women, brāhmaṇas, children - they say it is unfair. {name}, what do you do?", [
 		{"text": "Cheer loudly for Kṛṣṇa.", "aff": {"sakha": 1}, "prema": 1},
 		{"text": "Shout that it is unfair, with the crowd.", "aff": {"elders": 1}},
 		{"text": "Pray silently for the brothers.", "aff": {"forest": 1}},
@@ -34,19 +34,19 @@ func play() -> void:
 		await say(b, "Your timing was perfect. I could hear it from here, {name}.", "happy")
 	else:
 		await say(b, "Even with missed steps, we won the beat. The crowd is with us.", "smile")
-	await narrate("Cāṇūra's blows land on Kṛṣṇa like flower garlands falling on an elephant. Kṛṣṇa, as if He were enjoying Himself, wrestles with every trick, throws Cāṇūra into the air, lets him fall — and the great wrestler's fight is over.")
+	await narrate("Cāṇūra's blows land on Kṛṣṇa like flower garlands falling on an elephant. Kṛṣṇa, as if He were enjoying Himself, wrestles with every trick, throws Cāṇūra into the air, lets him fall - and the great wrestler's fight is over.")
 	await liberate(cn)
 	await narrate("Beside Him Balarāma strikes Muṣṭika with his open palm, and the great wrestler falls, spent. Then Kūṭa, then Śala, then Tośala come, and are finished like the rest. The remaining wrestlers run for their lives.")
 	await liberate(mu)
 	music("mathura")
 	await narrate("The cowherd boys of Vraja, who have been waiting at the edge of the ring, run to the brothers and clasp them. Drums and trumpets beat. The Mathurā brāhmaṇas cry out blessings. But Kaṁsa is not happy.")
-	await say(kam, "Stop the music! Stop all of it! Throw the cowherd boys out of the city! Take their wealth! Arrest Nanda, that fool! And kill Vasudeva, that traitor! And my father, Ugrasena — kill him too!", "angry")
+	await say(kam, "Stop the music! Stop all of it! Throw the cowherd boys out of the city! Take their wealth! Arrest Nanda, that fool! And kill Vasudeva, that traitor! And my father, Ugrasena - kill him too!", "angry")
 	var c := await ask(k, "He is shouting. What shall we do, {name}?", [
 		{"text": "Ask Kṛṣṇa to go and stop him.", "prema": 1, "aff": {"sakha": 1}, "reply": "Yes. Wait here. I will be a moment.", "reply_expr": "smile"},
 		{"text": "Stand in front of Nanda to protect him.", "aff": {"elders": 1}, "reply": "Bābā will be proud of you. Stay with him, I'll come back.", "reply_expr": "smile"},
 		{"text": "Shout \"Kṛṣṇa!\" as loud as you can.", "aff": {"gopi": 1}, "reply": "I heard it. I always hear.", "reply_expr": "happy"},
 	])
-	await narrate("The Lord, in anger, leaps up onto the high royal dais. Kaṁsa draws his sword and shield, circling — but Kṛṣṇa catches him by the hair, knocks off his crown, and throws him down from the platform. Then He falls upon the king.")
+	await narrate("The Lord, in anger, leaps up onto the high royal dais. Kaṁsa draws his sword and shield, circling - but Kṛṣṇa catches him by the hair, knocks off his crown, and throws him down from the platform. Then He falls upon the king.")
 	shake(0.6)
 	sfx("thunder")
 	await wait(0.6)
@@ -74,7 +74,7 @@ func play() -> void:
 	await say(vs, "Is it…? Can it be? The Lord Himself has come, at the door of our cell. And I, in chains.", "cry")
 	await narrate("Their eyes fill with tears. Then Kṛṣṇa and Balarāma bow down, and, as ordinary children, break the chains with Their hands, and touch the feet of Their mother and father.")
 	sfx("chime")
-	await say(k, "Mother, Father — we are sorry. All our childhood we were away from you, and could not give you our love. Please forgive Us. A child who does not serve his parents lives for nothing.", "cry")
+	await say(k, "Mother, Father - we are sorry. All our childhood we were away from you, and could not give you our love. Please forgive Us. A child who does not serve his parents lives for nothing.", "cry")
 	await say(dv, "My son. My son. My Kṛṣṇa.", "cry")
 	var hug := await ask("", "Devakī holds out her arms to Kṛṣṇa. What does {name} do?", [
 		{"text": "Step back and let mother and son have this moment.", "aff": {"elders": 1}, "prema": 1},

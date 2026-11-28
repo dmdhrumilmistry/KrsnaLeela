@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.45 — Kṛṣṇa consoles Nanda; Sāndīpani Muni's son is recovered.
+## SB 10.45 - Kṛṣṇa consoles Nanda; Sāndīpani Muni's son is recovered.
 ## Read: https://vedabase.io/en/library/sb/10/45/
 
 const INFO := {
@@ -17,7 +17,7 @@ func play() -> void:
 	var p := me("gate+-1.2,3.2")
 	await cam(n, 8.0, 0.01)
 	await narrate("The days after Kaṁsa's fall are full of celebration and rites. Mathurā is free. But Nanda's carts are packed, the milk pots are empty, and the cowherds must go home. Kṛṣṇa has called Nanda aside.")
-	await say(k, "Father — Bābā — you and Mother Yaśodā raised Us when Our own parents could not. You loved Us more than Your own lives. Take these gifts back to Vraja. We will come back when We have set things right here. We will come, I promise.", "sad")
+	await say(k, "Father - Bābā - you and Mother Yaśodā raised Us when Our own parents could not. You loved Us more than Your own lives. Take these gifts back to Vraja. We will come back when We have set things right here. We will come, I promise.", "sad")
 	await say(n, "My son…", "cry")
 	await narrate("Nanda's voice breaks. He embraces both of them, and his tears fall on their heads. Then, pressing the beautiful clothes, the jewels and golden vessels the brothers have given him into his arms, he turns away without a word. He cannot speak.")
 	var c := await ask(k, "{name}, will you carry something home to Mother Yaśodā for Me?", [
@@ -27,7 +27,7 @@ func play() -> void:
 	])
 	set_flag("goodbye_choice", c)
 	await narrate("The cowherds file out along the road, quiet, none of them looking back. Śrīdāmā sits silent beside you. You ride. And behind you, the gate of Mathurā shrinks, and a dark small figure stands at it with His hand lifted until you cannot see Him.")
-	var r := await play_game("tap", {"title": "Hold your tears", "hint": "Tap steadily — keep walking, one step at a time.", "icon": "aff_elders", "taps": 18, "seconds": 9.0, "sound": "step_grass"})
+	var r := await play_game("tap", {"title": "Hold your tears", "hint": "Tap steadily - keep walking, one step at a time.", "icon": "aff_elders", "taps": 18, "seconds": 9.0, "sound": "step_grass"})
 	keepsake("conch")
 	set_flag("krsna_stayed_in_mathura", true)
 
@@ -59,7 +59,7 @@ func play() -> void:
 		"Right! The sea offered his respects, but the child was with a conch-demon. We took the demon's shell.",
 		"We asked the ocean. The ocean pointed us to the demon Pañcajana, who lived inside a conch. That conch is now My Pāñcajanya.")
 	await narrate("They did not find the boy inside the demon, so They went to the city of Yama, the lord of death. Yama bowed to the brothers. They brought Sāndīpani's son back, just as he had been, and gave him to his father.")
-	await say(sg, "Ask any boon that you wish. Where there is a student like You, the teacher's wishes are all done. Go home — wherever home is.", "bliss")
+	await say(sg, "Ask any boon that you wish. Where there is a student like You, the teacher's wishes are all done. Go home - wherever home is.", "bliss")
 	await say(kv, "Home…", "sad")
 	remember("I was the one who rode home in the cart. Kṛṣṇa stood in the gate of Mathurā with His hand up until I couldn't see Him any more. Yaśodā asked me where He was, and I did not know how to answer her.")
 	await close_card()

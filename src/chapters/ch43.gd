@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.43 — Kuvalayāpīḍa; the brothers enter the wrestling arena.
+## SB 10.43 - Kuvalayāpīḍa; the brothers enter the wrestling arena.
 ## Read: https://vedabase.io/en/library/sb/10/43/
 
 const INFO := {
@@ -20,31 +20,31 @@ func play() -> void:
 	var e := actor("kuvalayapida", "gate+0,-2.5", {"scale": 2.2, "name": "Kuvalayāpīḍa"})
 	var m := actor("soldier", "gate+0.6,-1.2", {"name": "Mahout"})
 	await narrate("But the gateway is blocked. A huge elephant, Kuvalayāpīḍa, stands there with a mahout on his neck. Kaṁsa has stationed him there, and his keeper is ready to drive him at whoever tries to enter.")
-	await say(m, "Move aside, children! The king's elephant needs the road. Move — or be trampled!", "angry")
-	await say(k, "Mahout, move your elephant. We are going to see the festival. I'm warning you — if you don't, you and your elephant will meet Yamarāja, the lord of death.", "angry")
+	await say(m, "Move aside, children! The king's elephant needs the road. Move - or be trampled!", "angry")
+	await say(k, "Mahout, move your elephant. We are going to see the festival. I'm warning you - if you don't, you and your elephant will meet Yamarāja, the lord of death.", "angry")
 	sfx("rumble")
 	shake(0.4)
 	var c := await ask(k, "He doesn't listen. How do you feel, {name}?", [
-		{"text": "Scared. Hold Kṛṣṇa's hand.", "aff": {"gopi": 1}, "prema": 1, "reply": "Stay close — I'll hold your hand for as long as you like. And then I'll go and play.", "reply_expr": "smile"},
+		{"text": "Scared. Hold Kṛṣṇa's hand.", "aff": {"gopi": 1}, "prema": 1, "reply": "Stay close - I'll hold your hand for as long as you like. And then I'll go and play.", "reply_expr": "smile"},
 		{"text": "Excited. This will be a story to tell!", "aff": {"sakha": 1}, "reply": "You'll have the best one in Vraja.", "reply_expr": "happy"},
-		{"text": "Worried about Kṛṣṇa — He is just a boy!", "aff": {"elders": 1}, "reply": "That is how mothers think. It's very sweet. Don't worry.", "reply_expr": "smile"},
+		{"text": "Worried about Kṛṣṇa - He is just a boy!", "aff": {"elders": 1}, "reply": "That is how mothers think. It's very sweet. Don't worry.", "reply_expr": "smile"},
 	])
-	await narrate("Kṛṣṇa ties His yellow cloth tight around His waist, and arranges His curls. The elephant roars, raises his trunk — and charges. The brothers' friends scatter and shout for them to jump back.")
+	await narrate("Kṛṣṇa ties His yellow cloth tight around His waist, and arranges His curls. The elephant roars, raises his trunk - and charges. The brothers' friends scatter and shout for them to jump back.")
 	await walk(k, "gate+0,0.6")
 	var r := await play_game("dodge", {"hazard": "debris", "seconds": 9.0, "density": 0.7})
 	if r.get("hits", 0) == 0:
 		await say(s, "{name} didn't get a scratch! Watch out for Kṛṣṇa!", "surprised")
-	await narrate("Kṛṣṇa slips between the elephant's legs, where the great animal can't see Him. He darts out on one side, then the other, slapping its flank like a child playing tag. The elephant swings his trunk, trumpets, snorts — and cannot catch Him.")
+	await narrate("Kṛṣṇa slips between the elephant's legs, where the great animal can't see Him. He darts out on one side, then the other, slapping its flank like a child playing tag. The elephant swings his trunk, trumpets, snorts - and cannot catch Him.")
 	go(k, "gate+-3,0.2", true)
 	sfx("whoosh")
 	await wait(0.7)
-	await narrate("He runs a few paces, lets the trunk almost touch Him, and then — He seizes the elephant's tail and pulls him back like Garuḍa pulling a snake. Twenty-five paces, and the elephant stumbles after like a bull-calf.")
+	await narrate("He runs a few paces, lets the trunk almost touch Him, and then - He seizes the elephant's tail and pulls him back like Garuḍa pulling a snake. Twenty-five paces, and the elephant stumbles after like a bull-calf.")
 	await say(k, "Dada, did you see? He's getting dizzy!", "mischief")
 	shake(0.3)
-	await narrate("The elephant staggers. Kṛṣṇa catches the trunk and hurls the great beast to the ground, then climbs on him, wrenches out a tusk — and with that tusk finishes the elephant and his keepers.")
+	await narrate("The elephant staggers. Kṛṣṇa catches the trunk and hurls the great beast to the ground, then climbs on him, wrenches out a tusk - and with that tusk finishes the elephant and his keepers.")
 	await liberate(e)
 	flash(Color(1, 0.95, 0.85))
-	await say(b, "A fine pair of tusks, Kanhā. Take one — I'll take the other.", "happy")
+	await say(b, "A fine pair of tusks, Kanhā. Take one - I'll take the other.", "happy")
 	keepsake("horn")
 	await narrate("Each brother now carries a tusk across his shoulder, like a club. Kṛṣṇa's arms and face are damp with perspiration and spattered with the elephant's dust, and He looks like a little lotus with drops of dew on it.")
 	await say(k, "{name}, I'll let you choose the way we go in. Which one?", "smile")
@@ -60,7 +60,7 @@ func play() -> void:
 	var cn := actor("chanura", "pit+-3,0.5", {"name": "Cāṇūra"})
 	var kam := actor("kamsa", "dais+0,0", {"name": "Kaṁsa"})
 	await cam("center", 12.0, 1.0)
-	await narrate("They walk in. The arena is full to the brim. And as the brothers step onto the sand, everyone looks — and everyone sees something different.")
+	await narrate("They walk in. The arena is full to the brim. And as the brothers step onto the sand, everyone looks - and everyone sees something different.")
 	await narrate("The wrestlers see a thunderbolt. The common people see the best of men. The women see Cupid himself. The cowherds see their own dear one. The wicked kings see a ruler who punishes. His parents see their child. The foolish see the whole universe as His form. Kaṁsa sees Death. The yogīs see the Absolute Truth.")
 	var seen := await ask("", "How does {name} see Him as He walks in?", [
 		{"text": "As my friend and playmate.", "aff": {"sakha": 1}, "prema": 1},

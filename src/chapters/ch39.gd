@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.39 — Akrūra's vision; Kṛṣṇa leaves Vraja for Mathurā.
+## SB 10.39 - Akrūra's vision; Kṛṣṇa leaves Vraja for Mathurā.
 ## The emotional turning point of the game: sets the flag "krsna_left".
 ## Read: https://vedabase.io/en/library/sb/10/39/
 
@@ -20,8 +20,8 @@ func play() -> void:
 	var p := me("tulasi+-1.4,1.2")
 	await cam("courtyard", 7.0, 0.01)
 	await narrate("After supper Kṛṣṇa asks Akrūra about his journey, about their relatives, and why he has really come. \"My poor parents,\" He says. \"Because of Me they lost their sons and were thrown in prison.\"")
-	await say(ak, "Kaṁsa knows everything now — Nārada told him. He has called You both to Mathurā, to see his bow sacrifice and his wrestling matches. But it is a trap. He means to kill You there.", "sad")
-	await narrate("The two brothers look at each other — and laugh. Then they go and tell Nanda what the king has ordered.")
+	await say(ak, "Kaṁsa knows everything now - Nārada told him. He has called You both to Mathurā, to see his bow sacrifice and his wrestling matches. But it is a trap. He means to kill You there.", "sad")
+	await narrate("The two brothers look at each other - and laugh. Then they go and tell Nanda what the king has ordered.")
 	var gc := actor("gopa_elder", "gate+-2,0.4", {"face": -1, "name": "Village crier"})
 	sfx("drum_dha")
 	await say(gc, "Hear, people of Vraja! By Nanda's order: gather your milk, your butter, your ghee and your best gifts! Yoke the carts! Tomorrow we go to Mathurā, to the king's festival!", "calm")
@@ -41,11 +41,11 @@ func play() -> void:
 	p = me("neighbour+0.8,2.6")
 	await cam("neighbour+0.8,1.4", 7.5, 0.01)
 	await narrate("The news runs through the village like a fire through dry grass. The young gopīs turn pale. Some sit down where they stand. Bangles slip off thin wrists; hair comes loose; no one notices.")
-	await say(ga, "O Creator! You have no mercy at all. You bring people together in love, and then — before their hopes are even half fulfilled — You tear them apart, like a child breaking his toys.", "cry")
-	await say(gb, "And they call him Akrūra — \"not cruel\"! Who could be crueler? He's taking away the one we love more than our own lives.", "cry")
+	await say(ga, "O Creator! You have no mercy at all. You bring people together in love, and then - before their hopes are even half fulfilled - You tear them apart, like a child breaking his toys.", "cry")
+	await say(gb, "And they call him Akrūra - \"not cruel\"! Who could be crueler? He's taking away the one we love more than our own lives.", "cry")
 	await say(gcc, "The city women are clever and sweet-tongued. Once He's seen their smiles, why would He ever come back to us simple village girls?", "cry")
-	await say(ga, "Remember how He used to come home at sunset, His curls grey with the dust of the herd, playing His flute — and look at us from the corner of His eyes?", "cry")
-	var l := await ask("", g("The girls turn to you — even the boys loved Him. What do you remember?", "Your sakhīs turn to you. What do you remember?"), [
+	await say(ga, "Remember how He used to come home at sunset, His curls grey with the dust of the herd, playing His flute - and look at us from the corner of His eyes?", "cry")
+	var l := await ask("", g("The girls turn to you - even the boys loved Him. What do you remember?", "Your sakhīs turn to you. What do you remember?"), [
 		{"text": "His laugh, when the flute squeaked.", "aff": {"sakha": 1}, "prema": 1},
 		{"text": "His hand lifting the hill over all of us.", "prema": 1},
 		{"text": "The moonlit night by the river.", "aff": {"gopi": 1}, "prema": 1},
@@ -53,7 +53,7 @@ func play() -> void:
 	])
 	for f in [ga, gb, gcc]:
 		pose(f, "cry")
-	await say(gcc, "Let's go to Him. Let's beg Him to stay. The elders won't stop Him — so we must.", "cry")
+	await say(gcc, "Let's go to Him. Let's beg Him to stay. The elders won't stop Him - so we must.", "cry")
 	await narrate("They cry out His names into the night: Govinda! Dāmodara! Mādhava!")
 
 	# The last evening
@@ -61,7 +61,7 @@ func play() -> void:
 	var k2 := actor("krsna", "kadamba+1,0.8", {"face": 1, "state": "sit"})
 	p = me("meadow+1,2")
 	await cam("kadamba+1.5,1.2", 7.0, 0.01)
-	await narrate("Late that night, someone taps on your shutter. Kṛṣṇa — barefoot, a finger to His lips. He leads you out to the meadow, to the great kadamba tree where you have eaten a hundred lunches.")
+	await narrate("Late that night, someone taps on your shutter. Kṛṣṇa - barefoot, a finger to His lips. He leads you out to the meadow, to the great kadamba tree where you have eaten a hundred lunches.")
 	await walk(p, k2.global_position + Vector3(1.0, 0, 0.6))
 	pose(p, "sit")
 	face(k2, p)
@@ -83,7 +83,7 @@ func play() -> void:
 	gift_ids.append("sweet")
 	gifts.append({"text": "Give Him the last laḍḍu you were saving.", "aff": {"sakha": 1}, "prema": 1})
 	gift_ids.append("promise")
-	gifts.append({"text": "Give Him nothing — just a promise to wait.", "prema": 2})
+	gifts.append({"text": "Give Him nothing - just a promise to wait.", "prema": 2})
 	var gift: String = gift_ids[await ask(k2, "", gifts)]
 	set_flag("last_gift", gift)
 	match gift:
@@ -92,7 +92,7 @@ func play() -> void:
 		"stone":
 			await say(k2, "A piece of the hill… so I'll always have Vraja in My hand. Like that day.", "cry")
 		"sweet":
-			await narrate("He eats it before you've finished saying it's for Him. Then He laughs — and then He is crying and laughing at once.")
+			await narrate("He eats it before you've finished saying it's for Him. Then He laughs - and then He is crying and laughing at once.")
 			keepsake("sweet")
 		_:
 			await say(k2, "That's the heaviest gift of all. Heavier than Govardhana.", "cry")
@@ -110,7 +110,7 @@ func play() -> void:
 		keepsake("flute")
 		await say(k2, "Keep it for Me. A flute doesn't belong in a city of kings.", "smile")
 	var last := await ask(k2, "{name}. Will you do one thing for Me while I'm gone?", [
-		{"text": "Look after Mother Yaśodā.", "aff": {"elders": 2}, "reply": "Make her eat. She'll forget. Sit with her at sunset — that's the hardest hour.", "reply_expr": "cry"},
+		{"text": "Look after Mother Yaśodā.", "aff": {"elders": 2}, "reply": "Make her eat. She'll forget. Sit with her at sunset - that's the hardest hour.", "reply_expr": "cry"},
 		{"text": "Look after the cows.", "aff": {"cows": 2}, "reply": "Call them by their names, the way I do. They'll come to you.", "reply_expr": "cry"},
 		{"text": "Remember You. Every day.", "prema": 2, "reply": "Then I'll be here. Every day. That's a promise.", "reply_expr": "calm"},
 	])
@@ -133,7 +133,7 @@ func play() -> void:
 	await narrate("At sunrise Akrūra finishes his morning prayers and brings the chariot to the gate. Nanda and the cowherd men load their wagons with pots of ghee and yogurt to follow behind.")
 	await narrate("The whole village has come. No one speaks. Kṛṣṇa climbs into the chariot beside Balarāma.")
 	pose(k3, "wave")
-	await narrate("He looks back at all of them. A glance, a smile, a lifted hand — and the gopīs' sobbing quiets, as if He had touched each one. He sends word to them: \"I will come back.\"")
+	await narrate("He looks back at all of them. A glance, a smile, a lifted hand - and the gopīs' sobbing quiets, as if He had touched each one. He sends word to them: \"I will come back.\"")
 	face(k3, p)
 	emote(k3, "love")
 	await say(k3, "{name}! Remember!", "cry")
@@ -151,7 +151,7 @@ func play() -> void:
 	await narrate("You run until your chest burns. The dust from the wheels is in your mouth, your eyes. The chariot only grows smaller.")
 	var d := fx("dust", "path_east+2,0", {"amount": 50, "radius": 3.0})
 	await cam("path_east+2,0", 10.0, 2.0)
-	await narrate("Behind you, the gopīs stand like figures in a painting, gazing down the road — while the flag on the chariot can still be seen, and then while the dust of its wheels can still be seen.")
+	await narrate("Behind you, the gopīs stand like figures in a painting, gazing down the road - while the flag on the chariot can still be seen, and then while the dust of its wheels can still be seen.")
 	await wait(1.5)
 	stop(d)
 	music("")
@@ -176,7 +176,7 @@ func play() -> void:
 	await cam("bank+1.5,0", 8.0, 0.01)
 	await narrate("The chariot stops by the Yamunā. Kṛṣṇa and Balarāma rinse their hands and drink, and sit back in the chariot. Akrūra asks leave to bathe, and steps into the river chanting the Vedic hymns.")
 	pose(ak4, "pray")
-	await narrate("Under the water he sees — Kṛṣṇa and Balarāma. Standing in the river, right in front of him.")
+	await narrate("Under the water he sees - Kṛṣṇa and Balarāma. Standing in the river, right in front of him.")
 	sfx("gasp")
 	var kw := actor("krsna", "water+0,0", {"snap": false, "glow": true, "face": 1})
 	kw.set_alpha(0.6)
@@ -191,7 +191,7 @@ func play() -> void:
 	fx("sparkle", "center", {"amount": 80, "radius": 6.0})
 	await cam("lotus", 9.0, 0.01)
 	await narrate("…and this time the river opens into another world. Ananta Śeṣa, the thousand-hooded serpent, white as a mountain of snow. And resting upon Him, the Supreme Lord: dark as a rain cloud, in yellow silk, four-armed, holding a conch, a disc, a club and a lotus, the Kaustubha jewel on His chest.")
-	await narrate("Around Him: His personal attendants, the Kumāras, Brahmā and Śiva, great sages, Prahlāda and Nārada — all singing His praise. And His energies, the goddess of fortune and others, serving Him.")
+	await narrate("Around Him: His personal attendants, the Kumāras, Brahmā and Śiva, great sages, Prahlāda and Nārada - all singing His praise. And His energies, the goddess of fortune and others, serving Him.")
 	await narrate("Akrūra trembles. Tears stream from his eyes. He bows down, joins his hands, and in a choked voice begins to pray.")
 
 	# Vraja, evening
@@ -209,6 +209,6 @@ func play() -> void:
 	elif last == 1:
 		await narrate("You call the cows by their names, the way He did. Dhavalī comes first, and presses her head against you.")
 	else:
-		await narrate("You take out what He left you and hold it, and say His name very quietly — and for a moment, the evening is not quite so empty.")
+		await narrate("You take out what He left you and hold it, and say His name very quietly - and for a moment, the evening is not quite so empty.")
 	remember("At dawn Kṛṣṇa left for Mathurā in Akrūra's chariot. I ran after it until I couldn't breathe. We stood on the road until the flag was gone, and then until the dust was gone too. He said: I will come back.")
 	await close_card()

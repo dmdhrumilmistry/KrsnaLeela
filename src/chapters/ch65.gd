@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.65 — Balarāma visits Vṛndāvana.
+## SB 10.65 - Balarāma visits Vṛndāvana.
 ## Read: https://vedabase.io/en/library/sb/10/65/
 
 const INFO := {
@@ -46,7 +46,7 @@ func play() -> void:
 	])
 	await say(b, "Mā, He thinks of Vraja every day. Every day. He speaks of you in His sleep.", "smile")
 	await say(y, "…In His sleep. Always the same boy.", "cry")
-	await narrate("The gopīs, who have been waiting at their windows and doors since the dawn, come to the courtyard in twos and threes, their eyes red. They stand at the edge of the circle. They do not push forward. They only ask — and when they ask, the whole village falls quiet.")
+	await narrate("The gopīs, who have been waiting at their windows and doors since the dawn, come to the courtyard in twos and threes, their eyes red. They stand at the edge of the circle. They do not push forward. They only ask - and when they ask, the whole village falls quiet.")
 	var gb := actor("gopi_b", "courtyard+3,2.4")
 	var gc := actor("gopi_c", "courtyard+4,1.2")
 	await say(g, "Balarāma, tell us true. Does Kṛṣṇa remember the village girls? Does He remember our fathers and mothers? Does He remember the nights by the river? Does He ever think of us, or has He forgotten?", "sad")

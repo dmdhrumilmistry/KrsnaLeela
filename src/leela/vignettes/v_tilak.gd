@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Kṛṣṇa paints a tilak on your forehead with red earth from the hills — and you paint His.
+## Kṛṣṇa paints a tilak on your forehead with red earth from the hills - and you paint His.
 
 const META := {"title": "Paint a tilak", "spot": "krsna", "era": ["vrindavan"], "from": 14, "to": 39, "repeat": true}
 
@@ -7,8 +7,8 @@ const META := {"title": "Paint a tilak", "spot": "krsna", "era": ["vrindavan"], 
 func play() -> void:
 	var k: Figure = krsna
 	await begin(k, 1.0, 0.6)
-	await say(k, "{name}, hold still. I found the best red earth on the hillside — look at the colour! Today you're getting a proper tilak.", "mischief")
-	await say(k, "But Me first. You paint Mine. Steady hands — if it's crooked, Dādā will laugh at Me all day.", "smile")
+	await say(k, "{name}, hold still. I found the best red earth on the hillside - look at the colour! Today you're getting a proper tilak.", "mischief")
+	await say(k, "But Me first. You paint Mine. Steady hands - if it's crooked, Dādā will laugh at Me all day.", "smile")
 	var r := await play_game("trace", {"title": "Paint Kṛṣṇa's tilak", "shape": "tilak"})
 	if r.get("score", 1.0) >= 0.6:
 		await say(k, "Straight as a flute! I'll wear it all day.", "happy")
@@ -29,11 +29,11 @@ func play() -> void:
 	else:
 		await say(k, "Done! Oh, it's good. I'm very talented.", "happy")
 	if has_keep("mirror"):
-		await say(k, "Have you still got the little mirror? Look — isn't it the best tilak in Vraja?", "smile")
+		await say(k, "Have you still got the little mirror? Look - isn't it the best tilak in Vraja?", "smile")
 		await me_say("The very best.")
 	elif earned(["sakha", "forest"], 6):
-		await say(k, "Wait — you can't see it! Here. Mother gave Me this from her old box. She said I could give it to someone I like.", "smile")
-		await narrate("He presses a little round mirror into your hand — polished bronze, warm from His pocket. In it you see your own forehead, and the red mark of His finger.")
+		await say(k, "Wait - you can't see it! Here. Mother gave Me this from her old box. She said I could give it to someone I like.", "smile")
+		await narrate("He presses a little round mirror into your hand - polished bronze, warm from His pocket. In it you see your own forehead, and the red mark of His finger.")
 		keepsake("mirror")
 		remember("Kṛṣṇa painted a tilak on my forehead, then gave me a little mirror so I could see His work.")
 		prema(1)

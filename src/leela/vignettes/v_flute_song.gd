@@ -15,10 +15,10 @@ func play() -> void:
 	if gopi():
 		await say(g2, "We were wondering. What's the luckiest thing in all Vṛndāvana?", "calm")
 	else:
-		await say(g2, "You boys are lucky — you're with Him all day. But tell us — what's the luckiest thing in all Vṛndāvana?", "calm")
+		await say(g2, "You boys are lucky - you're with Him all day. But tell us - what's the luckiest thing in all Vṛndāvana?", "calm")
 	var c := await ask(g2, "", [
 		{"text": "The flute. It touches His lips all day long.", "aff": {"gopi": 1}},
-		{"text": "The peacock feather — it rides on His head.", "aff": {"forest": 1}},
+		{"text": "The peacock feather - it rides on His head.", "aff": {"forest": 1}},
 		{"text": "The cows. When they hear the flute they forget to chew.", "aff": {"cows": 1}},
 		{"text": "The dust of the paths. His feet touch it every day.", "prema": 2},
 	])
@@ -29,11 +29,11 @@ func play() -> void:
 		3:
 			await say(g2, "…The dust.", "surprised")
 			await say(gp, "Oh, {name}. That's the best answer anyone's ever given. Let's go and put some on our foreheads.", "cry")
-	await quiz(gp, "And when He plays, which way do the rivers flow?", ["They almost stop — they want to stay and listen", "Faster, to tell the ocean", "Backwards, to the mountains"], 0,
+	await quiz(gp, "And when He plays, which way do the rivers flow?", ["They almost stop - they want to stay and listen", "Faster, to tell the ocean", "Backwards, to the mountains"], 0,
 		"They nearly stop! The ripples tremble like they've fallen in love.",
 		"They nearly stop, {name}! Haven't you seen the ripples tremble?")
 	if gopi():
 		await say(g2, "When the flute calls, I forget whether I've put salt in the dal or not. My mother is very cross.", "mischief")
 	else:
-		await say(g2, "Tell Him… no. Don't tell Him anything. Just — make sure He plays it again tomorrow.", "bliss")
+		await say(g2, "Tell Him… no. Don't tell Him anything. Just - make sure He plays it again tomorrow.", "bliss")
 	await leave()

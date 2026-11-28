@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.28 — Kṛṣṇa rescues Nanda Mahārāja from the abode of Varuṇa.
+## SB 10.28 - Kṛṣṇa rescues Nanda Mahārāja from the abode of Varuṇa.
 ## Read: https://vedabase.io/en/library/sb/10/28/
 
 const INFO := {
@@ -14,8 +14,8 @@ func play() -> void:
 	var ge := actor("gopa_elder", "bank+3,1", {"face": -1, "name": "Sunanda"})
 	var p := me("bank+2,2")
 	await cam("bank+1,0.5", 7.0, 0.01)
-	await narrate("Nanda Mahārāja has kept the Ekādaśī fast — no food, not even water, the whole of the eleventh day of the moon. He must break it on the twelfth, and to do that, he must first bathe.")
-	await narrate("But very little of the night is left. So he walks down to the Yamunā in the dark, before the proper hour — at a time the scriptures say is not auspicious for bathing.")
+	await narrate("Nanda Mahārāja has kept the Ekādaśī fast - no food, not even water, the whole of the eleventh day of the moon. He must break it on the twelfth, and to do that, he must first bathe.")
+	await narrate("But very little of the night is left. So he walks down to the Yamunā in the dark, before the proper hour - at a time the scriptures say is not auspicious for bathing.")
 	await say(n, "{name}, you came to hold my lamp? Good child. Wait here; I'll be quick.", "smile")
 	var c := await ask(n, "", [
 		{"text": "Baba, isn't it too early to bathe?", "aff": {"elders": 1}, "reply": "It is a little early. But the fast must be broken on time. Don't worry.", "reply_expr": "smile"},
@@ -45,15 +45,15 @@ func play() -> void:
 		"spots": ["ghat+0.6,0.6", "kadamba+0.6,1.4", "right+-3,0.6"],
 		"on_pick": func(i):
 			await narrate(["His towel, still folded on the steps.", "His sandals under the kadamba tree, side by side.", "Nothing. Only ripples, and a heron staring at the water."][i - 1])})
-	await say(ge, "Kṛṣṇa! Balarāma! Your father is gone — the river has taken him!", "cry")
+	await say(ge, "Kṛṣṇa! Balarāma! Your father is gone - the river has taken him!", "cry")
 	var k := actor("krsna", "right", {"face": -1})
 	var b := actor("balarama", "right+0.8,0.6", {"face": -1})
 	await walk(k, "bank+1.6,0.8", true)
 	await narrate("Kṛṣṇa comes running. He looks at the water for one moment, and He knows exactly what has happened and where His father is.")
 	face(k, p)
 	var t := await ask(k, "{name}. Don't cry. I'm going to fetch him. Will you wait here and keep everyone calm?", [
-		{"text": "Yes. Go — bring Baba home.", "aff": {"elders": 1}, "prema": 1, "reply": "Before the sun clears the trees. Promise.", "reply_expr": "calm"},
-		{"text": "Let me come with You!", "aff": {"sakha": 1}, "reply": "Not this time — you'd need gills. Hold Mother Yaśodā's hand for Me.", "reply_expr": "smile"},
+		{"text": "Yes. Go - bring Baba home.", "aff": {"elders": 1}, "prema": 1, "reply": "Before the sun clears the trees. Promise.", "reply_expr": "calm"},
+		{"text": "Let me come with You!", "aff": {"sakha": 1}, "reply": "Not this time - you'd need gills. Hold Mother Yaśodā's hand for Me.", "reply_expr": "smile"},
 	])
 	await walk(k, "shallows")
 	fx("light", "shallows", {"amount": 30})
@@ -71,12 +71,12 @@ func play() -> void:
 	await narrate("Deep beneath the waves, in the shining palace of Varuṇa, Kṛṣṇa walks in. Varuṇa sees Him and almost drops his crown.")
 	await walk(k2, "bank+-1.2,0.6")
 	pose(va, "bow")
-	await say(va, "Today my life has become complete — the Lord Himself has come to my house! Whoever takes shelter of Your feet crosses this whole ocean of birth and death.", "bliss")
-	await say(va, "One of my servants, a foolish one, didn't know his duty and brought Your father here. Please forgive us. Govinda, You love Your father — take him home.", "worried")
+	await say(va, "Today my life has become complete - the Lord Himself has come to my house! Whoever takes shelter of Your feet crosses this whole ocean of birth and death.", "bliss")
+	await say(va, "One of my servants, a foolish one, didn't know his duty and brought Your father here. Please forgive us. Govinda, You love Your father - take him home.", "worried")
 	pose(va, "idle")
 	await walk(nn, k2.global_position + Vector3(-0.8, 0, 0.4))
 	pose(k2, "hug")
-	await say(nn, "My son! You came all the way down here — for me?", "cry")
+	await say(nn, "My son! You came all the way down here - for me?", "cry")
 	pose(k2, "idle")
 
 	# Back home
@@ -91,12 +91,12 @@ func play() -> void:
 	fx("splash", "shallows", {"amount": 30})
 	await narrate("Before the sun clears the trees, Kṛṣṇa walks out of the river leading His father by the hand. Both of them perfectly dry.")
 	pose(y3, "hug")
-	await say(n3, "Brothers, you should have seen it! Palaces under the sea, gold and jewels everywhere. And the great Varuṇa — king of all the waters — bowing to my boy, folding his hands like a servant!", "surprised")
+	await say(n3, "Brothers, you should have seen it! Palaces under the sea, gold and jewels everywhere. And the great Varuṇa - king of all the waters - bowing to my boy, folding his hands like a servant!", "surprised")
 	pose(y3, "idle")
 	await say(g3, "Then He really is the Supreme Lord.", "surprised")
-	await say(g4, "If even Varuṇa bows to Him — do you think He might show us His own world? The place He really comes from?", "bliss")
+	await say(g4, "If even Varuṇa bows to Him - do you think He might show us His own world? The place He really comes from?", "bliss")
 	var w := await ask(g4, "{name}, what do you think His world looks like?", [
-		{"text": "Like Vṛndāvana — only more so.", "aff": {"forest": 1}, "prema": 1},
+		{"text": "Like Vṛndāvana - only more so.", "aff": {"forest": 1}, "prema": 1},
 		{"text": "Full of light, and no one ever gets old.", "aff": {"elders": 1}},
 		{"text": "Wherever He is, that's His world.", "prema": 2},
 	])
@@ -124,8 +124,8 @@ func play() -> void:
 	fx("light", "lotus", {"amount": 60})
 	fx("sparkle", "center", {"amount": 80, "radius": 6.0})
 	await cam("lotus", 8.0, 0.01)
-	await narrate("They come up — and they are not in the lake. They are standing in a world beyond all darkness: unlimited, conscious, eternal light, a place sages glimpse only in their deepest meditation.")
-	await narrate("And in the middle of it — Kṛṣṇa. Their own Kṛṣṇa. The Vedas themselves, in person, stand around Him singing His praises.")
+	await narrate("They come up - and they are not in the lake. They are standing in a world beyond all darkness: unlimited, conscious, eternal light, a place sages glimpse only in their deepest meditation.")
+	await narrate("And in the middle of it - Kṛṣṇa. Their own Kṛṣṇa. The Vedas themselves, in person, stand around Him singing His praises.")
 	await caption("The abode of the Absolute.", 3.0)
 
 	await scene("yamuna", {"time": "morning", "music": "vraja_day", "mood": "gold", "seed": 53})
@@ -137,14 +137,14 @@ func play() -> void:
 	await cam("bank+0.5,1", 6.5, 0.01)
 	await narrate("And then they are standing in the lake again, dripping, blinking at each other, with Kṛṣṇa grinning at them from the bank.")
 	await say(n5, "Did… did we all see that?", "surprised")
-	var q := await ask(k5, "{name}! So? Which is better — that place, or Vṛndāvana?", [
+	var q := await ask(k5, "{name}! So? Which is better - that place, or Vṛndāvana?", [
 		{"text": "Vṛndāvana. It has cows. And You get muddy.", "aff": {"cows": 1}, "prema": 2, "reply": "That's the right answer! Even I prefer it here. Up there, nobody steals butter.", "reply_expr": "laugh"},
-		{"text": "That place! It was so beautiful!", "aff": {"elders": 1}, "reply": "It was, wasn't it? But look around — the river, the hill, Mother waiting with breakfast. You'll see.", "reply_expr": "smile"},
+		{"text": "That place! It was so beautiful!", "aff": {"elders": 1}, "reply": "It was, wasn't it? But look around - the river, the hill, Mother waiting with breakfast. You'll see.", "reply_expr": "smile"},
 		{"text": "They're the same place, aren't they?", "prema": 2, "reply": "Shh. You weren't supposed to notice that.", "reply_expr": "mischief"},
 	])
 	set_flag("saw_spiritual_world")
 	await quiz(k5, "Riddle! Why did Varuṇa's servant take Father?", ["He was hungry", "Father bathed at a forbidden hour", "He wanted to meet Me"], 1,
-		"Right — too early, before the proper hour. But you know what? If he hadn't, Father wouldn't have seen a king bow to his naughty son.",
+		"Right - too early, before the proper hour. But you know what? If he hadn't, Father wouldn't have seen a king bow to his naughty son.",
 		"It was because he bathed at the forbidden hour, before dawn. Though… maybe the servant secretly wanted to meet Me too.")
-	remember("Nanda Baba went into the river in the dark and didn't come up. Kṛṣṇa went down to the bottom of the sea and brought him back. Then He showed us His own world — and asked me if I liked Vṛndāvana better.")
+	remember("Nanda Baba went into the river in the dark and didn't come up. Kṛṣṇa went down to the bottom of the sea and brought him back. Then He showed us His own world - and asked me if I liked Vṛndāvana better.")
 	await close_card()

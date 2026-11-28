@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.49 — Akrūra in Hastināpura.
+## SB 10.49 - Akrūra in Hastināpura.
 ## Read: https://vedabase.io/en/library/sb/10/49/
 
 const INFO := {
@@ -21,7 +21,7 @@ func play() -> void:
 	await say(y, "Read it all, don't skip.", "smile")
 	var c := await ask(n, "Before I read on: who lives in Hastināpura, {name}? Do you remember what Kṛṣṇa said?", [
 		{"text": "Kuntī and her five sons, the Pāṇḍavas.", "aff": {"elders": 1}, "prema": 1, "reply": "Sharp ears! And their uncle the king, who is blind.", "reply_expr": "happy"},
-		{"text": "Demons.", "aff": {"forest": 1}, "reply": "Worse — relatives. But we'll see.", "reply_expr": "mischief"},
+		{"text": "Demons.", "aff": {"forest": 1}, "reply": "Worse - relatives. But we'll see.", "reply_expr": "mischief"},
 		{"text": "I don't know.", "aff": {"sakha": 1}, "reply": "Then listen. It is the sons of Pāṇḍu, His father's sister Kuntī, and their blind uncle Dhṛtarāṣṭra.", "reply_expr": "smile"},
 	])
 	await scene("hall", {"vision": true, "time": "morning", "music": "story", "mood": "gold"})
@@ -31,7 +31,7 @@ func play() -> void:
 	await narrate("In the court of Hastināpura, Akrūra meets Bhīṣma, the old grandsire; Vidura, the wise; Droṇa; Karṇa; Duryodhana. And he meets Kuntī, who is both the aunt of Kṛṣṇa and the mother of the five Pāṇḍavas. She runs to him when she hears he is from Mathurā.")
 	var ku := actor("gopi_elder", "left+0,1", {"name": "Kuntī"})
 	await say(ku, "Does my brother Vasudeva remember me? Does my nephew Kṛṣṇa remember me? When will He come to see my five sons, who have no father? We are in great trouble.", "cry")
-	await say(ku, "Kṛṣṇa, Govinda, Lord of yogīs — I take refuge in You. My sons are in danger.", "cry")
+	await say(ku, "Kṛṣṇa, Govinda, Lord of yogīs - I take refuge in You. My sons are in danger.", "cry")
 	await say(ak, "Do not weep, Aunt. Those two are the Lord of the universe, and Their love for you is great.", "calm")
 	await say("Teller (Nanda)", "Akrūra lived a few months in Hastināpura. He saw that Dhṛtarāṣṭra was kind to his own sons, and not to the Pāṇḍavas.", "sad")
 	await narrate("Kuntī and Vidura told Akrūra how the Pāṇḍavas had been poisoned and cheated by Dhṛtarāṣṭra's sons, and how the people whispered about it. Akrūra went to the king himself.")

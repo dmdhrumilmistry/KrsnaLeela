@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.67 — Balarāma and the ape Dvivida.
+## SB 10.67 - Balarāma and the ape Dvivida.
 
 const INFO := {
 	"remembrance": "Dāū-bhaiyā never needed a weapon bigger than His own fist, and a plough for the rest.",
@@ -7,7 +7,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Sridama remembers how Dāū-bhaiyā used to deal with troublemakers — and a message tells of one more.")
+	await open_card("Sridama remembers how Dāū-bhaiyā used to deal with troublemakers - and a message tells of one more.")
 	await scene("pasture", {"time": "afternoon", "music": "vraja_day", "mood": "warm"})
 	var sri := actor("sridama", "meadow+-1,0", {"state": "sit"})
 	var sub := actor("subala", "meadow+1.2,0.4", {"state": "sit"})
@@ -16,7 +16,7 @@ func play() -> void:
 	pose(p, "sit")
 	await cam("meadow", 7.0, 0.01)
 	await narrate("The herd rests under the kadamba tree. A cowherd boy back from market has a story that began in Dvārakā. The boys, as always, begin with what they miss.")
-	await say(sri, "Remember when Dāū-bhaiyā — Balarāma — swung the demon Dhenuka by his heels into the palm trees? Now there is a new troublemaker. An ape.", "happy")
+	await say(sri, "Remember when Dāū-bhaiyā - Balarāma - swung the demon Dhenuka by his heels into the palm trees? Now there is a new troublemaker. An ape.", "happy")
 	await say(sub, "An ape named Dvivida, a friend of the wicked Naraka! He was angry that Kṛṣṇa had defeated his friend, so he started burning villages and hurling mountains and churning the sea.", "worried")
 	var c := await ask(sri, "{name}, what do YOU do with someone who is only making trouble?", [
 		{"text": "Tell him to stop, politely.", "aff": {"elders": 1}, "reply": "Politely! Ha. Dvivida would have thrown the rock at your politeness.", "reply_expr": "laugh"},
@@ -33,7 +33,7 @@ func play() -> void:
 	await narrate("Dvivida hurls whole trees and boulders. Balarāma catches them in His hands and shatters them. Finally He takes up His club and plough.")
 	await say(bal, "Come, then. Let us finish this.", "calm")
 	var r2 := await play_game("tap", {"title": "Balarāma's fist", "hint": "Tap, tap, tap!", "icon": "hand", "taps": 14, "seconds": 7.0, "sound": "drum_dha"})
-	await narrate("A single blow of His bare hand upon the ape's collarbone — and Dvivida falls, and the hill shakes as if it too were glad.")
+	await narrate("A single blow of His bare hand upon the ape's collarbone - and Dvivida falls, and the hill shakes as if it too were glad.")
 	await liberate(ape)
 	flower_rain(3.0)
 	await scene("pasture", {"time": "dusk", "music": "vraja_evening", "mood": "warm"})

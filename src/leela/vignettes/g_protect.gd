@@ -10,9 +10,9 @@ func play() -> void:
 	await begin(y)
 	var el := extra("gopi_elder", near(k, -1.2, -0.6), {"name": "Grandmother Mukharā", "face": k})
 	pose(y, "idle")
-	await say(y, "{name}, you've heard what happened — that terrible woman, Pūtanā, who came here pretending to be kind.", "worried")
+	await say(y, "{name}, you've heard what happened - that terrible woman, Pūtanā, who came here pretending to be kind.", "worried")
 	await say(y, "He's safe. But my heart is still shaking. The old mothers say we must bless Him from head to toe. Will you help?", "sad")
-	await say(el, "First, child, bring me the gentlest cow in the shed. We'll wave the tip of her tail around Him — nothing frightens evil spirits like a cow's blessing.", "calm")
+	await say(el, "First, child, bring me the gentlest cow in the shed. We'll wave the tip of her tail around Him - nothing frightens evil spirits like a cow's blessing.", "calm")
 	var cw: Figure = cast["cow"]
 	await explore("Bring the gentlest cow", {"cow": {"at": cw, "label": "Lead the cow", "icon": "hand"}})
 	sfx("cow_moo", 0.7)

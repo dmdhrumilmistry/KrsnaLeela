@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.60 — Kṛṣṇa teases Queen Rukmiṇī.
+## SB 10.60 - Kṛṣṇa teases Queen Rukmiṇī.
 ## Read: https://vedabase.io/en/library/sb/10/60/
 
 const INFO := {
@@ -23,7 +23,7 @@ func play() -> void:
 		{"text": "I'm not sure He would.", "aff": {"elders": 1}, "reply": "You'll see.", "reply_expr": "mischief"},
 		{"text": "He teased us in Vraja all the time.", "aff": {"gopi": 1}, "reply": "He did, and He still does.", "reply_expr": "smile"},
 	])
-	await say(g, "Butter, bangles, clothes — oh yes.", "mischief")
+	await say(g, "Butter, bangles, clothes - oh yes.", "mischief")
 	await scene("dvaraka", {"vision": true, "time": "evening", "music": "dvaraka", "mood": "gold"})
 	var k := actor("krsna_prince", "palace+0,1", {"state": "sit"})
 	var rk := actor("rukmini", "palace+1.4,1", {"name": "Rukmiṇī"})

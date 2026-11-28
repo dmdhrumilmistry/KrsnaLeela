@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.50 — Jarāsandha's sieges; the city of Dvārakā.
+## SB 10.50 - Jarāsandha's sieges; the city of Dvārakā.
 ## Read: https://vedabase.io/en/library/sb/10/50/
 
 const INFO := {
@@ -21,8 +21,8 @@ func play() -> void:
 	await say(s, "Is that where Kṛṣṇa lives now?", "surprised")
 	await say(br, "It is. Sit, children. Shall I tell it?", "smile")
 	var c := await ask(br, "First, a riddle. A king named Jarāsandha, Kaṁsa's father-in-law, was furious when Kaṁsa died. He came with armies. How many times do you think Kṛṣṇa and Balarāma defeated him?", [
-		{"text": "Once.", "aff": {"sakha": 1}, "reply": "If only! Try again, little one — more.", "reply_expr": "smile"},
-		{"text": "Seventeen times.", "aff": {"elders": 1}, "prema": 1, "reply": "Seventeen! You must have been listening. Seventeen armies, each defeated — and each time Jarāsandha, whom They let live, came back with another.", "reply_expr": "happy"},
+		{"text": "Once.", "aff": {"sakha": 1}, "reply": "If only! Try again, little one - more.", "reply_expr": "smile"},
+		{"text": "Seventeen times.", "aff": {"elders": 1}, "prema": 1, "reply": "Seventeen! You must have been listening. Seventeen armies, each defeated - and each time Jarāsandha, whom They let live, came back with another.", "reply_expr": "happy"},
 		{"text": "A hundred times.", "aff": {"forest": 1}, "reply": "Close, in spirit, but it was seventeen.", "reply_expr": "smile"},
 	])
 	await scene("mathura", {"vision": true, "time": "dusk", "music": "battle", "mood": "storm"})
@@ -30,7 +30,7 @@ func play() -> void:
 	var b := actor("balarama_prince", "center+1,1.5")
 	var j := actor("jarasandha", "gate+0,-2", {"name": "Jarāsandha", "scale": 1.3})
 	await cam("center", 10.0, 0.01)
-	await narrate("Twenty-three full armies of horses, elephants, chariots and foot soldiers ring Mathurā. The brothers ride out, break the lines like Indra breaking mountains. Balarāma seizes Jarāsandha and is about to finish him — but Kṛṣṇa stops Him. 'Let him go, Brother. He will bring other armies, and those armies will come to be broken.' So the Lord lets the wicked king live, so that the earth's burden might be gathered up and removed.")
+	await narrate("Twenty-three full armies of horses, elephants, chariots and foot soldiers ring Mathurā. The brothers ride out, break the lines like Indra breaking mountains. Balarāma seizes Jarāsandha and is about to finish him - but Kṛṣṇa stops Him. 'Let him go, Brother. He will bring other armies, and those armies will come to be broken.' So the Lord lets the wicked king live, so that the earth's burden might be gathered up and removed.")
 	await say(j, "I will come again. I will come again!", "angry")
 	await narrate("Seventeen times this happens. Then, as the eighteenth army forms, a new enemy arrives, from the west: Kālayavana, whom Nārada had sent against the Yadus, and who now stood at Mathurā's gates with three crores of barbarian soldiers.")
 	await say(k, "Brother, two armies at once, and our people will be caught in the middle. Mathurā is a land-city. We need a fortress they cannot reach, where no mortal siege can touch the Yadus.", "worried")

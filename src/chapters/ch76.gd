@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.76 — Śālva attacks Dvārakā.
+## SB 10.76 - Śālva attacks Dvārakā.
 
 const INFO := {
 	"remembrance": "A city in the sky dropped fire on Dvārakā while Kṛṣṇa was away, and the children of Kṛṣṇa fought for it.",
@@ -29,12 +29,12 @@ func play() -> void:
 	await narrate("Kṛṣṇa is away at Indraprastha. Śālva's iron city, made by the demon Maya, floats over Dvārakā and drops stones, fire and trees. The city's people hide. Rukmiṇī's son Pradyumna, Kṛṣṇa's own son, mounts his chariot and says: do not fear, I stand here.")
 	var r := await play_game("dodge", {"hazard": "fire", "seconds": 10.0, "density": 0.6})
 	await narrate("The Yadu heroes, Sāmba, Sātyaki, Akrūra and more, fire arrows at the sky. For twenty-seven days the fight lasts. Śālva's magic confuses their eyes: one moment it is a city, the next a mountain, the next nothing at all.")
-	await say(pra, "Aim with your hearts! Believe the thing you see through illusion — arrows, to me!", "angry")
+	await say(pra, "Aim with your hearts! Believe the thing you see through illusion - arrows, to me!", "angry")
 	await narrate("Pradyumna fights Śālva's general, Dyumān. The general's club strikes the young prince. His charioteer, to save his life, turns the horses and carries him from the field, unconscious.")
 	await say(pra, "…Charioteer! You took me from the battle! A Yadu does not leave the field!", "cry")
-	var d := await ask("", "The charioteer saved his prince's life — but the prince is angry. Who is right?", [
-		{"text": "The charioteer — a living prince fights again.", "aff": {"elders": 1}, "prema": 1},
-		{"text": "The prince — honour matters most.", "aff": {"sakha": 1}},
+	var d := await ask("", "The charioteer saved his prince's life - but the prince is angry. Who is right?", [
+		{"text": "The charioteer - a living prince fights again.", "aff": {"elders": 1}, "prema": 1},
+		{"text": "The prince - honour matters most.", "aff": {"sakha": 1}},
 		{"text": "Both did their duty as they understood it.", "aff": {"gopi": 1}},
 	])
 	await scene("firelight", {"time": "night", "music": "story", "mood": "fire"})

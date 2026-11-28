@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.51 — The deliverance of Mucukunda.
+## SB 10.51 - The deliverance of Mucukunda.
 ## Read: https://vedabase.io/en/library/sb/10/51/
 
 const INFO := {
@@ -8,7 +8,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Nārada comes to the firelight with a story about running away — on purpose.")
+	await open_card("Nārada comes to the firelight with a story about running away - on purpose.")
 	await scene("firelight", {"time": "night", "music": "story", "mood": "fire"})
 	var nd := actor("narada", "teller", {"name": "Nārada Muni"})
 	var y := actor("yasoda", "seat_l")
@@ -20,7 +20,7 @@ func play() -> void:
 	await say(nd, "Nārāyaṇa, Nārāyaṇa. I have just come from Dvārakā. Shall I tell you what your Kṛṣṇa did when the barbarian king Kālayavana stood at the gates of Mathurā?", "smile")
 	var c := await ask(nd, "Take a guess, {name}. What does a hero do when an enemy comes who cannot be killed by Him?", [
 		{"text": "Fights him anyway.", "aff": {"sakha": 1}, "reply": "A good guess. But Kṛṣṇa is cleverer.", "reply_expr": "smile"},
-		{"text": "Runs away.", "aff": {"forest": 1}, "prema": 1, "reply": "Yes! Raṇachoḍa — ‘the one who leaves the battlefield’. And He did it on purpose.", "reply_expr": "happy"},
+		{"text": "Runs away.", "aff": {"forest": 1}, "prema": 1, "reply": "Yes! Raṇachoḍa - ‘the one who leaves the battlefield’. And He did it on purpose.", "reply_expr": "happy"},
 		{"text": "Calls the gods.", "aff": {"elders": 1}, "reply": "Not this time. He did it Himself.", "reply_expr": "smile"},
 	])
 	await scene("mathura", {"vision": true, "time": "noon", "music": "battle", "mood": "storm"})
@@ -33,7 +33,7 @@ func play() -> void:
 	go(k, "left+0,0.5", true)
 	go(kl, "gate+0,-2", true)
 	var h := await play_game("herd", {"animal": "cow", "count": 3, "pen": "left", "objective": "Run with Kṛṣṇa over the hills, keep Kālayavana close behind!"})
-	await narrate("Kṛṣṇa runs, and the Yavana runs behind, hand almost touching His heel, but never quite. Over hills, through gorges, across a river — the chase draws on until Kṛṣṇa slips into a cave in the mountain. The Yavana follows, and sees in the dark a figure lying on the floor.")
+	await narrate("Kṛṣṇa runs, and the Yavana runs behind, hand almost touching His heel, but never quite. Over hills, through gorges, across a river - the chase draws on until Kṛṣṇa slips into a cave in the mountain. The Yavana follows, and sees in the dark a figure lying on the floor.")
 
 	await scene("cave", {"vision": true, "time": "noon", "music": "mathura", "mood": "violet"})
 	var mu := actor("king", "back+0,0", {"name": "Mucukunda", "state": "sleep"})
@@ -42,7 +42,7 @@ func play() -> void:
 	await narrate("The sleeper is Mucukunda, an ancient king, born in the family of the Sun. Long ago he helped the gods in a war, and when they asked what boon he wanted, he asked only to sleep. 'Whoever wakes you,' said Indra, 'will be burned by your glance.'")
 	await say(kl2, "So, You hide from me, hmm? Having a rest in a dark corner?", "angry")
 	sfx("step_grass")
-	await narrate("The Yavana kicks the sleeper — and the old king, from his sleep of centuries, wakes slowly. He looks around in anger. His eyes fall on Kālayavana, and from his gaze a flame comes out, and consumes the king of the barbarians to ashes.")
+	await narrate("The Yavana kicks the sleeper - and the old king, from his sleep of centuries, wakes slowly. He looks around in anger. His eyes fall on Kālayavana, and from his gaze a flame comes out, and consumes the king of the barbarians to ashes.")
 	await liberate(kl2)
 	var d := await ask("Nārada Muni", "Wait. Before Mucukunda sees Kṛṣṇa, what does he feel?", [
 		{"text": "Confused: he has just woken from a very long nap.", "aff": {"sakha": 1}, "reply": "Ha! Yes. He can't tell what year it is.", "reply_expr": "happy"},

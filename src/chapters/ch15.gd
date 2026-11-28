@@ -1,16 +1,16 @@
 extends Leela
-## SB 10.15 — The Killing of Dhenuka, the Ass Demon.
+## SB 10.15 - The Killing of Dhenuka, the Ass Demon.
 ## Read: https://vedabase.io/en/library/sb/10/15/
 ## First day herding the grown cows; the forest bows to Balarāma; the palm
 ## grove of Tālavana; then, on another day, the poisoned river.
 
 const INFO := {
-	"remembrance": "Balarāma shook the palm trees and the sweetest fruit in the world came down — and so did a donkey the size of a hill.",
+	"remembrance": "Balarāma shook the palm trees and the sweetest fruit in the world came down - and so did a donkey the size of a hill.",
 }
 
 
 func play() -> void:
-	await open_card("Old enough now to herd the big cows! And Śrīdāmā has heard of a palm grove full of the sweetest fruit in the world — guarded by a donkey.")
+	await open_card("Old enough now to herd the big cows! And Śrīdāmā has heard of a palm grove full of the sweetest fruit in the world - guarded by a donkey.")
 	await scene("vrindavan", {"time": "morning", "music": "vraja_morning", "mood": "warm"})
 	var n := actor("nanda", "pen_gate+-2,0.4", {"face": 1})
 	var k := actor("krsna", "pen_gate+-0.6,1.2", {"face": -1})
@@ -38,9 +38,9 @@ func play() -> void:
 	p = me("meadow+-0.4,2.4", {"face": -1})
 	await cam("kadamba+2,1", 8.0, 0.01)
 	await narrate("The trees are so heavy with fruit and flowers that their branches bend low, right down to the brothers' feet. Kṛṣṇa smiles and nudges Balarāma.")
-	await say(k, "Dāu, look — the trees are bowing to You, offering their fruit. The bees follow You humming, like sages chanting. The peacocks dance for You; the deer look at You as sweetly as the gopīs do. The cuckoos sing You welcome.", "smile")
+	await say(k, "Dāu, look - the trees are bowing to You, offering their fruit. The bees follow You humming, like sages chanting. The peacocks dance for You; the deer look at You as sweetly as the gopīs do. The cuckoos sing You welcome.", "smile")
 	await say(b, "To Me? Brother, they're all looking at You.", "smile")
-	await say(k, "Ha! {name}, let's answer them. I'll call like a bird — you call back!", "mischief")
+	await say(k, "Ha! {name}, let's answer them. I'll call like a bird - you call back!", "mischief")
 	pose(k, "flute")
 	var e := await play_game("echo", {"title": "Bird calls", "hint": "Kṛṣṇa imitates the parrots, cuckoos and peacocks. Copy His calls!", "rounds": 3, "start_len": 3})
 	pose(k, "idle")
@@ -50,7 +50,7 @@ func play() -> void:
 	else:
 		await say(k, "That sounded like a frog with a cold. I love it.", "mischief")
 	await narrate("All morning He plays: humming with the bees, quacking with the ducks, dancing like the peacocks, calling to far-off cows in a deep voice, and running away from 'tigers' with the little boys, shrieking.")
-	await narrate("When Balarāma grows tired and lies down with His head on a friend's lap, Kṛṣṇa Himself presses His brother's feet. And later, Kṛṣṇa lies down too — and puts His head in your lap.")
+	await narrate("When Balarāma grows tired and lies down with His head on a friend's lap, Kṛṣṇa Himself presses His brother's feet. And later, Kṛṣṇa lies down too - and puts His head in your lap.")
 	pose(b, "sleep")
 	k.teleport("meadow+-1.2,2.2")
 	pose(k, "lie")
@@ -71,8 +71,8 @@ func play() -> void:
 
 	# --- the request
 	await walk_all([[sri, "meadow+0.2,1.2"], [sub, "meadow+1,0.4"], [st, "meadow+0.8,2"]])
-	await say(sri, "Rāma, Kṛṣṇa — not far from here there's a forest of palm trees called Tālavana, and the ground there is covered with fruit — sweet, ripe, smelling like nothing you've ever smelled!", "happy")
-	await say(sub, "But a demon lives there — Dhenuka. He's a donkey, a huge one, with a whole gang of donkey friends. He's eaten people. Even the birds won't fly there.", "worried")
+	await say(sri, "Rāma, Kṛṣṇa - not far from here there's a forest of palm trees called Tālavana, and the ground there is covered with fruit - sweet, ripe, smelling like nothing you've ever smelled!", "happy")
+	await say(sub, "But a demon lives there - Dhenuka. He's a donkey, a huge one, with a whole gang of donkey friends. He's eaten people. Even the birds won't fly there.", "worried")
 	await say(st, "We can smell the fruit from here… Please?", "sad")
 	face(k, p)
 	await ask(k, "Well, {name}? Do you want those fruits?", [
@@ -89,13 +89,13 @@ func play() -> void:
 	sub = actor("subala", "front+2.4,0.8", {"face": -1})
 	p = me("front+0.4,1", {"face": 1})
 	await cam("grove", 9.0, 0.01)
-	await narrate("Balarāma walks in first. He takes hold of a palm trunk with both arms — and shakes it, like a wild elephant.")
+	await narrate("Balarāma walks in first. He takes hold of a palm trunk with both arms - and shakes it, like a wild elephant.")
 	pose(b, "lift")
 	shake(0.5)
 	sfx("rumble")
 	fx("leaves", "grove", {"amount": 40})
 	await say(sri, "Fruit! Fruit falling everywhere! Catch them!", "happy")
-	var cr := await play_game("catch", {"title": "The sweetest fruit in the world", "hint": "Catch the falling palm fruit — but not the falling branches!", "item": "keep_ball", "bad": "keep_stone", "count": 14, "seconds": 18})
+	var cr := await play_game("catch", {"title": "The sweetest fruit in the world", "hint": "Catch the falling palm fruit - but not the falling branches!", "item": "keep_ball", "bad": "keep_stone", "count": 14, "seconds": 18})
 	if cr.won:
 		item("butter", 1)
 		await say(sub, "Your arms are full! Save some for the cows!", "happy")
@@ -110,14 +110,14 @@ func play() -> void:
 	await walk(dh, "grove+1.2,1.4", true)
 	pose(dh, "rear")
 	flash(Color(1, 0.8, 0.7))
-	await narrate("He spins round and kicks Balarāma in the chest with both hind hooves — and brays in triumph. Then he turns and kicks again.")
+	await narrate("He spins round and kicks Balarāma in the chest with both hind hooves - and brays in triumph. Then he turns and kicks again.")
 	pose(b, "fight")
-	await narrate("This time Balarāma catches both hind legs in one hand. He whirls the demon round and round — and hurls him into the top of a palm tree.")
+	await narrate("This time Balarāma catches both hind legs in one hand. He whirls the demon round and round - and hurls him into the top of a palm tree.")
 	sfx("whoosh")
 	shake(0.8)
 	sfx("thunder")
 	fx("leaves", "grove+2,-1", {"amount": 60})
-	await narrate("The palm snaps and falls into the next palm, which falls into the next — a whole row crashing down, as if a great wind had passed.")
+	await narrate("The palm snaps and falls into the next palm, which falls into the next - a whole row crashing down, as if a great wind had passed.")
 	await liberate(dh, b)
 	var d2 := actor("dhenuka", "right", {"face": -1, "scale": 1.1})
 	var d3 := actor("dhenuka", "left", {"face": 1, "scale": 1.1})
@@ -132,7 +132,7 @@ func play() -> void:
 		{"text": "Run to Kṛṣṇa's side.", "prema": 1},
 	])
 	if c2 == 0:
-		await think("From up here I can see everything — Kṛṣṇa and Balarāma catching donkeys by their hind legs like catching calves.")
+		await think("From up here I can see everything - Kṛṣṇa and Balarāma catching donkeys by their hind legs like catching calves.")
 	pose(k, "throw")
 	pose(b, "throw")
 	await narrate("Kṛṣṇa and Balarāma catch them one by one by the hind legs and toss them into the palm tops. Soon the ground is covered with fruit and fallen trees, and the sky with flowers from the gods.")
@@ -153,7 +153,7 @@ func play() -> void:
 	actor("rohini", "door+2,0.4", {"face": 1})
 	p = me("path_west+4.6,1.4", {"face": 1})
 	await cam("courtyard+-2,1", 10.0, 0.01)
-	await narrate("At sunset Kṛṣṇa comes home with the cows, dusty from their hooves, a peacock feather and forest flowers in His hair, playing His flute. The gopīs, who have missed Him all day, come out to look — and with one glance, the whole long day's separation is gone.")
+	await narrate("At sunset Kṛṣṇa comes home with the cows, dusty from their hooves, a peacock feather and forest flowers in His hair, playing His flute. The gopīs, who have missed Him all day, come out to look - and with one glance, the whole long day's separation is gone.")
 	emote(g1, "love")
 	emote(g2, "love")
 	await say(y, "Dust from head to toe again! Into the bath, both of you!", "bliss")
@@ -167,14 +167,14 @@ func play() -> void:
 	var cw := actor("cow", "right+-3,0.2", {"face": -1})
 	p = me("bank+2.4,1.4", {"face": -1})
 	await cam("bank", 8.0, 0.01)
-	await caption("Another day — without Balarāma…", 2.0)
+	await caption("Another day - without Balarāma…", 2.0)
 	await narrate("The summer heat is terrible. The cows are thirsty, the boys are thirsty, and here is the Yamunā, cool and dark.")
 	await say(sri, "Water! Finally!", "happy")
 	pose(sri, "kneel")
 	pose(sub, "kneel")
 	var c3 := await ask("", "Your throat is dry as dust.", [
 		{"text": "Drink with them.", "aff": {"sakha": 1}, "flag": "drank_poison"},
-		{"text": "Wait — why is the water so dark here?", "aff": {"forest": 1}},
+		{"text": "Wait - why is the water so dark here?", "aff": {"forest": 1}},
 	])
 	music("")
 	await wait(0.6)
@@ -187,10 +187,10 @@ func play() -> void:
 		mood("sorrow")
 		await narrate("The water burns. The world tips over. You lie on the bank with your friends and the cows, and everything goes still.")
 	else:
-		await narrate("Śrīdāmā drinks — and falls. Subala falls. The cows sink to their knees. The water is poisoned!")
+		await narrate("Śrīdāmā drinks - and falls. Subala falls. The cows sink to their knees. The water is poisoned!")
 		await walk(p, "bank+-0.6,1.0", true)
 		await say("me", "Kṛṣṇa! Kṛṣṇa, they're not moving!", "cry")
-	await narrate("Kṛṣṇa looks at His friends — who have no protector in the world but Him — with eyes full of nectar.")
+	await narrate("Kṛṣṇa looks at His friends - who have no protector in the world but Him - with eyes full of nectar.")
 	music("rasa")
 	mood("gold")
 	fx("sparkle", "bank", {"amount": 60})
@@ -204,5 +204,5 @@ func play() -> void:
 	face(k, "pool")
 	await narrate("The boys understand: the poison killed them, and Govinda's glance brought them back. But Kṛṣṇa isn't listening. He is staring at the black water in the middle of the river, very quietly.")
 	await say(k, "Someone has poisoned My Yamunā.", "angry")
-	remember("Balarāma shook the palm trees and the sweetest fruit in the world came down — and so did a donkey the size of a hill.")
+	remember("Balarāma shook the palm trees and the sweetest fruit in the world came down - and so did a donkey the size of a hill.")
 	await close_card()

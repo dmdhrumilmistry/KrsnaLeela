@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.73 — The freed kings.
+## SB 10.73 - The freed kings.
 
 const INFO := {
 	"remembrance": "The kings walked out ragged and proud. By the end of the day they were neither.",
@@ -15,7 +15,7 @@ func play() -> void:
 	var p := me("ghat+0,1.6")
 	await cam("ghat", 7.0, 0.01)
 	await narrate("While pots are being filled, women at the river exchange news the way others exchange sweets. A boatman has told this one, and now the eldest gopī tells it again.")
-	await say(ge, "The kings in Girivraja — twenty thousand of them — were thin as sticks. They'd been locked up for years. When Kṛṣṇa opened the doors, what do you think they said?", "smile")
+	await say(ge, "The kings in Girivraja - twenty thousand of them - were thin as sticks. They'd been locked up for years. When Kṛṣṇa opened the doors, what do you think they said?", "smile")
 	var c := await ask(ge, "{name}?", [
 		{"text": "They said thank you and ran home.", "aff": {"elders": 1}, "reply": "Wishing to. But first they did something better.", "reply_expr": "smile"},
 		{"text": "They fell at His feet and prayed.", "aff": {"gopi": 1}, "prema": 1, "reply": "Exactly. Dirty and ragged, they bowed.", "reply_expr": "happy"},
@@ -45,7 +45,7 @@ func play() -> void:
 	await cam("ghat", 7.0, 0.01)
 	await say(gb, "He frees the ones everyone had forgotten. That is our Kṛṣṇa all over.", "bliss")
 	await quiz(ge, "What did the kings ask for after being freed?", ["Not to forget Kṛṣṇa", "More soldiers", "A banquet", "Revenge"], 0,
-		"Yes. The best gift: remembrance.", "They asked not to forget Him, {name} — and that is exactly what our hearts do.")
+		"Yes. The best gift: remembrance.", "They asked not to forget Him, {name} - and that is exactly what our hearts do.")
 	await say(ga, "Funny, isn't it: they were in a cell for years, and we have been 'in a cell' of waiting too. But waiting for Him is no prison.", "smile")
 	remember("At the river I heard how the freed kings prayed with tears, and I helped dress them in my imagination. Not forgetting Him is the best wish.")
 	await close_card()

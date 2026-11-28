@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.54 — The marriage of Kṛṣṇa and Rukmiṇī.
+## SB 10.54 - The marriage of Kṛṣṇa and Rukmiṇī.
 ## Read: https://vedabase.io/en/library/sb/10/54/
 
 const INFO := {
@@ -37,14 +37,14 @@ func play() -> void:
 	await narrate("But Rukmī, her brother, will not go home. He has sworn not to enter Kuṇḍina again without killing Kṛṣṇa and bringing his sister back. He drives after the chariot alone.")
 	var rm := actor("sisupala", "back+1,-2", {"name": "Rukmī"})
 	await say(rm, "Stop, you cowherd! Stop! I am Rukmī, and I will not be mocked by a cattle-herd! Fight me!", "angry")
-	await narrate("Kṛṣṇa breaks his bow, and every bow he picks up, and smashes his other weapons one by one. Rukmī, with nothing left, leaps down and rushes at Kṛṣṇa with his sword up — Kṛṣṇa shatters the sword and shield with His arrows, and raises His own sword to finish him.")
+	await narrate("Kṛṣṇa breaks his bow, and every bow he picks up, and smashes his other weapons one by one. Rukmī, with nothing left, leaps down and rushes at Kṛṣṇa with his sword up - Kṛṣṇa shatters the sword and shield with His arrows, and raises His own sword to finish him.")
 	await say(rk, "Lord! Please, don't kill my brother! He is a fool, but he is my brother. Spare him, for my sake!", "cry")
 	var d := await ask("Nanda", "{name}, what would you have Kṛṣṇa do?", [
 		{"text": "Spare him, as Rukmiṇī asks.", "aff": {"elders": 1}, "prema": 1, "reply": "Nanda looks pleased. It is what Kṛṣṇa did.", "reply_expr": "happy"},
 		{"text": "Let him go, but teach him a lesson.", "aff": {"sakha": 1}, "reply": "That was Kṛṣṇa's plan too.", "reply_expr": "smile"},
 		{"text": "Whatever Kṛṣṇa thinks best.", "aff": {"forest": 1}, "reply": "Wise, little one.", "reply_expr": "smile"},
 	])
-	await narrate("Kṛṣṇa lowers the sword. Instead He ties Rukmī to the chariot with his own cloth, and with the sword shaves his hair — beard, moustache, and head — in odd patches, leaving some and removing some. Rukmī sits bound and ashamed, a laughing-stock.")
+	await narrate("Kṛṣṇa lowers the sword. Instead He ties Rukmī to the chariot with his own cloth, and with the sword shaves his hair - beard, moustache, and head - in odd patches, leaving some and removing some. Rukmī sits bound and ashamed, a laughing-stock.")
 	await say(bl, "That's enough, Kṛṣṇa. Let him go. You should not shame a family member so.", "calm")
 	await say(bl, "Sister, do not be sad. Rukmī reaps what he sowed. Each of us gets back the actions of our own hands.", "calm")
 	await say(rk, "Dear brother, thank you.", "calm")

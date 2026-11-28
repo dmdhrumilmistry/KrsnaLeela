@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.74 — The first worship, and Śiśupāla's end.
+## SB 10.74 - The first worship, and Śiśupāla's end.
 
 const INFO := {
 	"remembrance": "Insults heard in silence, and at the end a light that went straight into Him.",
@@ -30,7 +30,7 @@ func play() -> void:
 	])
 	await narrate("The sages cry \"Sādhu!\" Yudhiṣṭhira washes Kṛṣṇa's feet and sprinkles the water on his head. Flowers fall from the sky.")
 	flower_rain(3.0)
-	await narrate("But Śiśupāla — Kṛṣṇa's cousin, and a king of Cedi — leaps to his feet, red with anger.")
+	await narrate("But Śiśupāla - Kṛṣṇa's cousin, and a king of Cedi - leaps to his feet, red with anger.")
 	await say(sis, "A cowherd! A mere cowherd, honoured above great kings! A crow in a temple of swans!", "angry")
 	await say(sis, "He has no family and no clan! He steals butter and robs the poor!", "angry")
 	var insults := [0]
