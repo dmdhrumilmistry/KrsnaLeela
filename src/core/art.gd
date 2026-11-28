@@ -192,12 +192,17 @@ func has_env(name: String) -> bool:
 	return env_manifest.cards.has(name) or env_manifest.textures.has(name)
 
 
+## Phones and tablets get the environment art at a lower resolution: about a
+## third of the graphics memory, and still sharp at phone screen sizes.
+var ENV_SCALE := 0.6 if OS.has_feature("mobile") else 1.0
+
+
 func env_card(name: String) -> Dictionary:
 	return env_manifest.cards.get(name, {})
 
 
 ## Rasterised environment illustration (cards and tileable textures).
-func env_texture(name: String, scale := 1.0) -> Texture2D:
+func env_texture(name: String, scale := ENV_SCALE) -> Texture2D:
 	var key := "%s@%.2f" % [name, scale]
 	if _env.has(key):
 		return _env[key]

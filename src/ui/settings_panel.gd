@@ -30,6 +30,15 @@ func _ready() -> void:
 	auto.button_pressed = Game.settings.get("auto", false)
 	auto.toggled.connect(func(on): Game.settings.auto = on; Game.save_settings())
 	v.add_child(auto)
+	var grade := CheckButton.new()
+	grade.text = "Colour grading (turn off if the screen shows stripes)"
+	grade.button_pressed = Game.colour_grade_enabled()
+	grade.toggled.connect(func(on):
+		Game.settings.colour_grade = on
+		Game.save_settings()
+		if main and main.stage:
+			main.stage.apply_colour_grade())
+	v.add_child(grade)
 	var back := Button.new()
 	back.text = "Done"
 	back.custom_minimum_size = Vector2(200, 54)

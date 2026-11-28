@@ -295,5 +295,20 @@ func load_settings() -> void:
 			settings.merge(d, true)
 
 
+## The full-screen colour grade copies the screen every frame. Some mobile
+## GPU drivers (PowerVR) corrupt that copy, so it starts off there; the
+## player can still switch it either way in Settings.
+func colour_grade_enabled() -> bool:
+	var choice = settings.get("colour_grade")
+	if choice is bool:
+		return choice
+	return not is_powervr()
+
+
+func is_powervr() -> bool:
+	var gpu := (RenderingServer.get_video_adapter_vendor() + " " + RenderingServer.get_video_adapter_name()).to_lower()
+	return "powervr" in gpu or "imagination" in gpu
+
+
 func is_touch() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
