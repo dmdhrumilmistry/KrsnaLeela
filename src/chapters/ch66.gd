@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.66 — Pauṇḍraka, the false Vāsudeva.
+## SB 10.66 - Pauṇḍraka, the false Vāsudeva.
 
 const INFO := {
 	"remembrance": "Someone wore a costume and called himself Kṛṣṇa. Vraja only laughed: the real one has butter on His fingers.",
@@ -32,14 +32,14 @@ func play() -> void:
 	actor("balarama_prince", "right", {"state": "idle"})
 	await cam(k, 7.0, 0.01)
 	await narrate("Kṛṣṇa listens to the whole message, smiling. Then He answers in a calm voice.")
-	await say(k, "Tell your king: I will give up my disc and my symbols — by throwing them at him. He will lie on the field for the dogs.", "mischief")
-	await narrate("He mounts His chariot with its banner of Garuḍa and rides to Kāśī. King Pauṇḍraka marches out with two divisions, and his friend the king of Kāśī follows with three — and what a sight.")
+	await say(k, "Tell your king: I will give up my disc and my symbols - by throwing them at him. He will lie on the field for the dogs.", "mischief")
+	await narrate("He mounts His chariot with its banner of Garuḍa and rides to Kāśī. King Pauṇḍraka marches out with two divisions, and his friend the king of Kāśī follows with three - and what a sight.")
 	await scene("battlefield", {"time": "afternoon", "music": "battle", "mood": "gold", "vision": true})
 	var f := actor("king", "center+2,0", {"name": "Pauṇḍraka", "scale": 1.3})
 	var kk := actor("krsna_prince", "center+-3,0", {"face": f})
-	await say(f, "Behold! Two extra arms made of gold, a painted conch, a painted disc, a garland of forest flowers — I am Vāsudeva!", "angry")
+	await say(f, "Behold! Two extra arms made of gold, a painted conch, a painted disc, a garland of forest flowers - I am Vāsudeva!", "angry")
 	await say(kk, "Pauṇḍraka, you ask for My name, My disc, My conch. Here are My weapons.", "calm")
-	await narrate("Kṛṣṇa's disc Sudarśana spins out like a ring of sunrise. After Kṛṣṇa shatters his chariot with arrows, it cuts off the king's head, and Pauṇḍraka falls — thinking only of Kṛṣṇa as he does, for the first time truly.")
+	await narrate("Kṛṣṇa's disc Sudarśana spins out like a ring of sunrise. After Kṛṣṇa shatters his chariot with arrows, it cuts off the king's head, and Pauṇḍraka falls - thinking only of Kṛṣṇa as he does, for the first time truly.")
 	flash(Color(1, 0.95, 0.8))
 	await liberate(f)
 	await narrate("Kṛṣṇa's arrows also cut off the Kāśī king's head, which landed inside his own city. The king's son Sudakṣiṇa vowed revenge, worshipped Śiva, and was told to perform a fire rite against Kṛṣṇa. A fiery being with a trident rose from the flames and ran towards Dvārakā.")
@@ -54,7 +54,7 @@ func play() -> void:
 	p = me("seat_front")
 	pose(p, "sit")
 	await cam("fire", 8.0, 0.01)
-	await say(nanda, "A man put on extra arms and called himself Kṛṣṇa? Our Kṛṣṇa has two arms — and one of them is usually in the butter pot.", "happy")
+	await say(nanda, "A man put on extra arms and called himself Kṛṣṇa? Our Kṛṣṇa has two arms - and one of them is usually in the butter pot.", "happy")
 	var q := await ask(t, "Little one, how would YOU know the real Kṛṣṇa from a fake?", [
 		{"text": "He has a flute and a peacock feather.", "aff": {"forest": 1}, "prema": 1, "reply": "A fine sign.", "reply_expr": "smile"},
 		{"text": "He looks at you and you feel loved.", "aff": {"gopi": 1}, "prema": 1, "reply": "No costume can do that, child. You said it well.", "reply_expr": "bliss"},

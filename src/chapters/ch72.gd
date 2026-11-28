@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.72 — Jarāsandha slain by Bhīma.
+## SB 10.72 - Jarāsandha slain by Bhīma.
 
 const INFO := {
 	"remembrance": "Club and fist, neither yielding; the clever one was the one who simply watched Kṛṣṇa's twig.",
@@ -29,14 +29,14 @@ func play() -> void:
 	await cam("center", 8.0, 0.01)
 	await narrate("Kṛṣṇa, Bhīma and Arjuna went in disguise, wearing the clothes of holy men. Jarāsandha, who loved brāhmaṇas, greeted them politely.")
 	await say(jar, "Ask me what you wish, honoured guests. I will give you anything.", "smile")
-	await say(k, "We ask for a duel. Fight one of us — whichever you choose.", "calm")
+	await say(k, "We ask for a duel. Fight one of us - whichever you choose.", "calm")
 	await say(jar, "…Those bowstring scars: you are not brāhmaṇas. Fine! I choose Bhīma.", "angry")
 	await scene("battlefield", {"time": "afternoon", "music": "battle", "mood": "gold", "vision": true})
 	b = actor("arjuna", "center+-2,0", {"name": "Bhīma", "state": "fight"})
 	jar = actor("jarasandha", "center+2,0", {"state": "fight", "scale": 1.3})
 	k = actor("krsna_prince", "front", {"face": b})
 	await narrate("Bhīma and Jarāsandha fought with great clubs until the clubs shattered, then with their fists, evenly matched, each blow answered, neither gaining ground.")
-	var r := await play_game("rhythm", {"title": "Bhīma versus Jarāsandha", "hint": "Hit the beat — each strike lands with the drum!", "music": "battle", "beats": 28, "icon": "hand", "lanes": 2})
+	var r := await play_game("rhythm", {"title": "Bhīma versus Jarāsandha", "hint": "Hit the beat - each strike lands with the drum!", "music": "battle", "beats": 28, "icon": "hand", "lanes": 2})
 	await narrate("Then Kṛṣṇa, who sees the end of every battle before it begins, tore a small twig in two, to show Bhīma, who understood at once.")
 	var d := await ask(k, "{name}, if you had been watching, what would you have signalled to Bhīma?", [
 		{"text": "To keep fighting and not give up.", "aff": {"sakha": 1}, "reply": "A good friend's advice. But this foe's secret was another.", "reply_expr": "smile"},
@@ -55,6 +55,6 @@ func play() -> void:
 	await say(sri, "Bravo! We could do that at every wedding.", "happy")
 	await quiz(sub, "What did Kṛṣṇa tear in two to signal Bhīma?", ["A twig", "A scroll", "A rope", "A flower"], 0,
 		"A twig! One quiet signal, and Bhīma understood.", "A twig, {name}. One quiet signal.")
-	await say(sri, "You know what I like best? Kṛṣṇa never even touched him. He just smiled — and the right thing happened.", "smile")
+	await say(sri, "You know what I like best? Kṛṣṇa never even touched him. He just smiled - and the right thing happened.", "smile")
 	remember("The boys and I acted out Bhīma's wrestling with Jarāsandha, and I played the drum for it. Kṛṣṇa tore a twig, and Bhīma understood.")
 	await close_card()

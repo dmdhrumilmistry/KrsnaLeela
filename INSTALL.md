@@ -12,7 +12,7 @@ or play in the browser at **https://dmdhrumilmistry.github.io/KrsnaLeela/play/**
 | macOS 11+ (Apple Silicon and Intel) | `KrsnaLeela-macos-universal.zip` |
 | Linux (64-bit) | `KrsnaLeela-linux-x86_64.zip` |
 | Android 8+ (arm64) | `KrsnaLeela-android.apk` |
-| iPhone / iPad | `KrsnaLeela-ios-xcode-project.zip` (build it yourself, see below) |
+| iPhone / iPad | `KrsnaLeela-ios.ipa` (sideload it, see below), or `KrsnaLeela-ios-xcode-project.zip` to build it yourself |
 
 `SHA256SUMS.txt` lists checksums if you want to verify a download.
 
@@ -79,8 +79,27 @@ Needs OpenGL 3.3 graphics drivers (any GPU from the last ~10 years).
 
 ## iPhone and iPad
 
-Apple only allows apps from the App Store or ones you build and sign yourself.
-With a Mac and a free Apple ID:
+Apple only runs apps from the App Store or apps signed for your device. The
+`.ipa` in each release is unsigned. A sideloading tool signs it with your own
+Apple ID (a free one is fine) as it installs it.
+
+**With Sideloadly (Windows or Mac):**
+
+1. Install [Sideloadly](https://sideloadly.io) on your computer and connect
+   your iPhone or iPad with a cable.
+2. Download `KrsnaLeela-ios.ipa` and drag it into Sideloadly.
+3. Enter your Apple ID and press **Start**.
+4. On the device, go to **Settings → General → VPN & Device Management** and
+   trust your Apple ID.
+5. iOS 16 and later: turn on **Settings → Privacy & Security → Developer
+   Mode** when asked, and restart.
+
+**With AltStore or SideStore (on the device):** install
+[AltStore](https://altstore.io) once, following its guide. Then download
+`KrsnaLeela-ios.ipa` on your iPhone, for example by scanning the QR code on the
+download page. Open it in AltStore from **My Apps → +**.
+
+**Build it yourself (Mac with Xcode):**
 
 1. Unzip `KrsnaLeela-ios-xcode-project.zip` and open
    `ios/KrsnaLeela.xcodeproj` in **Xcode**.
@@ -92,7 +111,7 @@ With a Mac and a free Apple ID:
 4. On the device: **Settings → General → VPN & Device Management** → trust
    your developer certificate.
 
-A free Apple ID signature lasts 7 days; a paid developer account lasts a year.
+A free Apple ID signature lasts 7 days, after which the app won't open until you re-sign it. Sideloadly and AltStore can refresh it. A paid developer account lasts a year.
 
 ---
 

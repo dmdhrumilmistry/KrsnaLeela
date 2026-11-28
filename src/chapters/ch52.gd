@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.52 — Rukmiṇī's message to Kṛṣṇa.
+## SB 10.52 - Rukmiṇī's message to Kṛṣṇa.
 ## Read: https://vedabase.io/en/library/sb/10/52/
 
 const INFO := {
@@ -20,7 +20,7 @@ func play() -> void:
 	await say(y, "Did you see Him? Did He look well? Did He ask about us?", "worried")
 	await say(gp, "I saw Him, Mā. He bought all my ghee. Wouldn't let me give it free! And then He sat down on the floor of His own palace and ate bread and ghee with His fingers, and asked about every cow in Vraja, by name.", "happy")
 	await say(y, "By name?", "cry")
-	await say(gp, "Every one. Śyāmalī, Piṅgalī. Even the ones who have passed on. Now — about this letter.", "smile")
+	await say(gp, "Every one. Śyāmalī, Piṅgalī. Even the ones who have passed on. Now - about this letter.", "smile")
 	var c := await ask(gp, "Do you want the story of the letter now, or after you have fed me some of your butter?", [
 		{"text": "Now, please!", "aff": {"sakha": 1}, "reply": "Eager as a calf. Very well.", "reply_expr": "happy"},
 		{"text": "Butter first, story after.", "aff": {"cows": 1}, "reply": "Ha! You're a Vraja child. Both then.", "reply_expr": "happy"},
@@ -52,9 +52,9 @@ func play() -> void:
 	await explore("Carry the letter to Kṛṣṇa", {"palace": {"at": kp, "label": "Give Kṛṣṇa the letter", "icon": "talk"}, "shop": {"at": "shop+0,1", "label": "Ask the way", "icon": "talk"}})
 	await say(kp, "O brāhmaṇa, I hope your journey was comfortable. Is the king of your land well? Why have you come?", "smile")
 	await narrate("The brāhmaṇa, tired, hands Kṛṣṇa the scroll. Kṛṣṇa reads it aloud.")
-	await say(kp, "\"O Acyuta, I have heard of You, and I have given my heart to You. A lion should not be robbed by jackals. Come, take me before Śiśupāla can. Tomorrow I will go to the temple of Ambikā, as is our custom. Come then — and take me. If You do not, I will fast until my life is gone.\"", "calm")
+	await say(kp, "\"O Acyuta, I have heard of You, and I have given my heart to You. A lion should not be robbed by jackals. Come, take me before Śiśupāla can. Tomorrow I will go to the temple of Ambikā, as is our custom. Come then - and take me. If You do not, I will fast until my life is gone.\"", "calm")
 	await say(kp, "I, too, have thought of her, every night, and could not sleep. Brāhmaṇa, I will go. Let's ride tonight.", "smile")
-	var q := await quiz(kp, "Quick, {name} — what does the princess ask of Me?", ["To come and take her, before the wedding", "To send an army", "To forget her"], 0,
+	var q := await quiz(kp, "Quick, {name} - what does the princess ask of Me?", ["To come and take her, before the wedding", "To send an army", "To forget her"], 0,
 		"Yes. And I am on My way.",
 		"She asks Me to come and take her, before it is too late. I am going.")
 	await scene("gokula", {"time": "afternoon", "music": "vraja_day", "mood": "warm"})

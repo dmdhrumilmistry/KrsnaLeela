@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Since the serpent left, lotuses have come back to the Yamunā. Pick one — but which?
+## Since the serpent left, lotuses have come back to the Yamunā. Pick one - but which?
 
 const META := {"title": "Lotuses on the Yamunā", "spot": "forest", "era": ["vrindavan"], "from": 17, "to": 39, "repeat": false}
 
@@ -11,7 +11,7 @@ func play() -> void:
 	await walk(player, "riverside+0,1.6")
 	await cam(stage.resolve("riverside+0,0.8") + Vector3(0, 1.4, 0), 4.5, 1.0)
 	ambience("water_loop", true)
-	await narrate("Where the water was black and poisoned not so long ago, the Yamunā is clear again — and full of lotuses, pink and white and blue, nodding on their long stems.")
+	await narrate("Where the water was black and poisoned not so long ago, the Yamunā is clear again - and full of lotuses, pink and white and blue, nodding on their long stems.")
 	var spots := {
 		"pink": {"at": "riverside+-1.4,0.6", "label": "A pink lotus, wide open", "icon": "lotus"},
 		"white": {"at": "riverside+0,0.4", "label": "A white lotus, half asleep", "icon": "lotus"},
@@ -44,7 +44,7 @@ func play() -> void:
 			remember("I picked a lotus from the Yamunā, where the poison used to be. The river is clear again because of Him.")
 	await quiz("me", "Why is the water clear again?", ["Kṛṣṇa danced on Kāliya and sent him away", "The monsoon washed it", "The cows drank the poison"], 0,
 		"(Kṛṣṇa danced on the serpent's hoods until he left forever. And the river remembers.)",
-		"(No — Kṛṣṇa danced on Kāliya's hoods and sent him away. How could I forget?)")
+		"(No - Kṛṣṇa danced on Kāliya's hoods and sent him away. How could I forget?)")
 	ambience("water_loop", false)
 	go(player, "courtyard+0.8,1.6")
 	await leave()

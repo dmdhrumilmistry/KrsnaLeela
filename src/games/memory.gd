@@ -1,6 +1,6 @@
 extends MiniGame
 ## Flip two cards at a time and match the pairs.
-## params: title, hint, icons [icon names — each becomes a pair, 3..8],
+## params: title, hint, icons [icon names - each becomes a pair, 3..8],
 ##   seconds (time limit, default 60; 0 = none)
 ## Cards are Buttons: click / tap, or arrows / d-pad to move focus and the
 ## action button to flip.
@@ -79,7 +79,7 @@ func _play() -> Dictionary:
 		score = clampf(1.0 - float(_moves - _pairs) / (_pairs * 3.0), 0.4, 1.0)
 	for b in _cards:
 		b.disabled = true
-	await result_banner("All matched!" if won else "Time's up — well tried!", won)
+	await result_banner("All matched!" if won else "Time's up - well tried!", won)
 	return {"moves": _moves, "won": won, "score": score}
 
 

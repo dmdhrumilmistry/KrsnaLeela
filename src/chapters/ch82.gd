@@ -1,9 +1,9 @@
 extends Leela
-## SB 10.82 — Kurukṣetra: Kṛṣṇa and Balarāma meet the people of Vṛndāvana.
+## SB 10.82 - Kurukṣetra: Kṛṣṇa and Balarāma meet the people of Vṛndāvana.
 ## Reads: Game.keepsakes, flag "message_to_krsna" ("come_home"/"we_are_well"/"silent_love"), flag "krsna_left".
 
 const INFO := {
-	"remembrance": "The sun went dark at noon, and when it came back, so did He — standing in front of me, saying my name.",
+	"remembrance": "The sun went dark at noon, and when it came back, so did He - standing in front of me, saying my name.",
 }
 
 const KEEP_LINES := {
@@ -29,7 +29,7 @@ func play() -> void:
 	await narrate("Months of walking in bullock carts. Dust on every face. Yaśodā has not slept; her eyes keep searching every passing chariot, though she knows the Yadu camp is far on the other side of the great plain.")
 	await say(sri, "Look at the crowds! Kings from every land, sages in every colour of robe. All here for the eclipse. And somewhere among them… the Yadus.", "surprised")
 	if flag("krsna_left"):
-		await say(nanda, "Our Kṛṣṇa left us when {name} was still small. It's been years, and still — I can see Him at every turn of the road.", "sad")
+		await say(nanda, "Our Kṛṣṇa left us when {name} was still small. It's been years, and still - I can see Him at every turn of the road.", "sad")
 	await say(yas, "{name}, my child, hold my hand. The crowd is big and I don't want to lose even one more of mine.", "worried")
 	await walk(p, "center+0.6,0.4")
 	await time("noon", 1.0)
@@ -42,7 +42,7 @@ func play() -> void:
 		{"text": "Nothing. Just to be here.", "aff": {"forest": 1}, "prema": 1, "reply": "Quiet and full. Yes.", "reply_expr": "bliss"},
 	])
 	mood("warm")
-	await narrate("Light returns — and with it, a sound: horses, drums, conches. A column of chariots coming across the plain, with banners of gold. From one chariot a figure stands, dark as a monsoon cloud, with a yellow cloth, and a garland of forest flowers.")
+	await narrate("Light returns - and with it, a sound: horses, drums, conches. A column of chariots coming across the plain, with banners of gold. From one chariot a figure stands, dark as a monsoon cloud, with a yellow cloth, and a garland of forest flowers.")
 	await cam("yadu_camp", 9.0, 1.5)
 	var k := actor("krsna_prince", "yadu_camp", {"state": "idle"})
 	var b := actor("balarama_prince", "yadu_camp+-1.8,0.2", {"state": "idle"})
@@ -51,7 +51,7 @@ func play() -> void:
 	remove(k)
 	remove(b)
 	await narrate("The crowd closes in. A hundred chariots, thousands of people. In all that dust, where is He?")
-	var r := await play_game("seek", {"who": "krsna_prince", "spots": ["camp", "pond", "yadu_camp", "left", "right"], "hint_lines": ["Maybe near the camps.", "He loves water — try the pond.", "Look where the Yadus gather.", "Could He be at the edge of the crowd?", "Try the other side."]})
+	var r := await play_game("seek", {"who": "krsna_prince", "spots": ["camp", "pond", "yadu_camp", "left", "right"], "hint_lines": ["Maybe near the camps.", "He loves water - try the pond.", "Look where the Yadus gather.", "Could He be at the edge of the crowd?", "Try the other side."]})
 	k = actor("krsna_prince", "yadu_camp+0,0", {"state": "idle"})
 	b = actor("balarama_prince", "yadu_camp+-1.8,0.2", {"state": "idle"})
 	await cam("yadu_camp", 8.0, 0.8)
@@ -69,8 +69,8 @@ func play() -> void:
 	pose(roh, "hug")
 	await say(b, "Mother Rohiṇī! Bābā! It is Dāū. I have not forgotten.", "happy")
 	await walk(nanda, "yadu_camp+-1.4,0.6")
-	await say(nanda, "My boys. My two boys. Look at you — big kings. And still our sons.", "bliss")
-	await say(k, "Bābā, forgive Us for being so long away. We were busy with kings and wars — but We were never gone.", "sad")
+	await say(nanda, "My boys. My two boys. Look at you - big kings. And still our sons.", "bliss")
+	await say(k, "Bābā, forgive Us for being so long away. We were busy with kings and wars - but We were never gone.", "sad")
 	# The gopīs
 	await narrate("Behind them, at a short distance, stand the gopīs. They do not run. They do not speak. Years of waiting settle on their faces like a sunrise.")
 	await walk(ga, "yadu_camp+2.2,1")
@@ -93,7 +93,7 @@ func play() -> void:
 	var heard := false
 	for id in KEEP_LINES:
 		if Game.keepsakes.has(id):
-			await say(k, "I remember so many things. You gave Me " + KEEP_LINES[id] + " — do you still have it?", "mischief")
+			await say(k, "I remember so many things. You gave Me " + KEEP_LINES[id] + " - do you still have it?", "mischief")
 			heard = true
 			break
 	if not heard:

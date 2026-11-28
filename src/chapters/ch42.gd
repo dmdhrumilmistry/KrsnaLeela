@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.42 — Trivakrā; the bow of Kaṁsa is broken.
+## SB 10.42 - Trivakrā; the bow of Kaṁsa is broken.
 ## Read: https://vedabase.io/en/library/sb/10/42/
 
 const INFO := {
@@ -21,23 +21,23 @@ func play() -> void:
 	await say(k, "Beautiful lady, who is this fragrant ointment for? Please tell us the truth. Give some to us and you will be greatly blessed.", "smile")
 	await say(t, "It is for Kaṁsa. I am his favourite ointment-maker. But I know no one else on this earth has Your hands, Your eyes… Take it all, and have it, dear one.", "happy")
 	var a := await ask(k, "She has given everything. Shall we thank her with a gift?", [
-		{"text": "Straighten her back — You can do it!", "aff": {"gopi": 1}, "prema": 1, "reply": "Yes. Hold her feet down for Me, {name}?", "reply_expr": "mischief"},
+		{"text": "Straighten her back - You can do it!", "aff": {"gopi": 1}, "prema": 1, "reply": "Yes. Hold her feet down for Me, {name}?", "reply_expr": "mischief"},
 		{"text": "Just say thank you. A kind word is enough.", "aff": {"elders": 1}, "reply": "Thank you is nice, but I think I have a bigger gift in mind.", "reply_expr": "smile"},
-		{"text": "Ask her to dance with us.", "aff": {"sakha": 1}, "reply": "Dancing is for later — we have something to fix first.", "reply_expr": "mischief"},
+		{"text": "Ask her to dance with us.", "aff": {"sakha": 1}, "reply": "Dancing is for later - we have something to fix first.", "reply_expr": "mischief"},
 	])
 	await narrate("Smeared with sandalwood and saffron, the two brothers shine. Kṛṣṇa puts His toes on her feet and two fingers under her chin, and gently pulls her up. In an instant her back is straight, her limbs are even, and she is the loveliest woman in the street.")
 	await walk(k, "street+0.5,0.8")
 	flash(Color(1, 0.95, 0.8))
 	sfx("sparkle")
 	pose(t, "dance")
-	await say(t, "I am straight! I'm — oh. I'm straight. Please come to my home, dear one. You must not leave me like this!", "cry")
+	await say(t, "I am straight! I'm - oh. I'm straight. Please come to my home, dear one. You must not leave me like this!", "cry")
 	await say(k, "I have a task to do first, lady. When it is done, I promise I will visit you. Wait for Me.", "smile")
 	set_flag("promise_to_trivakra", true)
 	remove(t)
 
 	# street / merchants
 	await narrate("As the three friends walk, the merchants of Mathurā honour them with betel nut, garlands, gifts of all kinds. Women who see them forget their pots and their hair. Soon the brothers ask a passer-by where the great bow of sacrifice is kept.")
-	var q := await quiz(k, "{name}, quick — what do you think a king does with a bow that a crowd of guards watches day and night?", ["Shows it off", "Hides it from thieves", "Lets cowherds play with it"], 0,
+	var q := await quiz(k, "{name}, quick - what do you think a king does with a bow that a crowd of guards watches day and night?", ["Shows it off", "Hides it from thieves", "Lets cowherds play with it"], 0,
 		"Yes, a big bow means a big ego. Let's go see it.",
 		"Mostly he shows it off. Let's see whether it likes visitors.")
 	await scene("arena", {"time": "afternoon", "music": "mathura", "mood": "warm"})
@@ -50,16 +50,16 @@ func play() -> void:
 	await narrate("Inside the great hall is the bow, wide as a house and decorated with jewels, shining like Indra's rainbow. Guards stand around it with their hands on their swords.")
 	await walk_all([[k, "dais+0,1.5"], [b, "center+1.2,2.0"]])
 	await say(bow, "Boy! Stop! That is the king's bow! No one touches it, on pain of death!", "angry")
-	await say(k, "Is it very heavy? I have lifted heavier — a mountain, a few years ago. Well, I am only a boy…", "mischief")
+	await say(k, "Is it very heavy? I have lifted heavier - a mountain, a few years ago. Well, I am only a boy…", "mischief")
 	var d := await ask(k, "What should I do, {name}? The guards look nervous.", [
-		{"text": "Lift it — they can't stop You.", "aff": {"sakha": 1}, "prema": 1, "reply": "Thank you for believing in Me.", "reply_expr": "happy"},
-		{"text": "Wait a moment — just to be polite.", "aff": {"elders": 1}, "reply": "I waited a full breath. That's polite enough.", "reply_expr": "smile"},
+		{"text": "Lift it - they can't stop You.", "aff": {"sakha": 1}, "prema": 1, "reply": "Thank you for believing in Me.", "reply_expr": "happy"},
+		{"text": "Wait a moment - just to be polite.", "aff": {"elders": 1}, "reply": "I waited a full breath. That's polite enough.", "reply_expr": "smile"},
 		{"text": "Distract the guards while He does it.", "aff": {"forest": 1}, "reply": "A cunning plan! Do it.", "reply_expr": "mischief"},
 	])
 	if d == 2:
 		var r := await play_game("tap", {"title": "Distract the guards", "hint": "Tap to shout and wave and make a ruckus!", "icon": "aff_sakha", "taps": 12, "seconds": 6.0, "sound": "laugh_child"})
-		await say(bow, "Who's making that noise? Ha — silly children!", "angry")
-	await narrate("Before the guards can act, Kṛṣṇa lifts the mighty bow with one hand, strings it in an instant, draws it, and snaps it in two as an elephant snaps a stalk of sugarcane — and the crack shakes Mathurā to its walls.")
+		await say(bow, "Who's making that noise? Ha - silly children!", "angry")
+	await narrate("Before the guards can act, Kṛṣṇa lifts the mighty bow with one hand, strings it in an instant, draws it, and snaps it in two as an elephant snaps a stalk of sugarcane - and the crack shakes Mathurā to its walls.")
 	sfx("thunder")
 	shake(0.7)
 	flash(Color(1, 1, 1))

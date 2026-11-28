@@ -9,7 +9,7 @@ func play() -> void:
 	await begin(gp)
 	rename(gp, "Lalitā")
 	var g2 := extra("gopi_b", near(gp, 1.3, -0.4), {"name": "Viśākhā", "face": gp})
-	await say(g2, "{name}, did you see them? Rukmiṇī, Satyabhāmā, all the queens — sitting with Draupadī, telling how each of them came to marry Him.", "surprised")
+	await say(g2, "{name}, did you see them? Rukmiṇī, Satyabhāmā, all the queens - sitting with Draupadī, telling how each of them came to marry Him.", "surprised")
 	await say(gp, "Rukmiṇī wrote Him a letter, they say, and He came on His chariot and carried her off in front of all the kings.", "calm")
 	var c := await ask(gp, "What did you think of them?", [
 		{"text": "They're kind. And they love Him very much.", "aff": {"gopi": 1}, "prema": 1,
@@ -23,6 +23,6 @@ func play() -> void:
 		await say(g2, "Maybe they've heard Him talk in His sleep. \"Vraja… Vraja…\" Ha!", "mischief")
 	await quiz(gp, "And do you know what the first queen, Rukmiṇī, did to call Him to her?", ["She sent Him a secret letter with a brāhmaṇa", "She played a flute", "She waited at the gate"], 0,
 		"A letter! Brave girl. We never needed letters. We had the flute.",
-		"She sent a letter, with a brāhmaṇa messenger. We never needed letters — we had His flute.")
+		"She sent a letter, with a brāhmaṇa messenger. We never needed letters - we had His flute.")
 	await say(gp, "Let's go and sit with them this evening. Love is love, whether it lives in a palace or a cowshed.", "bliss")
 	await leave()

@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.68 — Sāmba's marriage; Balarāma and the plough at Hastināpura.
+## SB 10.68 - Sāmba's marriage; Balarāma and the plough at Hastināpura.
 
 const INFO := {
 	"remembrance": "Balarāma hooked the city with His plough, and the Kauravas learned who their elder was.",
@@ -7,7 +7,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("A letter from Uddhava, read aloud in Nanda's courtyard — and the story of Sāmba is in it.")
+	await open_card("A letter from Uddhava, read aloud in Nanda's courtyard - and the story of Sāmba is in it.")
 	await scene("gokula", {"time": "evening", "music": "vraja_evening", "mood": "warm"})
 	var nanda := actor("nanda", "courtyard", {"state": "sit"})
 	var yas := actor("yasoda", "courtyard+1.6,0.4", {"state": "sit"})
@@ -20,15 +20,15 @@ func play() -> void:
 	var c := await ask(nanda, "Who do you think she wished to marry?", [
 		{"text": "Sāmba, Kṛṣṇa's son.", "aff": {"gopi": 1}, "reply": "You read minds, {name}. She had set her heart on him.", "reply_expr": "smile"},
 		{"text": "A Kuru prince.", "aff": {"elders": 1}, "reply": "Her family expected that, yes. But hearts do their own choosing.", "reply_expr": "smile"},
-		{"text": "Nobody — she wanted to ride away.", "aff": {"forest": 1}, "reply": "Ha. Only a little.", "reply_expr": "happy"},
+		{"text": "Nobody - she wanted to ride away.", "aff": {"forest": 1}, "reply": "Ha. Only a little.", "reply_expr": "happy"},
 	])
 	await scene("mathura", {"time": "noon", "music": "mathura", "mood": "gold", "vision": true})
 	var sam := actor("krsna_prince", "center+-2,0", {"name": "Sāmba", "scale": 0.95, "state": "run"})
 	var lak := actor("gopi_a", "center+0.5,0", {"name": "Lakṣmaṇā"})
 	var kau := actor("king", "right+1,0", {"name": "Karṇa and the Kauravas", "state": "fight"})
-	await narrate("Sāmba carries her off in his chariot, right through the ceremony. Six great Kuru warriors — Karṇa, Duryodhana and others — are furious. \"A boy!\" they cry. \"Fight him together!\"")
+	await narrate("Sāmba carries her off in his chariot, right through the ceremony. Six great Kuru warriors - Karṇa, Duryodhana and others - are furious. \"A boy!\" they cry. \"Fight him together!\"")
 	var r := await play_game("dodge", {"hazard": "hail", "seconds": 7.0, "density": 0.6})
-	await narrate("Sāmba fights bravely — but six against one is too many; they tie him and take him back to Hastināpura.")
+	await narrate("Sāmba fights bravely - but six against one is too many; they tie him and take him back to Hastināpura.")
 	await scene("hall", {"time": "noon", "music": "dvaraka", "mood": "gold", "vision": true})
 	var bal := actor("balarama_prince", "center", {"face": "front"})
 	await narrate("The Yadus are ready to march. Balarāma stops them. \"I will go myself, with the brāhmaṇas and elders,\" He says. \"Let there be peace if it can be had.\"")
@@ -39,7 +39,7 @@ func play() -> void:
 		{"text": "Speak once more, gently.", "aff": {"elders": 1}},
 		{"text": "Walk away.", "aff": {"forest": 1}},
 	])
-	var r2 := await play_game("tap", {"title": "Pull the plough", "hint": "Heave — tap tap tap!", "icon": "hand", "taps": 16, "seconds": 8.0, "sound": "drum_dha"})
+	var r2 := await play_game("tap", {"title": "Pull the plough", "hint": "Heave - tap tap tap!", "icon": "hand", "taps": 16, "seconds": 8.0, "sound": "drum_dha"})
 	shake(0.4)
 	sfx("rumble")
 	await narrate("The ground shifts. The walls lean toward the river. The Kauravas run out in alarm and fall at His feet. \"Forgive us, Lord of strength! We did not know!\"")

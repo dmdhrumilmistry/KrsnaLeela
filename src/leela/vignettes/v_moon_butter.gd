@@ -31,13 +31,13 @@ func play() -> void:
 			expr(k, "bliss")
 			await say(k, "…Hm. I like that one best. Don't tell Dādā.", "smile")
 		3:
-			await say(k, "Upside down! So all the milk spilled out — that's the river of stars across the sky! {name}, you're a poet.", "happy")
-	await say(b, "There's one way to find out. If it's butter, crumbs will fall. Kṛṣṇa — shake the kadamba!", "happy")
+			await say(k, "Upside down! So all the milk spilled out - that's the river of stars across the sky! {name}, you're a poet.", "happy")
+	await say(b, "There's one way to find out. If it's butter, crumbs will fall. Kṛṣṇa - shake the kadamba!", "happy")
 	await say(k, "Catch the moon-crumbs, {name}! Quick!", "happy")
 	pose(k, "jump")
 	var r := await play_game("catch", {"title": "Catch the moon-crumbs", "item": "keep_kadamba", "count": 8, "seconds": 12})
 	pose(k, "idle")
-	await narrate("What falls, of course, are kadamba blossoms — little golden balls, smelling of rain.")
+	await narrate("What falls, of course, are kadamba blossoms - little golden balls, smelling of rain.")
 	if r.get("score", 1.0) >= 0.5:
 		item("flower", 1)
 		await say(k, "So the moon is made of kadamba flowers. Dādā was wrong! …Mostly.", "mischief")
@@ -46,6 +46,6 @@ func play() -> void:
 	var d := await ask(k, "If you could take one thing down from the sky, {name}, what would it be?", [
 		{"text": "A star, to wear in my hair.", "aff": {"gopi": 1}, "reply": "It would look jealous next to your eyes.", "reply_expr": "smile"},
 		{"text": "A rain cloud to follow the cows like an umbrella.", "aff": {"cows": 1}, "reply": "Ha! The cows would love that. A cloud on a rope.", "reply_expr": "happy"},
-		{"text": "The moon — for Mother Yaśodā to churn.", "aff": {"elders": 1}, "prema": 1, "reply": "Then I'd never need to steal again. …Never mind, I'd still steal. It's more fun.", "reply_expr": "mischief"},
+		{"text": "The moon - for Mother Yaśodā to churn.", "aff": {"elders": 1}, "prema": 1, "reply": "Then I'd never need to steal again. …Never mind, I'd still steal. It's more fun.", "reply_expr": "mischief"},
 	])
 	await leave()

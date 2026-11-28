@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Kṛṣṇa wants to give His mother a flower. Help Him choose — and pick it.
+## Kṛṣṇa wants to give His mother a flower. Help Him choose - and pick it.
 
 const META := {"title": "A flower for Mother", "spot": "krsna", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": false}
 
@@ -8,7 +8,7 @@ func play() -> void:
 	var k: Figure = krsna
 	var y: Figure = cast["yasoda"]
 	await begin(k)
-	await say(k, "{name}, come here — quietly. Mother has been churning since before the birds woke up. I want to give her a flower.", "smile")
+	await say(k, "{name}, come here - quietly. Mother has been churning since before the birds woke up. I want to give her a flower.", "smile")
 	await say(k, "But which one? You're good at this. Go and find the best one in the village, and I'll keep her busy.", "mischief")
 	var spots := {
 		"kadamba": {"at": "twin_trees+-1.6,-0.8", "label": "A golden kadamba ball", "icon": "keep_kadamba"},
@@ -23,22 +23,22 @@ func play() -> void:
 	face(k, player)
 	match pick:
 		"kadamba":
-			await say(k, "A kadamba! It smells like the first rain. She'll think of the forest — and of Me in the forest. Perfect.", "happy")
+			await say(k, "A kadamba! It smells like the first rain. She'll think of the forest - and of Me in the forest. Perfect.", "happy")
 			affinity("forest", 1)
 		"jasmine":
-			await say(k, "Jasmine — white and sweet, like her. You chose with your heart, {name}.", "bliss")
+			await say(k, "Jasmine - white and sweet, like her. You chose with your heart, {name}.", "bliss")
 			affinity("gopi", 1)
 		"marigold":
 			await say(k, "Marigolds! Bright as her laugh when she catches Me. She'll love it.", "happy")
 			affinity("elders", 1)
 		"tulasi":
-			await say(k, "Tulasī? Oh — Mother would scold us both! Tulasī is for Lord Nārāyaṇa's feet, not for anyone's hair.", "surprised")
-			await say(k, "But you thought of the holiest thing first. That's a good heart. Here — I picked a jasmine on the way. Just in case.", "smile")
+			await say(k, "Tulasī? Oh - Mother would scold us both! Tulasī is for Lord Nārāyaṇa's feet, not for anyone's hair.", "surprised")
+			await say(k, "But you thought of the holiest thing first. That's a good heart. Here - I picked a jasmine on the way. Just in case.", "smile")
 			prema(1)
-	var c := await ask(k, "Now — who gives it to her?", [
+	var c := await ask(k, "Now - who gives it to her?", [
 		{"text": "You give it, Kṛṣṇa. It's from You.", "aff": {"elders": 1}},
 		{"text": "Let's give it together.", "prema": 1},
-		{"text": "Put it in her hair while she's churning — secretly!", "aff": {"sakha": 1}},
+		{"text": "Put it in her hair while she's churning - secretly!", "aff": {"sakha": 1}},
 	])
 	await walk_all([[k, near(y, 0.9, 0.6)], [player, near(y, 1.9, 1.0)]])
 	face(k, y)
@@ -52,7 +52,7 @@ func play() -> void:
 	pose(y, "hug")
 	fx("hearts", y.head_position(), {"amount": 10, "once": true})
 	await wait(0.8)
-	await say(y, "And {name} helped You choose, I can tell. Come here, both of you — there's fresh butter.", "happy")
+	await say(y, "And {name} helped You choose, I can tell. Come here, both of you - there's fresh butter.", "happy")
 	item("butter", 1)
 	pose(y, "churn")
 	await leave()

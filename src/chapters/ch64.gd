@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.64 — The deliverance of King Nṛga.
+## SB 10.64 - The deliverance of King Nṛga.
 ## Read: https://vedabase.io/en/library/sb/10/64/
 
 const INFO := {
@@ -22,7 +22,7 @@ func play() -> void:
 	var c := await ask(gp, "If you looked into a dry well and saw something big and green at the bottom, what would you do?", [
 		{"text": "Run and tell a grown-up.", "aff": {"elders": 1}, "reply": "The boys of Dvārakā tried to pull it out. They couldn't.", "reply_expr": "smile"},
 		{"text": "Throw a stone.", "aff": {"sakha": 1}, "reply": "Please don't. It was somebody's grandfather.", "reply_expr": "mischief"},
-		{"text": "Call it in a gentle voice.", "aff": {"cows": 1}, "prema": 1, "reply": "That's the right thing — Kṛṣṇa did it.", "reply_expr": "happy"},
+		{"text": "Call it in a gentle voice.", "aff": {"cows": 1}, "prema": 1, "reply": "That's the right thing - Kṛṣṇa did it.", "reply_expr": "happy"},
 	])
 	await scene("dvaraka", {"vision": true, "time": "noon", "music": "dvaraka", "mood": "gold"})
 	var boys := actor("sridama", "left+0,1", {"name": "Yadu boy"})
@@ -31,7 +31,7 @@ func play() -> void:
 	await cam("center", 9.0, 0.01)
 	await narrate("Some Yadu princes, Sāmba and Pradyumna and others, go to play in a park. When they are thirsty they look into an old dry well, and see something huge and strange at the bottom: a giant lizard, the size of a hill, lying still. They cry out.")
 	await say(boys, "It's alive! Pull it out!", "surprised")
-	var r := await play_game("tap", {"title": "Pull on the ropes!", "hint": "Everyone together — tap, tap, tap!", "icon": "aff_sakha", "taps": 20, "seconds": 8.0, "sound": "step_grass"})
+	var r := await play_game("tap", {"title": "Pull on the ropes!", "hint": "Everyone together - tap, tap, tap!", "icon": "aff_sakha", "taps": 20, "seconds": 8.0, "sound": "step_grass"})
 	await narrate("They tie leather straps and ropes round it, and heave with all their strength. But the lizard does not budge. They run to Kṛṣṇa.")
 	var kk := actor("krsna_prince", "right+0,1.5")
 	await say(kk, "Show me.", "smile")
@@ -52,7 +52,7 @@ func play() -> void:
 	await say(kk, "Never take what belongs to a brāhmaṇa, or to a teacher, or to anyone who has no one to protect them. Even by accident, the weight stays. I tell you this so you don't fall into it.", "calm")
 	var q := await quiz("Ghee-Uncle", "{name}, what was the lesson?", ["Never take what belongs to others, least of all the poor", "Never look in wells", "Give no cows at all"], 0,
 		"Yes! A good-hearted king still lost much for one careless gift.",
-		"Never take what belongs to others. And — secondly, perhaps — look in wells carefully.")
+		"Never take what belongs to others. And - secondly, perhaps - look in wells carefully.")
 	await scene("gokula", {"time": "afternoon", "music": "vraja_day", "mood": "warm"})
 	gp = actor("gopa_elder", "courtyard", {"name": "Ghee-Uncle", "state": "sit"})
 	c1 = actor("cow", "cowshed+2,1.6")

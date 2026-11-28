@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.88 — Śiva and Vṛkāsura.
+## SB 10.88 - Śiva and Vṛkāsura.
 
 const INFO := {
 	"remembrance": "A demon who tried to burn others found, in the end, only his own hand on his own head.",
@@ -15,7 +15,7 @@ func play() -> void:
 	var p := me("seat_front")
 	pose(p, "sit")
 	await cam("fire", 8.0, 0.01)
-	await say(gm, "Nanda, I came to your house once, to name your sons. Tonight I bring a riddle. Why is it that those who worship Śiva have wealth, and those who worship Viṣṇu — Kṛṣṇa — often have little?", "smile")
+	await say(gm, "Nanda, I came to your house once, to name your sons. Tonight I bring a riddle. Why is it that those who worship Śiva have wealth, and those who worship Viṣṇu - Kṛṣṇa - often have little?", "smile")
 	var c := await ask(gm, "What do you think, {name}?", [
 		{"text": "Because Śiva gives easily to those who ask for things.", "aff": {"elders": 1}, "prema": 1, "reply": "Yes. Śiva is quickly pleased, and gives what is asked.", "reply_expr": "happy"},
 		{"text": "Because Kṛṣṇa takes things away.", "aff": {"sakha": 1}, "reply": "Sometimes He does, to give something better. But that's not the reason.", "reply_expr": "smile"},
@@ -36,11 +36,11 @@ func play() -> void:
 	await say(k, "Welcome, friend. You look tired. Why do you run so?", "smile")
 	await say(vr, "I have a boon from Śiva: anything I touch on the head burns!", "angry")
 	var d := await ask(k, "Do you believe him, {name}?", [
-		{"text": "No — a boon like that is nonsense.", "aff": {"elders": 1}, "prema": 1, "reply": "Wise! Śiva is known for sleeping on a mountain and wearing ashes, not for tricks.", "reply_expr": "mischief"},
+		{"text": "No - a boon like that is nonsense.", "aff": {"elders": 1}, "prema": 1, "reply": "Wise! Śiva is known for sleeping on a mountain and wearing ashes, not for tricks.", "reply_expr": "mischief"},
 		{"text": "Yes, I think he's telling the truth.", "aff": {"gopi": 1}, "reply": "Then you're kinder than the demon deserves.", "reply_expr": "smile"},
 		{"text": "Test it on yourself first!", "aff": {"sakha": 1}, "prema": 1, "reply": "Exactly what I'm about to say!", "reply_expr": "laugh"},
 	])
-	await say(k, "You are a fine fellow, but Śiva was once cursed by Dakṣa — his word is not to be trusted. Prove it. Touch your own head — if nothing happens, I will believe you.", "mischief")
+	await say(k, "You are a fine fellow, but Śiva was once cursed by Dakṣa - his word is not to be trusted. Prove it. Touch your own head - if nothing happens, I will believe you.", "mischief")
 	await narrate("The demon, worn out from the chase and eager to win, is for once without thought. He lays his palm on his own head. A flash. Ashes, and a long, shocked silence. Śiva watches from afar, and the gods in the sky shower flowers.")
 	await liberate(vr)
 	flower_rain(3.0)
@@ -54,7 +54,7 @@ func play() -> void:
 	await cam("fire", 8.0, 0.01)
 	await quiz(gm, "How was Vṛkāsura's own boon turned against him?", ["Kṛṣṇa tricked him into touching his own head", "Śiva took it back", "He forgot it", "A river washed it away"], 0,
 		"A clever trick, and no weapons.", "Kṛṣṇa tricked him into touching his own head, {name}.")
-	await say(gm, "So: Śiva gives what you ask. Kṛṣṇa gives Himself. Many ask for wealth, and receive it. Some ask only for Him, and may seem poor — but they are the richest.", "smile")
+	await say(gm, "So: Śiva gives what you ask. Kṛṣṇa gives Himself. Many ask for wealth, and receive it. Some ask only for Him, and may seem poor - but they are the richest.", "smile")
 	await say(nanda, "Then our Vraja is poor only in coins, and rich in everything else.", "bliss")
 	remember("Garga Muni told how a demon tried the boon of burning heads and found his own. Kṛṣṇa's trick: ask him to prove it on himself.")
 	await close_card()

@@ -9,7 +9,7 @@ func play() -> void:
 	await begin(cw, -1.4, 1.0)
 	var cn: String = flag("calf_name", "Dhavalī")
 	sfx("cow_moo", 0.9)
-	await narrate("The mother cow is lowing, long and worried. Her calf — %s, the one with the little bell — has wandered off again." % cn)
+	await narrate("The mother cow is lowing, long and worried. Her calf - %s, the one with the little bell - has wandered off again." % cn)
 	var c := await ask("", "How will you find her?", [
 		{"text": "Stand still and listen for the bell.", "aff": {"forest": 1}},
 		{"text": "Moo like her mother.", "aff": {"cows": 1}},
@@ -29,9 +29,9 @@ func play() -> void:
 		var k: Figure = krsna
 		await walk(k, near(player, 1.0, 0.1))
 		face(k, player)
-		await say(k, "{name}, you always find her. Here — her old bell, the first one. She's grown into a bigger one. Keep it.", "smile")
+		await say(k, "{name}, you always find her. Here - her old bell, the first one. She's grown into a bigger one. Keep it.", "smile")
 		keepsake("bell")
-		remember("Kṛṣṇa gave me the first bell of the calf who always wanders off — because I always find her.")
+		remember("Kṛṣṇa gave me the first bell of the calf who always wanders off - because I always find her.")
 		prema(1)
 	else:
 		face(b, player)

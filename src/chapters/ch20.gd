@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.20 — The rainy season and autumn in Vṛndāvana.
+## SB 10.20 - The rainy season and autumn in Vṛndāvana.
 ## Read: https://vedabase.io/en/library/sb/10/20/
 
 const INFO := {
@@ -16,10 +16,10 @@ func play() -> void:
 	var sd := actor("sridama", "courtyard+1,0.6", {"face": -1, "state": "talk"})
 	var p := me("courtyard+0.4,1.6")
 	await cam("courtyard+0.5,0", 7.5, 0.01)
-	await narrate("That evening the boys tell the whole village everything — the demon who carried Balarāma, the fire on every side, the eyes closed and opened under the banyan.")
-	await say(sd, "And then — whoosh! — no fire. Not even smoke!", "happy")
+	await narrate("That evening the boys tell the whole village everything - the demon who carried Balarāma, the fire on every side, the eyes closed and opened under the banyan.")
+	await say(sd, "And then - whoosh! - no fire. Not even smoke!", "happy")
 	var c := await ask(ge, "{name}, is it true? Tell me what you saw, child.", [
-		{"text": "Balarāma's fist — like thunder!", "aff": {"sakha": 1}},
+		{"text": "Balarāma's fist - like thunder!", "aff": {"sakha": 1}},
 		{"text": "The cows answering Kṛṣṇa by name.", "aff": {"cows": 1}},
 		{"text": "Kṛṣṇa's face when He said \"close your eyes.\"", "aff": {"elders": 1}, "prema": 1},
 	])
@@ -46,7 +46,7 @@ func play() -> void:
 	sfx("thunder")
 	await say(k, "Feel it, {name}! The whole forest is drinking.", "bliss")
 	pose(k, "dance")
-	await narrate("And the peacocks — seeing the clouds — spread their tails and dance.")
+	await narrate("And the peacocks - seeing the clouds - spread their tails and dance.")
 	pose(pk1, "dance")
 	pose(pk2, "dance")
 	sfx("peacock")
@@ -63,29 +63,29 @@ func play() -> void:
 	var cw0: Figure = cows[0]
 	await wait(0.6)
 	emote(cw0, "love")
-	await say(b, "Look at them — they love Him so much the milk comes on its own.", "smile")
+	await say(b, "Look at them - they love Him so much the milk comes on its own.", "smile")
 
 	# A riddle walk through the rain
 	await say(k, "Let's play \"what is the forest saying?\" I point at something, you tell Me its lesson.", "mischief")
 	var right := 0
-	if await quiz(k, "Those hills — the rain beats on them all day long, but they don't move. Who are they like?", ["Stubborn buffaloes", "Devotees who stay steady when trouble pours down", "Sleepy grandfathers"], 1,
-		"Yes! Let the storm fall — a devotee stays a mountain.",
-		"Ha! Close… but no. They're like devotees — trouble pours on them and they don't shake."):
+	if await quiz(k, "Those hills - the rain beats on them all day long, but they don't move. Who are they like?", ["Stubborn buffaloes", "Devotees who stay steady when trouble pours down", "Sleepy grandfathers"], 1,
+		"Yes! Let the storm fall - a devotee stays a mountain.",
+		"Ha! Close… but no. They're like devotees - trouble pours on them and they don't shake."):
 		right += 1
 	if await quiz(k, "When the big thunder speaks, all the little frogs start croaking at once. Who are they like?", ["Students reciting when the teacher calls", "Gossiping aunties", "Hungry calves"], 0,
-		"Exactly! Silent all summer, and the moment the teacher's voice comes — recitation!",
-		"Ha — no, they're students! Quiet until the teacher calls, then everyone recites at once."):
+		"Exactly! Silent all summer, and the moment the teacher's voice comes - recitation!",
+		"Ha - no, they're students! Quiet until the teacher calls, then everyone recites at once."):
 		right += 1
 	if await quiz(k, "Look at the evening: the fireflies are shining, but the stars are hidden by clouds. What does it mean?", ["Fireflies are stronger than stars", "In dark times, small lights look big and the true lights are hidden", "Stars are shy"], 1,
 		"You're wise today. In a dark age, the little glowworms get all the attention.",
-		"No — the stars are still there, behind the clouds. In dark times, small lights look big. Remember that."):
+		"No - the stars are still there, behind the clouds. In dark times, small lights look big. Remember that."):
 		right += 1
 	set_flag("season_riddles", right)
 
 	# The cave
 	stop(rain)
 	sfx("thunder")
-	await say(b, "It's coming down harder. Into the cave by the waterfall — quickly!", "worried")
+	await say(b, "It's coming down harder. Into the cave by the waterfall - quickly!", "worried")
 	await scene("cave", {"time": "afternoon", "music": "forest", "mood": "warm", "ambience": ["rain_loop", "fire_loop"]})
 	fx("fire", "fire", {"amount": 18, "radius": 0.4})
 	var k2 := actor("krsna", "center+-0.6,-0.4", {"face": 1, "state": "sit"})
@@ -96,17 +96,17 @@ func play() -> void:
 	pose(p, "sit")
 	await cam("center", 6.0, 0.01)
 	await narrate("Inside the cave it is dry and smells of wet stone and woodsmoke. Outside, the waterfall and the rain roar together like one great drum.")
-	await say(k2, "Who's hungry? I found roots and jambu fruit and ripe dates — the forest has been saving them for us.", "happy")
+	await say(k2, "Who's hungry? I found roots and jambu fruit and ripe dates - the forest has been saving them for us.", "happy")
 	emote(k2, "butter")
 	var share := await ask(k2, "{name}, there's one big jambu left. What should we do with it?", [
 		{"text": "Give it to You.", "aff": {"sakha": 1}, "prema": 1, "reply": "Then I'll bite it once and give it back. Now it's sweeter. Try it!", "reply_expr": "mischief"},
-		{"text": "Split it five ways.", "aff": {"sakha": 2}, "reply": "Five tiny pieces! That's the Vraja way — nobody eats alone.", "reply_expr": "happy"},
+		{"text": "Split it five ways.", "aff": {"sakha": 2}, "reply": "Five tiny pieces! That's the Vraja way - nobody eats alone.", "reply_expr": "happy"},
 		{"text": "Save it for the cows' little calf.", "aff": {"cows": 1}, "reply": "Calves don't eat jambu, silly! …But I love that you thought of her.", "reply_expr": "laugh"},
 		{"text": "Offer some of your own butter too.", "cost": {"butter": 1}, "aff": {"sakha": 1}, "prema": 1, "reply": "Butter AND jambu! In a cave! In the rain! {name}, you are the best cowherd in the world.", "reply_expr": "bliss"},
 	])
 	await narrate("Kṛṣṇa leans back against the stone and listens to the rain.")
 	var q := await ask(k2, "Do you know who sends this rain, {name}?", [
-		{"text": "Indra, king of heaven — the elders say so.", "aff": {"elders": 1}, "reply": "Hmm. The elders say many things. We'll see about that one day.", "reply_expr": "mischief"},
+		{"text": "Indra, king of heaven - the elders say so.", "aff": {"elders": 1}, "reply": "Hmm. The elders say many things. We'll see about that one day.", "reply_expr": "mischief"},
 		{"text": "The clouds, because they love the earth.", "aff": {"forest": 1}, "reply": "I like that. The clouds give everything away and get brighter for it.", "reply_expr": "smile"},
 		{"text": "You do.", "prema": 1, "reply": "Me? I'm just a boy in a cave eating dates. …But the rain does feel like a friend, doesn't it?", "reply_expr": "mischief"},
 	])
@@ -127,7 +127,7 @@ func play() -> void:
 	pose(p, "pray")
 	await wait(0.4)
 	sfx("laugh_child")
-	await narrate("A sticky lump of yogurt-rice lands — on your nose. Everyone howls with laughter.")
+	await narrate("A sticky lump of yogurt-rice lands - on your nose. Everyone howls with laughter.")
 	pose(p, "sit")
 	await say(st3, "{name} is lucky on the NOSE!", "laugh")
 
@@ -136,7 +136,7 @@ func play() -> void:
 	await time("dusk", 2.0)
 	mood("gold")
 	await narrate("The sky clears and the water clears. Lotuses open in the ponds. The mud dries, the clouds turn white and light after giving away all their water, and travellers who waited out the rains set off again on the roads.")
-	await say(b3, "See how clear the river is now? A heart becomes like that, when it serves Kṛṣṇa — all the mud settles.", "calm")
+	await say(b3, "See how clear the river is now? A heart becomes like that, when it serves Kṛṣṇa - all the mud settles.", "calm")
 	expr(k3, "mischief")
 	await say(k3, "Brother! Don't give away all My secrets.", "mischief")
 	await narrate("A breeze shakes the kadamba tree, and its golden blossoms come tumbling down.")
@@ -146,10 +146,10 @@ func play() -> void:
 	await time("night", 2.0)
 	mood("moon")
 	fx("stars", "center", {})
-	await narrate("In the village they light fires for the harvest festival. The full autumn moon rises among the stars — like Kṛṣṇa, shining in the middle of His friends.")
+	await narrate("In the village they light fires for the harvest festival. The full autumn moon rises among the stars - like Kṛṣṇa, shining in the middle of His friends.")
 	var last := await ask(k3, "{name}, which season do you like best?", [
-		{"text": "The rains — cave lunches and dancing peacocks!", "aff": {"forest": 1}, "reply": "Me too! Every season with you is the best one.", "reply_expr": "happy"},
-		{"text": "Autumn — everything clear and golden.", "aff": {"gopi": 1}, "reply": "Autumn… yes. Something wonderful will happen one autumn night. You'll see.", "reply_expr": "mischief"},
+		{"text": "The rains - cave lunches and dancing peacocks!", "aff": {"forest": 1}, "reply": "Me too! Every season with you is the best one.", "reply_expr": "happy"},
+		{"text": "Autumn - everything clear and golden.", "aff": {"gopi": 1}, "reply": "Autumn… yes. Something wonderful will happen one autumn night. You'll see.", "reply_expr": "mischief"},
 		{"text": "Whichever one You're in.", "prema": 1, "reply": "Then you'll never have a bad season again.", "reply_expr": "bliss"},
 	])
 	remember("When it rained we hid in a cave and ate jambu fruit. Kṛṣṇa made me find lessons in the hills and the frogs. Then autumn came, and the kadamba blossoms fell like gold coins.")

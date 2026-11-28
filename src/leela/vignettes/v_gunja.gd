@@ -8,7 +8,7 @@ func play() -> void:
 	var k: Figure = krsna
 	var pk: Figure = cast["peacock"]
 	await begin(pk, -1.8, 0.8)
-	await narrate("The ground under the twin trees is scattered with guñjā seeds — tiny and shining, bright red with a black cap, like a thousand little eyes.")
+	await narrate("The ground under the twin trees is scattered with guñjā seeds - tiny and shining, bright red with a black cap, like a thousand little eyes.")
 	go(k, near(player, 1.0, 0.2))
 	await play_game("gather", {"label": "guñjā seeds", "icon": "item_gunja", "count": 3, "objective": "Pick up guñjā seeds",
 		"spots": ["twin_trees+-2.2,-0.6", "twin_trees+1.8,-1.2", "twin_trees+-0.6,1.6"]})
@@ -23,10 +23,10 @@ func play() -> void:
 	var c := await ask(k, "Whose is better, {name}? Be honest.", [
 		{"text": "Yours, Kṛṣṇa. Obviously.", "aff": {"sakha": 1}, "reply": "Obviously! …But yours has more love in it. I can tell by the knots.", "reply_expr": "happy"},
 		{"text": "Mine! Look at the colours.", "aff": {"forest": 1}, "reply": "Hm! It is good. Very good. I'm a little jealous.", "reply_expr": "surprised"},
-		{"text": "Let's tie them together into one long one.", "prema": 1, "reply": "Yes! Then it goes twice around the neck — or once around two necks.", "reply_expr": "bliss"},
+		{"text": "Let's tie them together into one long one.", "prema": 1, "reply": "Yes! Then it goes twice around the neck - or once around two necks.", "reply_expr": "bliss"},
 	])
 	if not has_keep("gunja_mala") and earned(["forest", "sakha"], 6):
-		await narrate("He holds up His necklace, looks at it, looks at you — and slips it over your head.")
+		await narrate("He holds up His necklace, looks at it, looks at you - and slips it over your head.")
 		await say(k, "Swap! You wear Mine, I'll wear yours. That way we'll each be wearing the other one all day.", "smile")
 		keepsake("gunja_mala")
 		remember("Kṛṣṇa and I strung guñjā necklaces side by side under the twin trees, and then we swapped.")

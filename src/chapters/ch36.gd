@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.36 — The slaying of Ariṣṭa, the bull demon; Nārada tells Kaṁsa the
+## SB 10.36 - The slaying of Ariṣṭa, the bull demon; Nārada tells Kaṁsa the
 ## truth, and Kaṁsa sends Akrūra.
 ## Read: https://vedabase.io/en/library/sb/10/36/
 
@@ -9,7 +9,7 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("Evening in Vraja. The ground starts to shake — something enormous is coming.")
+	await open_card("Evening in Vraja. The ground starts to shake - something enormous is coming.")
 	await scene("vrindavan", {"time": "dusk", "music": "vraja_evening", "mood": "gold"})
 	var y := actor("yasoda", "churn", {"face": 1})
 	var ga := actor("gopi_a", "neighbour+0,1", {"face": 1})
@@ -21,14 +21,14 @@ func play() -> void:
 	var sd := actor("sridama", "yard_right+2,0.6", {"face": -1})
 	var p := me("courtyard+1.6,1.2")
 	await cam("courtyard+2,0", 9.0, 0.01)
-	await narrate("The cows are home, the lamps are being lit. Then — a bellow so deep it rattles the pots on the shelves.")
+	await narrate("The cows are home, the lamps are being lit. Then - a bellow so deep it rattles the pots on the shelves.")
 	sfx("rumble")
 	shake(0.5)
 	music("danger")
 	mood("crimson")
 	var ar := actor("arista", "gate", {"face": -1, "scale": 1.6})
 	fx("dust", "gate", {"amount": 60, "radius": 3.0})
-	await narrate("Through the gate comes a bull — but no bull was ever this big. His hump is like a mountain, and clouds seem to cling around it. His horns are sharp as spears, and his hooves rip up the earth. It is Ariṣṭa, a demon sent by Kaṁsa.")
+	await narrate("Through the gate comes a bull - but no bull was ever this big. His hump is like a mountain, and clouds seem to cling around it. His horns are sharp as spears, and his hooves rip up the earth. It is Ariṣṭa, a demon sent by Kaṁsa.")
 	pose(ar, "charge")
 	for cw in cows:
 		pose(cw, "run")
@@ -51,9 +51,9 @@ func play() -> void:
 		await play_game("herd", {"animal": "calf", "count": 2, "pen": "cowshed", "objective": "Get the calves into the shed"})
 	await say(k, "Don't be afraid! Stay back, everyone.", "calm")
 	face(k, ar)
-	await say(k, "You! Fool! Scaring My cows and My people? I'm right here — I'm the one who deals with troublemakers like you.", "angry")
+	await say(k, "You! Fool! Scaring My cows and My people? I'm right here - I'm the one who deals with troublemakers like you.", "angry")
 	sfx("drum_dha")
-	await narrate("Kṛṣṇa slaps His arms with His palms — CRACK — and the sound makes the demon wild with rage. And then, calmly, Kṛṣṇa rests one arm on Śrīdāmā's shoulder and waits.")
+	await narrate("Kṛṣṇa slaps His arms with His palms - CRACK - and the sound makes the demon wild with rage. And then, calmly, Kṛṣṇa rests one arm on Śrīdāmā's shoulder and waits.")
 	walk(sd, k.global_position + Vector3(0.6, 0, 0.2))
 	await say(sd, "(very quietly) Kṛṣṇa… he's REALLY big.", "worried")
 	pose(ar, "charge")
@@ -62,14 +62,14 @@ func play() -> void:
 	pose(k, "fight")
 	shake(0.6)
 	sfx("whoosh")
-	await narrate("Ariṣṭa paws the ground, lowers his horns and charges. Kṛṣṇa seizes him by both horns and hurls him a long way back — like one elephant shoving another.")
+	await narrate("Ariṣṭa paws the ground, lowers his horns and charges. Kṛṣṇa seizes him by both horns and hurls him a long way back - like one elephant shoving another.")
 	ar.teleport(k.global_position + Vector3(6.0, 0, 0))
 	await narrate("The bull staggers up, sweating, snorting, and charges again.")
 	var h := await play_game("hold", {"title": "Hold the gate!", "hint": "Help Śrīdāmā keep the gate shut behind Kṛṣṇa so the cows stay safe!", "seconds": 8.0, "difficulty": 0.6, "icon": "aff_cows"})
 	await walk(ar, k.global_position + Vector3(1.6, 0, 0), true)
 	shake(0.8)
 	sfx("thunder")
-	await narrate("This time Kṛṣṇa catches the horns, knocks him down with His foot, and wrings him out like a wet cloth. He pulls off one horn and strikes him with it — until the demon lies still.")
+	await narrate("This time Kṛṣṇa catches the horns, knocks him down with His foot, and wrings him out like a wet cloth. He pulls off one horn and strikes him with it - until the demon lies still.")
 	await liberate(ar, k)
 	mood("gold")
 	music("victory")
@@ -78,28 +78,28 @@ func play() -> void:
 	await narrate("The demigods rain flowers. Kṛṣṇa walks back into the village with Balarāma, the gopīs' eyes following Him like bees.")
 	await walk(p, k.global_position + Vector3(1.0, 0, 0.8))
 	face(k, p)
-	var q := await ask(k, "{name}, be honest — was he really a bull?", [
+	var q := await ask(k, "{name}, be honest - was he really a bull?", [
 		{"text": "No. Bulls don't have eyes like that.", "aff": {"cows": 1}, "reply": "Right. Our bulls are gentle. That one only wore the shape.", "reply_expr": "calm"},
 		{"text": "Whatever he was, You weren't afraid at all.", "prema": 1, "reply": "Why be afraid? I had My arm on Śrīdāmā. Nothing's scary with a friend there.", "reply_expr": "smile"},
 		{"text": "Can I keep the other horn?", "aff": {"sakha": 1}, "reply": "Ha! The horn went back where he came from. Use your buffalo horn instead.", "reply_expr": "laugh"},
 	])
 
-	# Nārada and Kaṁsa — a vision of Mathurā
+	# Nārada and Kaṁsa - a vision of Mathurā
 	await caption("Far away, in Mathurā…", 2.4)
 	await scene("hall", {"time": "night", "music": "mathura", "mood": "crimson", "vision": true})
 	var ks := actor("kamsa", "throne", {"face": 1, "state": "sit"})
 	var na := actor("narada", "before_throne+2,0.6", {"face": -1})
 	await cam("before_throne", 7.0, 0.01)
-	await narrate("In Mathurā, in the palace of Kaṁsa, the cruel king, the sage Nārada — who wanders everywhere playing his vīṇā and singing of the Lord — has come to visit.")
+	await narrate("In Mathurā, in the palace of Kaṁsa, the cruel king, the sage Nārada - who wanders everywhere playing his vīṇā and singing of the Lord - has come to visit.")
 	await say(na, "King, you have been deceived. The baby girl you tried to kill was Yaśodā's daughter. Kṛṣṇa is the son of Devakī. And Balarāma is Rohiṇī's son. Vasudeva hid them both with Nanda in Vraja, out of fear of you. They are the ones who killed your demons.", "calm")
 	pose(ks, "fight")
 	await say(ks, "VASUDEVA! I will cut him down myself!", "angry")
 	await say(na, "Why kill the father? It is his sons who will be your death.", "calm")
 	await narrate("Kaṁsa throws Vasudeva and Devakī back into iron chains. He sends the horse-demon Keśī to Vraja. He calls his wrestlers Cāṇūra and Muṣṭika and orders an arena built. He tells his elephant keeper to station the mad elephant Kuvalayāpīḍa at the arena gate. And he announces a bow sacrifice, to begin on the fourteenth day of the moon.")
 	var ak := actor("akrura", "before_throne+-2,0.6", {"face": 1})
-	await say(ks, "Akrūra, my friend — you are a generous man. Take your chariot to Vraja. Bring me Nanda's two boys, for the festival. Bring the cowherds with their gifts. And then… we'll see.", "mischief")
+	await say(ks, "Akrūra, my friend - you are a generous man. Take your chariot to Vraja. Bring me Nanda's two boys, for the festival. Bring the cowherds with their gifts. And then… we'll see.", "mischief")
 	await say(ak, "A clever plan, my king. But results are in the hands of fate. …I will go.", "sad")
-	await narrate("Akrūra bows and leaves. Inside, his heart is pounding — not with fear, but with a joy he dares not show. He is going to see Kṛṣṇa.")
+	await narrate("Akrūra bows and leaves. Inside, his heart is pounding - not with fear, but with a joy he dares not show. He is going to see Kṛṣṇa.")
 
 	await scene("vrindavan", {"time": "night", "music": "vraja_evening", "mood": "moon"})
 	var k2 := actor("krsna", "courtyard+0.6,0.4", {"face": -1, "state": "sit"})

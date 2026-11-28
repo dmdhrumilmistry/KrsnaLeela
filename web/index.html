@@ -90,6 +90,12 @@ h2 { font-family: "Tiro", "Garamond", serif; font-weight: 400; font-size: clamp(
 .card code { background: var(--parch-2); border: 1px solid #c8a98d; border-radius: 5px; padding: 1px 5px; font-size: 14px; word-break: break-all; }
 .card .btn { justify-content: center; font-size: 18px; padding: 10px 16px; margin-top: 8px; }
 .card .btn.disabled { opacity: .5; pointer-events: none; }
+.card .qr { display: flex; gap: 12px; align-items: center; font-size: 14px; color: var(--ink-soft); line-height: 1.35; }
+.card .qr img { flex: none; border-radius: 6px; border: 2px solid #c8a98d; }
+.card a:not(.btn) { color: var(--vermilion); }
+.card .alt { font-size: 15px; text-align: center; color: var(--ink-soft); }
+.card .alt.disabled { display: none; }
+.phone .card .qr { display: none; }
 .badge { align-self: flex-start; font-size: 13px; background: var(--vermilion); color: #fff4e0; padding: 2px 10px; border-radius: 99px; }
 
 /* features */
@@ -103,6 +109,7 @@ footer { padding: 40px 0 60px; color: #b79b84; font-size: 16px; text-align: cent
 footer a { color: #d9bca3; }
 
 @media (max-width: 640px) {
+  .card .qr { display: none; }
   body { font-size: 17px; }
   .hero { min-height: 92vh; }
   .hero::after { background: linear-gradient(0deg, rgba(27,19,17,.95) 30%, rgba(27,19,17,.55) 100%); }
@@ -154,13 +161,16 @@ footer a { color: #d9bca3; }
         <h3>Android</h3>
         <div class="meta">Android 8+ · arm64 · <span class="size" data-file="KrsnaLeela-android.apk"></span></div>
         <div class="how">Open the APK on your phone and allow installing from your browser when asked.</div>
+        <div class="qr"><img src="img/qr-android.svg" alt="QR code for the Android download" width="92" height="92"><span>On a computer? Scan this with your phone to download it there.</span></div>
         <a class="btn dl" data-file="KrsnaLeela-android.apk">Download .apk</a>
       </div>
       <div class="card" data-os="ios">
         <h3>iPhone &amp; iPad</h3>
-        <div class="meta">Build with Xcode on a Mac · <span class="size" data-file="KrsnaLeela-ios-xcode-project.zip"></span></div>
-        <div class="how">Apple needs apps to be signed: open the project in Xcode, pick your (free) Apple ID team and press Run. Or just play in Safari.</div>
-        <a class="btn dl" data-file="KrsnaLeela-ios-xcode-project.zip">Xcode project</a>
+        <div class="meta">iOS 14+ · unsigned .ipa · <span class="size" data-file="KrsnaLeela-ios.ipa"></span></div>
+        <div class="how">Apple only runs signed apps, so install it with <a href="https://altstore.io">AltStore</a> or <a href="https://sideloadly.io">Sideloadly</a>, which sign it with your Apple ID (a free ID needs a refresh every 7 days). Or just play in Safari.</div>
+        <div class="qr"><img src="img/qr-ios.svg" alt="QR code for the iPhone and iPad download" width="92" height="92"><span>On a computer? Scan this with your iPhone to download it there.</span></div>
+        <a class="btn dl" data-file="KrsnaLeela-ios.ipa">Download .ipa</a>
+        <a class="alt dl" data-file="KrsnaLeela-ios-xcode-project.zip">or the Xcode project, to build and sign yourself</a>
       </div>
       <div class="card" data-os="web">
         <h3>Web</h3>
@@ -236,6 +246,7 @@ footer a { color: #d9bca3; }
   var ua = navigator.userAgent;
   var os = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) ? "ios"
     : /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "windows" : /Linux/i.test(ua) ? "linux" : "web";
+  if (os === "android" || os === "ios") document.body.classList.add("phone");
   var card = document.querySelector('.card[data-os="' + os + '"]');
   if (card) {
     card.classList.add("you");

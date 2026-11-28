@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.16 — Kṛṣṇa Chastises the Serpent Kāliya.
+## SB 10.16 - Kṛṣṇa Chastises the Serpent Kāliya.
 ## Read: https://vedabase.io/en/library/sb/10/16/
 
 const INFO := {
@@ -14,7 +14,7 @@ func _move(f: Figure, to: Vector3, dur: float) -> void:
 
 
 func play() -> void:
-	await open_card("Kṛṣṇa climbs the kadamba tree beside the poisoned lake, tightens His belt — and jumps.")
+	await open_card("Kṛṣṇa climbs the kadamba tree beside the poisoned lake, tightens His belt - and jumps.")
 	await scene("kaliya", {"time": "noon", "music": "danger", "mood": "teal", "poison": 1.0})
 	var k := actor("krsna", "bank+0.6,0.6", {"face": -1})
 	var sri := actor("sridama", "bank+2.2,1.2", {"face": -1})
@@ -26,7 +26,7 @@ func play() -> void:
 	await narrate("In one deep bend of the Yamunā the water boils and smokes. The serpent Kāliya lives down there, and his poison is so fierce that birds flying over the lake drop dead into it, and every plant the spray touches withers. Only one kadamba tree still stands on the bank.")
 	await say(k, "My Yamunā. My cows drink here. My friends drink here.", "angry")
 	face(k, p)
-	await say(k, "{name} — hold My flute. Don't let Śrīdāmā play it; he slobbers.", "mischief")
+	await say(k, "{name} - hold My flute. Don't let Śrīdāmā play it; he slobbers.", "mischief")
 	set_flag("held_flute")
 	var c := await ask(k, "", [
 		{"text": "I'll keep it safe. I promise.", "aff": {"sakha": 1}, "reply": "I know you will.", "reply_expr": "smile"},
@@ -37,13 +37,13 @@ func play() -> void:
 	var top: Vector3 = stage.resolve("kadamba_top")
 	await _move(k, top, 1.0)
 	pose(k, "cheer")
-	await narrate("He climbs to the very top of the kadamba, pulls His belt tight, slaps His arms like a wrestler —")
+	await narrate("He climbs to the very top of the kadamba, pulls His belt tight, slaps His arms like a wrestler -")
 	pose(k, "jump")
 	await _move(k, stage.resolve("pool") + Vector3(0, 0.4, 0), 0.7)
 	sfx("splash")
 	shake(0.7)
 	fx("splash", "pool", {"amount": 60})
-	await narrate("— and leaps into the poisoned water. The lake heaves; the poison-water floods over the banks a hundred bow-lengths around.")
+	await narrate("- and leaps into the poisoned water. The lake heaves; the poison-water floods over the banks a hundred bow-lengths around.")
 	pose(k, "laugh")
 	await narrate("He splashes and plays and roars in the water like a great elephant. Down in his house below, Kāliya hears the noise. Someone has dared to come into his lake.")
 
@@ -53,7 +53,7 @@ func play() -> void:
 	pose(ka, "roar")
 	sfx("rumble")
 	shake(0.5)
-	await narrate("Up he rises, hood after hood. He sees the beautiful dark boy, so delicate, smiling in the water — and he bites Him in the chest, and wraps his coils around Him, again and again.")
+	await narrate("Up he rises, hood after hood. He sees the beautiful dark boy, so delicate, smiling in the water - and he bites Him in the chest, and wraps his coils around Him, again and again.")
 	pose(ka, "attack")
 	k.set_alpha(0.6)
 	pose(k, "idle")
@@ -89,14 +89,14 @@ func play() -> void:
 	if flag("ran_for_help"):
 		p = me("path_west+2,0.6", {"face": 1})
 		await walk(p, "courtyard+-2,1", true)
-		await say("me", "Nanda Bābā! The lake — the serpent — Kṛṣṇa!", "cry")
+		await say("me", "Nanda Bābā! The lake - the serpent - Kṛṣṇa!", "cry")
 	else:
 		p = me("path_west+2,0.6", {"face": 1})
 		await narrate("You, too, come running in from the forest path, white-faced.")
 	await narrate("Everybody runs: old men and little children, women with flour still on their hands. Only Balarāma walks calmly. He knows His brother.")
 	await say(nani, "Which way? Which way did He go?", "cry")
 	await say("me", "His footprints! I know them! Follow me!", "cry")
-	var t := await play_game("trace", {"title": "His footprints", "hint": "Follow Kṛṣṇa's footprints to the lake — marked with a lotus, a flag, a thunderbolt and a barleycorn.", "shape": "footprints", "seconds": 30})
+	var t := await play_game("trace", {"title": "His footprints", "hint": "Follow Kṛṣṇa's footprints to the lake - marked with a lotus, a flag, a thunderbolt and a barleycorn.", "shape": "footprints", "seconds": 30})
 	if t.score >= 0.6:
 		affinity("elders", 1)
 
@@ -116,9 +116,9 @@ func play() -> void:
 	actor("sridama", "bank+3.6,1.6", {"state": "lie"})
 	p = me("bank+0.4,2.2", {"face": -1})
 	await cam("bank+0,-1", 10.0, 0.01)
-	await narrate("They reach the bank — and see Him: still, in the coils of the black serpent. The boys lying senseless. The cows crying.")
-	await say(y, "My son! Let me go to Him — let me go into the water!", "cry")
-	await narrate("The older gopīs hold Yaśodā back. Their own hearts feel dead. They stand there telling each other the things He did and said — His smile, His jokes, the way He looked at them — as if that alone could keep Him alive.")
+	await narrate("They reach the bank - and see Him: still, in the coils of the black serpent. The boys lying senseless. The cows crying.")
+	await say(y, "My son! Let me go to Him - let me go into the water!", "cry")
+	await narrate("The older gopīs hold Yaśodā back. Their own hearts feel dead. They stand there telling each other the things He did and said - His smile, His jokes, the way He looked at them - as if that alone could keep Him alive.")
 	await say(g1, "Remember how He stole our butter and looked at us so innocently…", "cry")
 	await say(g2, "Without Him there's nothing left. Vraja is empty. The whole world is empty.", "cry")
 	pose(n, "run")
@@ -130,11 +130,11 @@ func play() -> void:
 	await ask("", "Everyone is weeping. What do you do?", [
 		{"text": "Hold Mother Yaśodā's hand.", "aff": {"elders": 1}},
 		{"text": "Shout across the water: \"Kṛṣṇa! Come back to us!\"", "prema": 1},
-		{"text": "Look at Balarāma's calm face — and try to be brave.", "aff": {"sakha": 1}},
+		{"text": "Look at Balarāma's calm face - and try to be brave.", "aff": {"sakha": 1}},
 	])
 
 	# --- He rises
-	await narrate("Kṛṣṇa sees His people suffering so much — all of them, for Him. He has played long enough.")
+	await narrate("Kṛṣṇa sees His people suffering so much - all of them, for Him. He has played long enough.")
 	k.set_alpha(1.0)
 	k.set_glow(true, Color(0.7, 0.8, 1.0))
 	flash(Color(1, 1, 0.9))
@@ -142,25 +142,25 @@ func play() -> void:
 	await k.grow(1.6, 0.6)
 	shake(0.6)
 	pose(ka, "roar")
-	await narrate("He swells up inside the coils until the serpent has to let go. Kāliya rears up in fury, hissing fire, eyes burning — and Kṛṣṇa circles around him, round and round, like Garuḍa toying with a snake, until Kāliya is dizzy and tired.")
+	await narrate("He swells up inside the coils until the serpent has to let go. Kāliya rears up in fury, hissing fire, eyes burning - and Kṛṣṇa circles around him, round and round, like Garuḍa toying with a snake, until Kāliya is dizzy and tired.")
 	await k.grow(1.0, 0.4)
 	await _move(k, ka.head_position() + Vector3(0, -0.3, 0.4), 0.6)
 	pose(ka, "defeated")
-	await narrate("Then He springs up onto the serpent's raised heads — the Lord who is the first of all artists — and dances.")
+	await narrate("Then He springs up onto the serpent's raised heads - the Lord who is the first of all artists - and dances.")
 	pose(k, "dance")
 	expr(k, "bliss")
 	await cam(ka.head_position() + Vector3(0, -1.5, 0), 12.0, 1.0)
 	music("rasa")
 	mood("gold")
 	actor("demigod", "kadamba+-2,-1", {"state": "pray", "name": "Gandharva"})
-	var r := await play_game("rhythm", {"title": "The dance on Kāliya's hoods", "hint": "The gods play drums and Kṛṣṇa dances — keep the beat as He stamps down each hood that rises!", "music": "rasa", "beats": 32, "icon": "lotus", "lanes": 2})
+	var r := await play_game("rhythm", {"title": "The dance on Kāliya's hoods", "hint": "The gods play drums and Kṛṣṇa dances - keep the beat as He stamps down each hood that rises!", "music": "rasa", "beats": 32, "icon": "lotus", "lanes": 2})
 	flower_rain(6.0)
 	if r.score >= 0.7:
 		await narrate("Every hood that dares to rise, His little feet press down again in perfect time. You can hear your own heartbeat in the drums.")
 		prema(1)
 	else:
-		await narrate("The drums of heaven, the bells on His ankles, the serpent's thousand hoods going down one by one — it's all too fast to follow, and too beautiful to look away.")
-	await narrate("His feet turn red from the jewels on the hoods. Kāliya, spitting poison, broken and exhausted, finally remembers who this is — Nārāyaṇa, the Lord of everything — and in his heart he gives up.")
+		await narrate("The drums of heaven, the bells on His ankles, the serpent's thousand hoods going down one by one - it's all too fast to follow, and too beautiful to look away.")
+	await narrate("His feet turn red from the jewels on the hoods. Kāliya, spitting poison, broken and exhausted, finally remembers who this is - Nārāyaṇa, the Lord of everything - and in his heart he gives up.")
 
 	# --- the Nāgapatnīs
 	var w1 := actor("naga_wife", "bank+-1.2,-0.4", {"name": "Nāga-patnī", "face": 1, "state": "pray"})
@@ -171,10 +171,10 @@ func play() -> void:
 	await appear(w2)
 	await cam("bank+0,-1", 10.0, 1.0)
 	await narrate("Then Kāliya's wives rise out of the water with their children, and bow, and pray.")
-	await say(w1, "Lord, this punishment is just. And even Your punishment is mercy — it burns the poison out of the heart.", "cry")
+	await say(w1, "Lord, this punishment is just. And even Your punishment is mercy - it burns the poison out of the heart.", "cry")
 	await say(w2, "What good thing did he ever do, to be touched by the dust of Your feet? Even the goddess of fortune prays for that. Please, forgive our foolish husband. Tell us how to serve You.", "cry")
 	face(k, p)
-	var c3 := await ask(k, "{name} — you were here first. What should I do with him?", [
+	var c3 := await ask(k, "{name} - you were here first. What should I do with him?", [
 		{"text": "Forgive him. Look at his wives' tears.", "prema": 1, "reply": "A soft heart. Good. I was going to anyway.", "reply_expr": "bliss"},
 		{"text": "Send him far away so he can never poison the river again.", "aff": {"cows": 1}, "reply": "Wise. The cows will thank you.", "reply_expr": "smile"},
 		{"text": "Whatever You do will be right.", "aff": {"sakha": 1}, "reply": "Hmm! You're learning how My devotees talk.", "reply_expr": "mischief"},
@@ -185,7 +185,7 @@ func play() -> void:
 	pose(ka, "idle")
 	await say(ka, "Lord… I was born a serpent. Anger and poison are my nature. I can't change that by myself. Do with me whatever You like.", "sad")
 	await say(k, "Leave this river. Go back to the ocean with your family and your people, so My cows and My friends can drink here again.", "calm")
-	await say(k, "You fled here from Garuḍa — but don't be afraid. He'll see My footprints on your hoods and won't touch you. And whoever remembers this story morning and evening will never be afraid of you.", "smile")
+	await say(k, "You fled here from Garuḍa - but don't be afraid. He'll see My footprints on your hoods and won't touch you. And whoever remembers this story morning and evening will never be afraid of you.", "smile")
 	await narrate("Kāliya and his wives worship Him with fine cloth, jewels and a huge garland of lotuses. Then they bow, and swim away, never to return.")
 	await vanish(w1)
 	await vanish(w2)
@@ -198,7 +198,7 @@ func play() -> void:
 	await walk(k, "bank+0,0.6")
 	keepsake("lotus")
 	emote(k, "love")
-	await say(k, "{name}. One lotus from Kāliya's garland — for the keeper of My flute.", "smile")
+	await say(k, "{name}. One lotus from Kāliya's garland - for the keeper of My flute.", "smile")
 	await say(k, "…Can I have My flute back now?", "mischief")
 	set_flag("held_flute", false)
 	remember("All Vraja stood weeping on the bank. Then He rose out of the black water and danced on the serpent's hoods until the river ran clear.")

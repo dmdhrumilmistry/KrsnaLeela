@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.87 — The prayers of the personified Vedas (short original evocations).
+## SB 10.87 - The prayers of the personified Vedas (short original evocations).
 
 const INFO := {
 	"remembrance": "At the dawn of everything, the scriptures woke the Lord the way bards wake a sleeping king, by singing who He is.",
@@ -28,7 +28,7 @@ func play() -> void:
 	var rig3 := actor("demigod", "lotus+2.5,0.6", {"name": "The Veda (a bard)", "state": "pray", "glow": true})
 	fx("stars", "center", {"amount": 80})
 	await cam("lotus", 8.0, 0.01)
-	await narrate("When creation lay folded like a lotus bud, and the Lord rested, the Vedas — the scriptures — stood beside Him in person. As bards sing to wake a king, they sang to wake the One who sleeps. Here are their words, in my words.")
+	await narrate("When creation lay folded like a lotus bud, and the Lord rested, the Vedas - the scriptures - stood beside Him in person. As bards sing to wake a king, they sang to wake the One who sleeps. Here are their words, in my words.")
 	await say(rig, "You are the beginning of every beginning. Before there was a name, You were. Every name that is spoken is a ripple in Your ocean.", "bliss")
 	await say(rig2, "We say 'not this, not this' to everything that is not You. And when everything is set aside, what remains is You, and You are not nothing: You are all.", "bliss")
 	var r := await play_game("echo", {"title": "Wake the Lord with song", "rounds": 3, "start_len": 3})

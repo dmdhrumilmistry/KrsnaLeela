@@ -8,7 +8,7 @@ func play() -> void:
 	var s: Figure = cast["sridama"]
 	await begin(s)
 	await say(s, "{name}! Did you see?! Kṛṣṇa and Balarāma crawled up behind the calves and grabbed their tails!", "happy")
-	await say(s, "The calves got such a fright they ran all round the yard — and the two of them got dragged through the mud, laughing their heads off!", "happy")
+	await say(s, "The calves got such a fright they ran all round the yard - and the two of them got dragged through the mud, laughing their heads off!", "happy")
 	pose(s, "laugh")
 	sfx("laugh_child", 0.6)
 	await narrate("Their mothers came running, scooped them up, and scrubbed them. But the calves are still scattered everywhere.")
@@ -25,7 +25,7 @@ func play() -> void:
 	var c := await ask(s, "Tomorrow they'll do it again, you know. Should we stop them?", [
 		{"text": "No! Let's hide behind the cowshed and watch.", "aff": {"sakha": 1},
 			"reply": "Yes! And when the calves run, we'll run alongside and cheer!", "reply_expr": "happy"},
-		{"text": "We should tie the calves up — they might get hurt.", "aff": {"elders": 1},
+		{"text": "We should tie the calves up - they might get hurt.", "aff": {"elders": 1},
 			"reply": "You sound like my father. …You're probably right.", "reply_expr": "smile"},
 		{"text": "Next time, I'm grabbing a tail too.", "aff": {"cows": 1}, "prema": 1,
 			"reply": "Ha! Then I will too! The whole of Gokula, dragged through the mud by calves!", "reply_expr": "happy"},

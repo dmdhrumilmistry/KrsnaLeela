@@ -113,7 +113,7 @@ jobs:
           path: dist/android/
 
   ios:
-    name: Export iOS (Xcode project)
+    name: Export iOS (Xcode project and .ipa)
     needs: test
     runs-on: macos-latest
     steps:
@@ -142,3 +142,9 @@ jobs:
         with:
           name: KrsnaLeela-iOS-xcode
           path: dist/ios/
+      - name: Build the unsigned .ipa
+        run: tools/ios_ipa.sh dist/ios dist/ipa/KrsnaLeela-ios.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KrsnaLeela-iOS-ipa
+          path: dist/ipa/

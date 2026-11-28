@@ -12,16 +12,16 @@ func play() -> void:
 		await say(y, "♪ …and the calves run to Him faster than to their own mothers… ♪", "bliss")
 	else:
 		await say(y, "♪ …and when He wakes He looks for me first, before the sun… ♪", "bliss")
-	await say(y, "Oh — {name}! Take the other end of the rope. Two pairs of arms make butter come twice as fast.", "smile")
+	await say(y, "Oh - {name}! Take the other end of the rope. Two pairs of arms make butter come twice as fast.", "smile")
 	pose(player, "churn")
-	var r := await play_game("tap", {"title": "Churn the yogurt", "hint": "Pull the rope in rhythm with Mother Yaśodā — tap, tap, tap!",
+	var r := await play_game("tap", {"title": "Churn the yogurt", "hint": "Pull the rope in rhythm with Mother Yaśodā - tap, tap, tap!",
 		"icon": "item_butter", "taps": 20, "seconds": 9.0, "sound": "drum_dha"})
 	pose(player, "idle")
 	if r.won:
 		await say(y, "Look at it! Golden as a sunrise. You have good strong arms.", "happy")
 		affinity("elders", 1)
 	else:
-		await say(y, "Slowly is fine. Butter can't be hurried — only boys can.", "smile")
+		await say(y, "Slowly is fine. Butter can't be hurried - only boys can.", "smile")
 	fx("butter", "churn", {"once": true})
 	item("butter", 1)
 	var topics := ["the day the cart broke", "how He grabs my braid when I feed Him", "how He laughs in His sleep"]
@@ -37,7 +37,7 @@ func play() -> void:
 	var d := await ask(y, "This lump is yours, {name}. Will you eat it now?", [
 		{"text": "Thank you, Mother! (Eat it.)", "aff": {"elders": 1}, "reply": "Good. You're too thin. All of you are too thin.", "reply_expr": "smile"},
 		{"text": "Put it in His pot instead. He'll be hungry later.", "cost": {"butter": 1}, "prema": 1,
-			"reply": "You sweet thing. He will find it — He always finds it — and He'll never know it was yours. Or perhaps He will.", "reply_expr": "bliss"},
+			"reply": "You sweet thing. He will find it - He always finds it - and He'll never know it was yours. Or perhaps He will.", "reply_expr": "bliss"},
 	])
 	pose(y, "churn")
 	await leave()

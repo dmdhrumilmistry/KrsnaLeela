@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## A neighbour wants to see the baby — for the fourth time today. She needs an excuse.
+## A neighbour wants to see the baby - for the fourth time today. She needs an excuse.
 
 const META := {"title": "An excuse to visit", "spot": "gopis", "era": ["gokula"], "from": 6, "to": 10, "repeat": true}
 
@@ -22,14 +22,14 @@ func play() -> void:
 	face(y, gp)
 	pose(y, "idle")
 	match c:
-		0: await say(gp, "Yaśodā, dear — my fire went out. Could I take a little coal from yours?", "smile")
-		1: await say(gp, "Yaśodā, dear — I've brought back your ladle. Er. The one I borrowed. Just now.", "smile")
-		2: await say(gp, "Yaśodā, dear — it's so hot! Does the little one need fanning? I've brought a fan. I always carry a fan.", "smile")
+		0: await say(gp, "Yaśodā, dear - my fire went out. Could I take a little coal from yours?", "smile")
+		1: await say(gp, "Yaśodā, dear - I've brought back your ladle. Er. The one I borrowed. Just now.", "smile")
+		2: await say(gp, "Yaśodā, dear - it's so hot! Does the little one need fanning? I've brought a fan. I always carry a fan.", "smile")
 		3: await say(gp, "Yaśodā… I've come to see Him. That's all. That's the only reason.", "bliss")
 	if c == 3:
 		await say(y, "At last, an honest visitor! Come in. He's awake and kicking.", "happy")
 	else:
-		await say(y, "Mālatī. You've come four times today. Your fire has gone out more often than the sun has set. Come in — He's awake.", "mischief")
+		await say(y, "Mālatī. You've come four times today. Your fire has gone out more often than the sun has set. Come in - He's awake.", "mischief")
 	sfx("laugh_child", 0.6)
 	await narrate("Mālatī sits by the baby and forgets entirely about fire, ladles, and fans.")
 	var d := await ask(gp, "Thank you, {name}. What shall I bring Him tomorrow?", [

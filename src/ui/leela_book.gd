@@ -178,7 +178,7 @@ func _show_journal() -> void:
 	if Game.journal.is_empty():
 		_list.add_child(_text("[i]Nothing written yet.[/i]"))
 	for e in Game.journal:
-		_list.add_child(_text("[b]10.%d[/b] — %s" % [int(e.chapter), e.text], 20))
+		_list.add_child(_text("[b]10.%d[/b] - %s" % [int(e.chapter), e.text], 20))
 	_detail.add_child(_text("[i]What you saw and felt, in your own words, as the days of Vraja went by.[/i]"))
 
 
@@ -209,10 +209,10 @@ func _show_bonds() -> void:
 	for k in Game.AFFINITIES:
 		var row := HBoxContainer.new()
 		row.add_child(main.ui.icon_rect(Game.AFFINITIES[k].icon, 56))
-		row.add_child(_text("[b]%s[/b] — %d\n[i]%s[/i]" % [Game.AFFINITIES[k].name, Game.aff[k], Game.AFFINITIES[k].desc], 21))
+		row.add_child(_text("[b]%s[/b] - %d\n[i]%s[/i]" % [Game.AFFINITIES[k].name, Game.aff[k], Game.AFFINITIES[k].desc], 21))
 		_list.add_child(row)
 	var pr := HBoxContainer.new()
 	pr.add_child(main.ui.icon_rect("prema", 56))
-	pr.add_child(_text("[b]Prema[/b] — %d\n[i]Your love for Kṛṣṇa, grown by remembering Him.[/i]" % Game.prema, 21))
+	pr.add_child(_text("[b]Prema[/b] - %d\n[i]Your love for Kṛṣṇa, grown by remembering Him.[/i]" % Game.prema, 21))
 	_list.add_child(pr)
-	_detail.add_child(_text("Your choices shape whom you are closest to. The cowherd boys, the gopīs, the elders, the cows and the forest itself each remember how you treated them — and Kṛṣṇa notices everything."))
+	_detail.add_child(_text("Your choices shape whom you are closest to. The cowherd boys, the gopīs, the elders, the cows and the forest itself each remember how you treated them - and Kṛṣṇa notices everything."))

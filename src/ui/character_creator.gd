@@ -45,7 +45,7 @@ func _ready() -> void:
 	v.custom_minimum_size = Vector2(600, 0)
 	h.add_child(v)
 	v.add_child(ui.label("Who are you in Vraja?", 36, UI.VERMILION, Art.fonts.display))
-	var intro := ui.label("You are a child of the cowherd village of Gokula, by the river Yamunā. Soon a baby will be born in the house of the chief, Nanda — and nothing in your life will be ordinary again.", 21, UI.INK_SOFT)
+	var intro := ui.label("You are a child of the cowherd village of Gokula, by the river Yamunā. Soon a baby will be born in the house of the chief, Nanda - and nothing in your life will be ordinary again.", 21, UI.INK_SOFT)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size = Vector2(580, 0)
 	v.add_child(intro)

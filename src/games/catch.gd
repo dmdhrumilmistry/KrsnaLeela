@@ -26,7 +26,7 @@ func _autoplay() -> Dictionary:
 
 
 func _play() -> Dictionary:
-	_area = make_panel(params.get("title", "Catch!"), params.get("hint", "Slide to move the basket — catch the good ones!"), Vector2(820, 600))
+	_area = make_panel(params.get("title", "Catch!"), params.get("hint", "Slide to move the basket - catch the good ones!"), Vector2(820, 600))
 	await get_tree().process_frame
 	var sz := _area.size
 	_basket = leela.ui.icon_rect("keep_pot", int(BASKET.x))

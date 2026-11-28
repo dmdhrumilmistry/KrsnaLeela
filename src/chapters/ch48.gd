@@ -1,9 +1,9 @@
 extends Leela
-## SB 10.48 — Kṛṣṇa pleases His devotees (Trivakrā, Akrūra).
+## SB 10.48 - Kṛṣṇa pleases His devotees (Trivakrā, Akrūra).
 ## Read: https://vedabase.io/en/library/sb/10/48/
 
 const INFO := {
-	"remembrance": "A promise to a hunchbacked woman, a visit to an uncle's house — Kṛṣṇa keeps every promise, even the small ones.",
+	"remembrance": "A promise to a hunchbacked woman, a visit to an uncle's house - Kṛṣṇa keeps every promise, even the small ones.",
 }
 
 
@@ -19,9 +19,9 @@ func play() -> void:
 	await narrate("Months after Uddhava went back, a messenger from the Yadu court of Mathurā comes into the courtyard of Nanda's house. Yaśodā brings him water. The children gather round, because messengers always carry news.")
 	await say(m, "I come from Mathurā, with Kṛṣṇa's love. He is well. He wants me to tell you what He did the week after the festival.", "smile")
 	await say(y, "Does He eat? Does He sleep? Does He still like butter?", "worried")
-	await say(m, "He eats everything He is given, Mā — and yes, He asks for butter.", "happy")
+	await say(m, "He eats everything He is given, Mā - and yes, He asks for butter.", "happy")
 	await say(y, "Hah! I knew it.", "bliss")
-	var guess := await ask(m, "Before I tell you — what do you think Kṛṣṇa did first, once He was free to do whatever He liked?", [
+	var guess := await ask(m, "Before I tell you - what do you think Kṛṣṇa did first, once He was free to do whatever He liked?", [
 		{"text": "Went straight to the palace.", "aff": {"elders": 1}, "reply": "No, He did not go to the palace.", "reply_expr": "smile"},
 		{"text": "Kept a promise to someone.", "aff": {"sakha": 1}, "prema": 1, "reply": "Right! You know Him well.", "reply_expr": "happy"},
 		{"text": "Went looking for butter.", "aff": {"cows": 1}, "reply": "Ha. Eventually. But first, something else.", "reply_expr": "mischief"},
@@ -31,7 +31,7 @@ func play() -> void:
 	var u := actor("uddhava", "center+1,1.5")
 	var t := actor("gopi_c", "shop+0,1", {"name": "Trivakrā"})
 	await cam("center", 9.0, 0.01)
-	await narrate("Kṛṣṇa, with Uddhava beside Him, walks to the home of Trivakrā — the woman He straightened on the day He entered Mathurā. Her house is full of lamps and incense, and a bed spread with silk.")
+	await narrate("Kṛṣṇa, with Uddhava beside Him, walks to the home of Trivakrā - the woman He straightened on the day He entered Mathurā. Her house is full of lamps and incense, and a bed spread with silk.")
 	await say(t, "My Lord! Come in! Sit, here, on the best seat. I have waited, as You said I should.", "bliss")
 	await say(k, "I came, as I promised. It was a small promise, but I kept it.", "smile")
 	await say(t, "Stay with me a while, dear one. Don't go! Please don't leave me alone tonight.", "cry")
@@ -60,7 +60,7 @@ func play() -> void:
 	await say(y, "He kept His promise to Trivakrā? Then He will keep His promise to me. 'I will come.' He said it, you know.", "cry")
 	await say(m, "He will come. I don't know when. But I never heard Him say something and not mean it.", "smile")
 	var q := await quiz(m, "Quick quiz, {name}: who did Kṛṣṇa send Akrūra to visit?", ["The Pāṇḍavas in Hastināpura", "The king of Dvārakā", "Jarāsandha"], 0,
-		"Yes — the sons of Pāṇḍu, His aunt Kuntī's children.",
-		"The Pāṇḍavas in Hastināpura — Kuntī's sons. Dvārakā wasn't built yet.")
+		"Yes - the sons of Pāṇḍu, His aunt Kuntī's children.",
+		"The Pāṇḍavas in Hastināpura - Kuntī's sons. Dvārakā wasn't built yet.")
 	remember("A Yadu messenger told us that Kṛṣṇa kept His promise to Trivakrā and visited Akrūra. Yaśodā asked whether He still likes butter. He does.")
 	await close_card()

@@ -142,7 +142,7 @@ func appear(f: Figure, dur := 0.8) -> void:
 func _speaker(who) -> Array:
 	# returns [display name, rig id, figure]
 	if who is Object and not is_instance_valid(who):
-		# a Figure from an earlier scene() — it has been freed
+		# a Figure from an earlier scene() - it has been freed
 		return ["", "", null]
 	if who is Figure:
 		return [who.display_name, who.rig_id, who]
@@ -235,7 +235,7 @@ func quiz(who, question: String, options: Array, correct: int, right_line := "",
 		await say(who, right_line if right_line != "" else "Yes! You were really listening!", "happy")
 	else:
 		Audio.sfx("miss", 0.5)
-		await say(who, wrong_line if wrong_line != "" else "Ha! No — it was \"%s\"." % labels[correct], "mischief")
+		await say(who, wrong_line if wrong_line != "" else "Ha! No - it was \"%s\"." % labels[correct], "mischief")
 	return ok
 
 
@@ -358,7 +358,7 @@ func stop(n: Node) -> void:
 
 
 ## A demon's end in this telling: a flash, and a light rises out of the body
-## and enters Kṛṣṇa — the soul is liberated, not destroyed.
+## and enters Kṛṣṇa - the soul is liberated, not destroyed.
 func liberate(demon: Figure, into: Figure = null) -> void:
 	if demon == null or not is_instance_valid(demon):
 		return
@@ -528,5 +528,5 @@ func close_card(extra := "") -> void:
 	var body: String = info.get("summary", "")
 	if extra != "":
 		body = extra + "\n\n" + body
-	body += "\n\n[i]Read the chapter itself at vedabase.io — SB 10.%d[/i]" % chapter
+	body += "\n\n[i]Read the chapter itself at vedabase.io - SB 10.%d[/i]" % chapter
 	await ui.card("Chapter %d complete" % chapter, info.get("title", ""), "", body, "Continue")

@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.35 — The gopīs sing of Kṛṣṇa as He wanders in the forest (Yugala-gīta).
+## SB 10.35 - The gopīs sing of Kṛṣṇa as He wanders in the forest (Yugala-gīta).
 ## Verses are short original evocations of the song's themes.
 ## Read: https://vedabase.io/en/library/sb/10/35/
 
@@ -26,8 +26,8 @@ func _gopi() -> void:
 	var p := me("churn+-0.6,0.8")
 	pose(p, "churn")
 	await cam("churn+1,0.2", 7.0, 0.01)
-	await narrate("The herd has gone out at dawn and taken Kṛṣṇa with it. But the gopīs' minds have gone with Him too. So they do their work, and while they work, they sing — two of them at a time, verse answering verse.")
-	await say(ga, "♪ Look — there He stands, His cheek leaning on His left arm, His eyebrows dancing, His fingers moving on the flute… ♪", "bliss", {"name": "Gopī"})
+	await narrate("The herd has gone out at dawn and taken Kṛṣṇa with it. But the gopīs' minds have gone with Him too. So they do their work, and while they work, they sing - two of them at a time, verse answering verse.")
+	await say(ga, "♪ Look - there He stands, His cheek leaning on His left arm, His eyebrows dancing, His fingers moving on the flute… ♪", "bliss", {"name": "Gopī"})
 	await say(gb, "♪ …and the wives of the Siddhas flying overhead forget where they were going, and lose their way in the sky. ♪", "bliss", {"name": "Gopī"})
 	var r := await play_game("tap", {"title": "Churn and sing", "hint": "Pull the churning rope with the rhythm of the song!", "icon": "item_butter", "taps": 22, "seconds": 9.0, "sound": "drum_dha"})
 	pose(p, "idle")
@@ -39,7 +39,7 @@ func _gopi() -> void:
 	])
 	await me_say([
 		"♪ He calls the cows, and the bulls and deer stop chewing, ears raised, still as paintings. ♪",
-		"♪ Feathers, leaves and red minerals — He dresses like a wrestler, and Balarāma laughs beside Him. ♪",
+		"♪ Feathers, leaves and red minerals - He dresses like a wrestler, and Balarāma laughs beside Him. ♪",
 		"♪ Tulasī round His neck, one arm on a friend, counting His cows on a string of jewels… ♪",
 	][v])
 
@@ -51,7 +51,7 @@ func _gopi() -> void:
 	await cam("bank+0,0.6", 7.0, 0.01)
 	await narrate("At noon they go down to the river with their water pots.")
 	await say(g2, "♪ When His flute calls the herd, even the rivers stop. Their waves tremble, waiting for the wind to bring them the dust of His feet. ♪", "bliss", {"name": "Gopī"})
-	await say(g1, "♪ But they are like us — not lucky enough. Their waves just hold still and wait, arms full of lotuses. ♪", "sad", {"name": "Gopī"})
+	await say(g1, "♪ But they are like us - not lucky enough. Their waves just hold still and wait, arms full of lotuses. ♪", "sad", {"name": "Gopī"})
 	await narrate("And the river really is very still today. You try to remember the tune they're singing.")
 	await play_game("echo", {"title": "The river's song", "rounds": 3, "start_len": 3})
 
@@ -101,7 +101,7 @@ func _gopa() -> void:
 	await narrate("In the afternoon He sits on a rock with one arm around Subala's shoulders, a tulasī garland on His chest, counting the cows on a string of jewel beads. The black deer come out of the forest and sit down beside Him.")
 	await say(k, "Help Me count, {name}. If one is missing, we go looking before sunset.", "calm")
 	await play_game("count", {"animal": "cow", "total": 8, "question": "How many cows came past the rock?"})
-	await say(k, "All here. Good. Now — home.", "happy")
+	await say(k, "All here. Good. Now - home.", "happy")
 
 
 func _evening() -> void:
@@ -119,7 +119,7 @@ func _evening() -> void:
 	fx("dust", "gate", {"amount": 40})
 	sfx("cow_bell")
 	await say(ga, "♪ Here He comes at day's end, the dust of the herd on His garland, tired and lovely, the cowherd boys singing His glories behind Him… ♪", "bliss", {"name": "Gopī"})
-	await say(gb, "♪ …His eyes a little sleepy, walking like a young elephant, golden earrings swinging — and the heat of the whole day just melts away. ♪", "bliss", {"name": "Gopī"})
+	await say(gb, "♪ …His eyes a little sleepy, walking like a young elephant, golden earrings swinging - and the heat of the whole day just melts away. ♪", "bliss", {"name": "Gopī"})
 	if not gopi():
 		await think("They've been singing about us all day. About every single thing I saw.")
 	pose(k, "idle")
@@ -127,12 +127,12 @@ func _evening() -> void:
 	face(k, p)
 	face(p, k)
 	var c := await ask(k, g("{name}, you were with Me all day. Were the gopīs right about everything?", "{name}, I heard singing on the wind all day long. Was that you?"), [
-		{"text": g("Every word. Even the deer.", "Every hour of it."), "prema": 1, "reply": g("Then they saw it without even being there. That's love — it has better eyes than eyes.", "Then I wasn't really away at all, was I?"), "reply_expr": "calm"},
+		{"text": g("Every word. Even the deer.", "Every hour of it."), "prema": 1, "reply": g("Then they saw it without even being there. That's love - it has better eyes than eyes.", "Then I wasn't really away at all, was I?"), "reply_expr": "calm"},
 		{"text": "You should hear what they say about Your walk!", "aff": {"gopi": 1}, "reply": "My walk? What's wrong with My walk? …Wait, don't tell Me.", "reply_expr": "mischief"},
-		{"text": "Here — a garland for the dust on Your neck.", "cost": {"flower": 1}, "prema": 1, "aff": {"gopi": 1}, "reply": "Fresh flowers at sunset. Now I smell like Vṛndāvana again.", "reply_expr": "bliss"},
+		{"text": "Here - a garland for the dust on Your neck.", "cost": {"flower": 1}, "prema": 1, "aff": {"gopi": 1}, "reply": "Fresh flowers at sunset. Now I smell like Vṛndāvana again.", "reply_expr": "bliss"},
 	])
 	walk(y, k.global_position + Vector3(-1.0, 0, 0.4))
-	await say(y, "Come, come — bath and supper! You smell like ten cows.", "happy")
+	await say(y, "Come, come - bath and supper! You smell like ten cows.", "happy")
 	await say(k, "Eleven, Mother. I counted.", "laugh")
 	remember(g("All day in the forest I saw what the gopīs at home were singing about: the cows like paintings, the river holding still, the cloud like an umbrella.",
-		"All day we sang of Him, two verses at a time — churning, at the river, stringing garlands for His mother — until the dust of the herd rose on the evening road."))
+		"All day we sang of Him, two verses at a time - churning, at the river, stringing garlands for His mother - until the dust of the herd rose on the evening road."))

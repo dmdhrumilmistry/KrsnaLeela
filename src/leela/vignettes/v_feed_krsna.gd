@@ -1,5 +1,5 @@
 extends "res://src/leela/vignettes/_kit.gd"
-## Help Mother Yaśodā fill Kṛṣṇa's plate — and get Him to actually eat it.
+## Help Mother Yaśodā fill Kṛṣṇa's plate - and get Him to actually eat it.
 
 const META := {"title": "Feed Kṛṣṇa", "spot": "yasoda", "era": ["vrindavan"], "from": 12, "to": 39, "repeat": false}
 
@@ -9,7 +9,7 @@ func play() -> void:
 	var k: Figure = krsna
 	await begin(y)
 	pose(y, "idle")
-	await say(y, "{name}, help me fill Lālā's plate. He's grown so thin running after those calves — look at His little arms!", "worried")
+	await say(y, "{name}, help me fill Lālā's plate. He's grown so thin running after those calves - look at His little arms!", "worried")
 	await think("His arms look perfectly fine to me. But I would never say so to Mother Yaśodā.")
 	var r := await play_game("offer", {"title": "Fill Kṛṣṇa's plate", "need": 3, "items": [
 		{"icon": "item_butter", "name": "Fresh butter", "good": true},
@@ -30,7 +30,7 @@ func play() -> void:
 	await say(y, "Not hungry! After a whole morning in the forest? {name}, help me.", "worried")
 	var c := await ask("", "How will you get Him to eat?", [
 		{"text": "\"Here comes a bee, looking for the lotus…\" (Feed Him a bite.)", "prema": 1},
-		{"text": "Pretend to eat it yourself — very slowly, with great delight.", "aff": {"sakha": 1}},
+		{"text": "Pretend to eat it yourself - very slowly, with great delight.", "aff": {"sakha": 1}},
 		{"text": "\"Balarāma already ate two plates.\"", "aff": {"elders": 1}},
 	])
 	match c:

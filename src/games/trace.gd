@@ -25,7 +25,7 @@ func _autoplay() -> Dictionary:
 
 
 func _play() -> Dictionary:
-	var area := make_panel(params.get("title", "Trace the sign"), params.get("hint", "Drag along the dots — or hold the action button and let the lotus guide you."), Vector2(820, 620))
+	var area := make_panel(params.get("title", "Trace the sign"), params.get("hint", "Drag along the dots - or hold the action button and let the lotus guide you."), Vector2(820, 620))
 	await get_tree().process_frame
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)

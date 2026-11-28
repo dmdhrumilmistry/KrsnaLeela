@@ -20,7 +20,7 @@ func play() -> void:
 	await quiz(k, "Who sent all that rain?", ["Indra, the king of heaven", "The Yamunā", "A demon from Mathurā"], 0,
 		"Indra! He was angry because we worshipped the hill and the cows instead of him. Now he's sorry, and we're friends.",
 		"It was Indra, the king of heaven. He was cross that we worshipped the hill instead of him.")
-	await quiz(k, "And how many hands did I need to hold it up?", ["Just one", "Both of them", "None — it floated"], 0,
+	await quiz(k, "And how many hands did I need to hold it up?", ["Just one", "Both of them", "None - it floated"], 0,
 		"Just one! Like a little boy holding up a mushroom for an umbrella. The other hand was free for a laḍḍu.",
 		"Just one! Like a boy holding up a mushroom. The other hand was free for a laḍḍu.")
 	await say(k, "Now you try. Balance your stick on one finger, the way I balanced Govardhana. Steady… steady…", "happy")
@@ -33,6 +33,6 @@ func play() -> void:
 	else:
 		await say(k, "It fell on your head! Never mind. Hills are easier than sticks. Really.", "mischief")
 	if not has_keep("stone"):
-		await say(k, "Here — a little stone from Govardhana. He wanted you to have it. I asked him.", "smile")
+		await say(k, "Here - a little stone from Govardhana. He wanted you to have it. I asked him.", "smile")
 		keepsake("stone")
 	await leave()

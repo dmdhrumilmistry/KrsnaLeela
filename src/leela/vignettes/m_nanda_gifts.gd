@@ -7,7 +7,7 @@ const META := {"title": "Count the tribute pots", "spot": "elders", "era": ["mat
 func play() -> void:
 	var n: Figure = cast["nanda"]
 	await begin(n)
-	await say(n, "{name}, help me. The king expects his tribute — ghee, yogurt, milk-sweets — and the city men will count every pot twice.", "calm")
+	await say(n, "{name}, help me. The king expects his tribute - ghee, yogurt, milk-sweets - and the city men will count every pot twice.", "calm")
 	await play_game("gather", {"label": "pots", "icon": "keep_pot", "count": 3, "objective": "Bring the tribute pots to Nanda",
 		"spots": ["shop+0.8,1.2", "left+2,0.5", "gate+2,0.8"]})
 	await walk(player, near(n, 1.2, 0.6))

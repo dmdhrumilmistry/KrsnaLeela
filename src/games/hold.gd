@@ -1,7 +1,7 @@
 extends MiniGame
 ## Hold the action (button, key, mouse or finger) to push the marker up,
 ## release to let it sink; keep it inside the golden band as the band slowly
-## wanders — like steadying Govardhana with your stick.
+## wanders - like steadying Govardhana with your stick.
 ## params: title, hint, seconds (default 20), difficulty 0..1 (default 0.4),
 ##   icon (marker icon, default "keep_stone")
 ## result: score = fraction of time inside the band, won (score >= 0.5)

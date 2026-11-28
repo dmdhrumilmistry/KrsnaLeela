@@ -107,7 +107,7 @@ jobs:
         with: { name: KrsnaLeela-android, path: release/ }
 
   ios:
-    name: Package iOS (Xcode project)
+    name: Package iOS (.ipa and Xcode project)
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -130,6 +130,8 @@ jobs:
           ./Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" dist/ios/KrsnaLeela.ipa
           test -d dist/ios/KrsnaLeela.xcodeproj
           (cd dist && zip -qry "$GITHUB_WORKSPACE/release/KrsnaLeela-ios-xcode-project.zip" ios)
+      - name: Build the unsigned .ipa
+        run: tools/ios_ipa.sh dist/ios release/KrsnaLeela-ios.ipa
       - uses: actions/upload-artifact@v4
         with: { name: KrsnaLeela-ios, path: release/ }
 

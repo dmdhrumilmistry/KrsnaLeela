@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.90 — Summary of Lord Kṛṣṇa's glories.
+## SB 10.90 - Summary of Lord Kṛṣṇa's glories.
 
 const INFO := {
 	"remembrance": "Śukadeva closed the canto with the same words with which Vraja begins each morning: He is victorious.",
@@ -7,13 +7,13 @@ const INFO := {
 
 
 func play() -> void:
-	await open_card("The last evening of the telling. Every voice in Vraja rises together — and the story comes home.")
+	await open_card("The last evening of the telling. Every voice in Vraja rises together - and the story comes home.")
 	await scene("dvaraka", {"time": "dusk", "music": "dvaraka", "mood": "gold", "vision": true})
 	var k := actor("krsna_prince", "palace", {"state": "idle"})
 	var rk := actor("rukmini", "palace+-2,0.4", {"state": "idle"})
 	var sb := actor("satyabhama", "palace+2,0.4", {"state": "idle"})
 	await cam("palace", 8.0, 0.01)
-	await narrate("In Dvārakā the sun sets over the sea. Kṛṣṇa lives there with His more than sixteen thousand queens and a houseful of sons and daughters — about ten sons for each queen, it is said. Every one of them is as beautiful as their Father.")
+	await narrate("In Dvārakā the sun sets over the sea. Kṛṣṇa lives there with His more than sixteen thousand queens and a houseful of sons and daughters - about ten sons for each queen, it is said. Every one of them is as beautiful as their Father.")
 	await narrate("The Yadus protected by His arms live without fear. Even the gods in heaven envy those who live in that city. He is the husband of many queens, and yet the Lord of all hearts.")
 	await say(k, "Remember, dear ones: all this is a play. It is My joy to share it with those who love Me.", "smile")
 	await scene("gokula", {"time": "dusk", "music": "vraja_evening", "mood": "gold"})
@@ -37,7 +37,7 @@ func play() -> void:
 		{"text": "All of them, because they are one.", "aff": {"gopi": 1}, "prema": 1, "flag": "fav_all", "reply": "You have the heart of a sage, child.", "reply_expr": "bliss"},
 	])
 	var ok := await quiz(sri, "Śrīdāmā's game: who can say His name the most ways? How many names do we call Him by in Vraja?", ["Kṛṣṇa, Govinda, Gopāla, Dāmodara…", "Only Kṛṣṇa", "Only Gopāla", "None; we just whistle"], 0,
-		"Yes! He has as many names as there are loving ones to call Him.", "Ha — many! Kṛṣṇa, Govinda, Gopāla, Dāmodara, Mādhava. And we whistle too.")
+		"Yes! He has as many names as there are loving ones to call Him.", "Ha - many! Kṛṣṇa, Govinda, Gopāla, Dāmodara, Mādhava. And we whistle too.")
 	var r := await play_game("tap", {"title": "Together, call His name", "hint": "Tap along as all Vraja sings.", "icon": "flute", "taps": 20, "seconds": 10.0, "sound": "kartal"})
 	music("kirtan")
 	await narrate("Someone starts the song. It is a simple song, the one the grandmothers sing while they churn. One by one the others join: Nanda in his deep voice, Yaśodā, the gopīs, the boys clapping. Even the cows lift their heads.")

@@ -16,7 +16,7 @@ func play() -> void:
 	])
 	match c:
 		0:
-			var r := await play_game("tap", {"title": "Brush the cow", "hint": "Long strokes from head to tail — tap, tap, tap!", "icon": "aff_cows", "taps": 18, "seconds": 9.0, "sound": "step_grass"})
+			var r := await play_game("tap", {"title": "Brush the cow", "hint": "Long strokes from head to tail - tap, tap, tap!", "icon": "aff_cows", "taps": 18, "seconds": 9.0, "sound": "step_grass"})
 			if r.won:
 				await narrate("Her coat gleams like polished brass. She turns her head and gives you a long, grateful look.")
 		1:
@@ -29,7 +29,7 @@ func play() -> void:
 			await narrate("She stretches out her neck, closes her eyes, and leans so far into your hand you have to brace your feet.")
 	emote(cw, "love")
 	var n: Figure = cast["nanda"]
-	await say(n, "{name}! The first milk of the morning — shall we save it?", "smile")
+	await say(n, "{name}! The first milk of the morning - shall we save it?", "smile")
 	await ask(n, "Who should get the first milk today?", [
 		{"text": "Baby Kṛṣṇa, of course.", "prema": 1, "reply": "Of course. As if anyone in this house would think otherwise.", "reply_expr": "bliss"},
 		{"text": "Her own calf first.", "aff": {"cows": 1}, "reply": "Spoken like a true cowherd. The calf first, always.", "reply_expr": "happy"},

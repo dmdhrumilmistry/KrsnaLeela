@@ -1,9 +1,9 @@
 extends Leela
-## SB 10.58 — Kṛṣṇa marries five princesses.
+## SB 10.58 - Kṛṣṇa marries five princesses.
 ## Read: https://vedabase.io/en/library/sb/10/58/
 
 const INFO := {
-	"remembrance": "A girl on the Yamunā's bank doing penance, seven bulls that had to be tamed at once — and a Lord who answers every prayer.",
+	"remembrance": "A girl on the Yamunā's bank doing penance, seven bulls that had to be tamed at once - and a Lord who answers every prayer.",
 }
 
 
@@ -19,7 +19,7 @@ func play() -> void:
 	await narrate("It is evening at the Yamunā's ghat, where the gopīs have come to fetch water. The sage Nārada sits on the steps. He tunes his vīṇā and says, as if to nobody:")
 	await say(nd, "Funny river. It reminds me of one I saw not long ago, where a girl stood in the water and prayed for a husband.", "smile")
 	await say(g, "Who? Which girl? Whose river?", "surprised")
-	await narrate("The gopīs and children sit down around him on the warm stone, and Nārada tells it as a story — five stories, in fact, and he starts with the river.")
+	await narrate("The gopīs and children sit down around him on the warm stone, and Nārada tells it as a story - five stories, in fact, and he starts with the river.")
 	var c := await ask(nd, "Which story would you like first, {name}?", [
 		{"text": "The girl on the river (Kālindī).", "aff": {"gopi": 1}, "prema": 1, "reply": "A girl after your own heart. Very well!", "reply_expr": "happy"},
 		{"text": "The seven bulls (Satyā).", "aff": {"sakha": 1}, "reply": "A cowherd's choice! We'll come to the bulls.", "reply_expr": "happy"},
@@ -63,5 +63,5 @@ func play() -> void:
 		{"text": "Yes, He has room for everyone.", "aff": {"gopi": 1}, "prema": 1, "reply": "Yes, a heart as big as the sky.", "reply_expr": "smile"},
 		{"text": "But He loved Vraja first.", "aff": {"sakha": 1}, "prema": 1, "reply": "Vraja is the first love. Never forgotten.", "reply_expr": "smile"},
 	])
-	remember("Nārada sat on the ghat and told us how Kṛṣṇa married five princesses. The Yamunā ran quietly beside us — she was one of the brides' home, too.")
+	remember("Nārada sat on the ghat and told us how Kṛṣṇa married five princesses. The Yamunā ran quietly beside us - she was one of the brides' home, too.")
 	await close_card()

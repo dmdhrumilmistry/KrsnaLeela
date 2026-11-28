@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.63 — Kṛṣṇa fights with Bāṇāsura.
+## SB 10.63 - Kṛṣṇa fights with Bāṇāsura.
 ## Read: https://vedabase.io/en/library/sb/10/63/
 
 const INFO := {
@@ -21,7 +21,7 @@ func play() -> void:
 	var c := await ask(m, "If your grandson were taken, {name}, what would the Yadus do?", [
 		{"text": "March to get him back.", "aff": {"sakha": 1}, "prema": 1, "reply": "They did. Twelve full armies.", "reply_expr": "happy"},
 		{"text": "Send a message first.", "aff": {"elders": 1}, "reply": "Wise! But Bāṇa did not answer.", "reply_expr": "smile"},
-		{"text": "Ask Kṛṣṇa to decide.", "aff": {"forest": 1}, "reply": "Yes — Kṛṣṇa led the way.", "reply_expr": "smile"},
+		{"text": "Ask Kṛṣṇa to decide.", "aff": {"forest": 1}, "reply": "Yes - Kṛṣṇa led the way.", "reply_expr": "smile"},
 	])
 	await scene("battlefield", {"vision": true, "time": "morning", "music": "battle", "mood": "fire"})
 	var k := actor("krsna_prince", "center+-2,1.5")
@@ -46,7 +46,7 @@ func play() -> void:
 	await say(k, "Since you ask, Lord Śiva, so be it. He is Prahlāda's descendant, and for that reason, I will not kill him. The arms are gone; he will keep four, and be free of pride.", "smile")
 	await narrate("Bāṇa bows to Kṛṣṇa, and in humility brings Aniruddha and Ūṣā out in a chariot, richly dressed. The Yadus take them home with a great procession of drums and horns.")
 	var q := await quiz("Yadu messenger", "How many arms did Kṛṣṇa leave Bāṇa?", ["Four", "One", "A hundred"], 0,
-		"Four. He was left to dance for Śiva — with four hands.",
+		"Four. He was left to dance for Śiva - with four hands.",
 		"Four. Enough for Śiva's dance; not enough for pride.")
 	await scene("gokula", {"time": "morning", "music": "vraja_day", "mood": "warm"})
 	m = actor("soldier", "courtyard", {"name": "Yadu messenger"})

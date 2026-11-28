@@ -1,5 +1,5 @@
 extends MiniGame
-## Tap (or press) quickly to fill a meter — churning butter, pulling a rope,
+## Tap (or press) quickly to fill a meter - churning butter, pulling a rope,
 ## calling out together. params: title, hint, icon, taps (default 25),
 ## seconds (time limit, default 8), decay (meter drain per second, default 0.08)
 

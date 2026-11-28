@@ -1,5 +1,5 @@
 extends Leela
-## SB 10.53 — Kṛṣṇa kidnaps Rukmiṇī.
+## SB 10.53 - Kṛṣṇa kidnaps Rukmiṇī.
 ## Read: https://vedabase.io/en/library/sb/10/53/
 
 const INFO := {
@@ -29,8 +29,8 @@ func play() -> void:
 	var br := actor("brahmana", "front+0,0", {"name": "Brāhmaṇa messenger"})
 	await cam("center", 9.0, 0.01)
 	await narrate("In Kuṇḍina, the capital of Vidarbha, the city is dressed for a wedding: banners, flowers, sandalwood-sprinkled streets. The guest kings are arriving: Śiśupāla, Jarāsandha, Dantavakra, many others. And Rukmiṇī waits in her palace.")
-	await say(rk, "He has not come. The night is nearly over. The brāhmaṇa went to Dvārakā — did he reach Him? Is He angry with me? Did He change His mind?", "worried")
-	await narrate("Her left eye begins to flutter — a sign of good news in the old books. And then, in the door, the brāhmaṇa messenger appears, smiling.")
+	await say(rk, "He has not come. The night is nearly over. The brāhmaṇa went to Dvārakā - did he reach Him? Is He angry with me? Did He change His mind?", "worried")
+	await narrate("Her left eye begins to flutter - a sign of good news in the old books. And then, in the door, the brāhmaṇa messenger appears, smiling.")
 	await say(br, "He has come! He will fetch you from the temple of Ambikā. He is already near the city.", "happy")
 	await say(rk, "O brāhmaṇa, what can I give you? I have nothing but my gratitude and my bows.", "cry")
 	var q := await quiz("Yadu messenger", "{name}, where did Rukmiṇī go next, according to custom?", ["The temple of Goddess Ambikā", "The marketplace", "The riverbank"], 0,
