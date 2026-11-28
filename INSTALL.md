@@ -1,8 +1,9 @@
 # Installing Kṛṣṇa Līlā
 
 Download the file for your device from the
+**[download page](https://dmdhrumilmistry.github.io/KrsnaLeela/)** or the
 [latest release](https://github.com/dmdhrumilmistry/KrsnaLeela/releases/latest),
-or play in the browser at **https://dmdhrumilmistry.github.io/KrsnaLeela/**.
+or play in the browser at **https://dmdhrumilmistry.github.io/KrsnaLeela/play/**.
 
 | Device | File |
 |---|---|
@@ -23,7 +24,7 @@ it safely.
 
 ## Web
 
-Open https://dmdhrumilmistry.github.io/KrsnaLeela/ in a recent Chrome, Edge,
+Open https://dmdhrumilmistry.github.io/KrsnaLeela/play/ in a recent Chrome, Edge,
 Firefox or Safari. The first load downloads about 70 MB; after that it is
 cached. Your progress is saved in the browser.
 
@@ -113,8 +114,10 @@ A free Apple ID signature lasts 7 days; a paid developer account lasts a year.
 
 ## Making a release (maintainers)
 
-On GitHub: **Releases → Draft a new release → choose a new tag** (e.g.
-`v0.2.0`) → **Publish release**. The **Release** workflow builds every
-platform and attaches the files above to that release within ~10 minutes.
+On GitHub: **Actions → Release → Run workflow**, type a version such as
+`v0.2.0`, and run it. The workflow builds every platform from `main`, tags it,
+publishes the release and attaches the files above within ~10 minutes; the
+download page picks it up automatically. (Publishing a release by hand under
+**Releases → Draft a new release** triggers the same build.)
 To sign the iOS project with your team, add an `IOS_TEAM_ID` repository
 secret.

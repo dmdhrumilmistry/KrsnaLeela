@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kṛṣṇa Līlā — a life in Vraja</title>
+<meta name="description" content="Live in Vraja as a cowherd child through all 90 chapters of Śrīmad-Bhāgavatam Canto 10. Play in your browser or download for Windows, macOS, Linux and Android.">
+<meta property="og:title" content="Kṛṣṇa Līlā — a life in Vraja">
+<meta property="og:description" content="Live in Vraja as a gopa or gopī through every chapter of Śrīmad-Bhāgavatam Canto 10.">
+<meta property="og:image" content="img/hero.jpg">
+<meta name="theme-color" content="#1b1311">
+<link rel="icon" href="play/index.icon.png">
+<style>
+@font-face { font-family: "Garamond"; src: url("fonts/EBGaramond.ttf"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Garamond"; src: url("fonts/EBGaramond-Italic.ttf"); font-style: italic; font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Tiro"; src: url("fonts/TiroDevanagariSanskrit-Regular.ttf"); font-display: swap; }
+:root {
+  --night: #1b1311;
+  --bark: #2b1f1d;
+  --ink: #3b2622;
+  --ink-soft: #6b4a40;
+  --parch: #ead6c0;
+  --parch-2: #f4e7d6;
+  --gold: #c8963e;
+  --vermilion: #b8452e;
+  --teal: #2f6f73;
+  --leaf: #6f8b3a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--parch);
+  font-family: "Garamond", Georgia, serif;
+  font-size: 19px;
+  line-height: 1.55;
+}
+a { color: var(--gold); }
+img { max-width: 100%; display: block; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+/* hero */
+.hero { position: relative; min-height: 88vh; display: flex; align-items: center; overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("img/hero.jpg") 62% 60%/cover no-repeat;
+  filter: saturate(1.05);
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(27,19,17,.94) 0%, rgba(27,19,17,.8) 36%, rgba(27,19,17,.25) 60%, rgba(27,19,17,0) 100%),
+              linear-gradient(0deg, var(--night) 0%, rgba(27,19,17,0) 30%);
+}
+.hero .wrap { position: relative; z-index: 1; width: 100%; }
+.kicker { letter-spacing: .12em; text-transform: uppercase; font-size: 14px; color: var(--gold); margin: 0 0 6px; }
+h1 { font-family: "Tiro", "Garamond", serif; font-weight: 400; font-size: clamp(48px, 9vw, 92px); line-height: 1.05; margin: 0; color: #fbe3b8; text-shadow: 0 3px 0 #3b2622; }
+.lede { max-width: 560px; font-size: 21px; margin: 14px 0 28px; color: #f3e2c8; }
+.cta { display: flex; flex-wrap: wrap; gap: 14px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 13px 26px; border-radius: 10px; text-decoration: none;
+  font-size: 20px; font-weight: 600; border: 3px solid var(--ink);
+  background: var(--parch-2); color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--gold), 0 4px 0 var(--ink);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--gold), 0 6px 0 var(--ink); }
+.btn.primary { background: var(--vermilion); color: #fff4e0; }
+.btn.ghost { background: transparent; color: var(--parch); border-color: var(--gold); box-shadow: none; }
+
+/* sections */
+section { padding: 64px 0; }
+h2 { font-family: "Tiro", "Garamond", serif; font-weight: 400; font-size: clamp(32px, 5vw, 44px); color: #fbe3b8; margin: 0 0 8px; }
+.sub { color: #d9bca3; margin: 0 0 30px; max-width: 760px; }
+.divider { height: 2px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .5; margin: 0 auto; max-width: 900px; }
+
+/* downloads */
+.release-note { font-style: italic; color: #d9bca3; margin: -16px 0 22px; min-height: 1.5em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+.card {
+  background: var(--parch); color: var(--ink); border-radius: 14px; padding: 20px 20px 18px;
+  border: 3px solid var(--ink); box-shadow: inset 0 0 0 2px var(--gold);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.card.you { outline: 4px solid var(--vermilion); outline-offset: 3px; }
+.card h3 { margin: 0; font-size: 25px; font-family: "Tiro", "Garamond", serif; font-weight: 400; color: var(--vermilion); }
+.card .meta { font-size: 15px; color: var(--ink-soft); }
+.card .how { font-size: 16px; color: var(--ink); flex: 1; }
+.card code { background: var(--parch-2); border: 1px solid #c8a98d; border-radius: 5px; padding: 1px 5px; font-size: 14px; word-break: break-all; }
+.card .btn { justify-content: center; font-size: 18px; padding: 10px 16px; margin-top: 8px; }
+.card .btn.disabled { opacity: .5; pointer-events: none; }
+.badge { align-self: flex-start; font-size: 13px; background: var(--vermilion); color: #fff4e0; padding: 2px 10px; border-radius: 99px; }
+
+/* features */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px; }
+.feature figure { margin: 0; }
+.feature img { border-radius: 12px; border: 3px solid var(--ink); box-shadow: 0 0 0 2px var(--gold); }
+.feature h3 { font-family: "Tiro", "Garamond", serif; font-weight: 400; color: #fbe3b8; font-size: 25px; margin: 14px 0 4px; }
+.feature p { margin: 0; color: #e6cfb8; }
+
+footer { padding: 40px 0 60px; color: #b79b84; font-size: 16px; text-align: center; }
+footer a { color: #d9bca3; }
+
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  .hero { min-height: 92vh; }
+  .hero::after { background: linear-gradient(0deg, rgba(27,19,17,.95) 30%, rgba(27,19,17,.55) 100%); }
+  .btn { font-size: 18px; padding: 12px 20px; }
+  section { padding: 48px 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Śrīmad-Bhāgavatam · Canto 10</p>
+    <h1>Kṛṣṇa Līlā</h1>
+    <p class="lede">Live in Vraja as a cowherd child — a gopa or a gopī — through all ninety chapters of the Tenth Canto. Churn butter with Mother Yaśodā, answer Kṛṣṇa's riddles, shelter under Govardhana, and wait by the road to Mathurā.</p>
+    <div class="cta">
+      <a class="btn primary" href="play/">▶ Play in your browser</a>
+      <a class="btn" href="#download">⬇ Download</a>
+      <a class="btn ghost" href="https://github.com/dmdhrumilmistry/KrsnaLeela">Source on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="sub">Free, with no account and no ads. Each build includes every chapter; your progress is saved on your device.</p>
+    <p class="release-note" id="release-note">Checking the latest release…</p>
+    <div class="grid" id="downloads">
+      <div class="card" data-os="windows">
+        <h3>Windows</h3>
+        <div class="meta">Windows 10 / 11 · 64-bit · <span class="size" data-file="KrsnaLeela-windows-x86_64.zip"></span></div>
+        <div class="how">Unzip and run <b>KrsnaLeela.exe</b>. If Windows says it protected your PC, choose <b>More info → Run anyway</b>.</div>
+        <a class="btn dl" data-file="KrsnaLeela-windows-x86_64.zip">Download .zip</a>
+      </div>
+      <div class="card" data-os="mac">
+        <h3>macOS</h3>
+        <div class="meta">macOS 11+ · Apple Silicon &amp; Intel · <span class="size" data-file="KrsnaLeela-macos-universal.zip"></span></div>
+        <div class="how">Unzip, move <b>Krsna Leela.app</b> to Applications, then once in Terminal:<br><code>xattr -cr "/Applications/Krsna Leela.app"</code></div>
+        <a class="btn dl" data-file="KrsnaLeela-macos-universal.zip">Download .zip</a>
+      </div>
+      <div class="card" data-os="linux">
+        <h3>Linux</h3>
+        <div class="meta">64-bit · OpenGL 3.3 · <span class="size" data-file="KrsnaLeela-linux-x86_64.zip"></span></div>
+        <div class="how">Unzip, then <code>chmod +x KrsnaLeela.x86_64</code> and run it.</div>
+        <a class="btn dl" data-file="KrsnaLeela-linux-x86_64.zip">Download .zip</a>
+      </div>
+      <div class="card" data-os="android">
+        <h3>Android</h3>
+        <div class="meta">Android 8+ · arm64 · <span class="size" data-file="KrsnaLeela-android.apk"></span></div>
+        <div class="how">Open the APK on your phone and allow installing from your browser when asked.</div>
+        <a class="btn dl" data-file="KrsnaLeela-android.apk">Download .apk</a>
+      </div>
+      <div class="card" data-os="ios">
+        <h3>iPhone &amp; iPad</h3>
+        <div class="meta">Build with Xcode on a Mac · <span class="size" data-file="KrsnaLeela-ios-xcode-project.zip"></span></div>
+        <div class="how">Apple needs apps to be signed: open the project in Xcode, pick your (free) Apple ID team and press Run. Or just play in Safari.</div>
+        <a class="btn dl" data-file="KrsnaLeela-ios-xcode-project.zip">Xcode project</a>
+      </div>
+      <div class="card" data-os="web">
+        <h3>Web</h3>
+        <div class="meta">Chrome, Edge, Firefox, Safari · about 70 MB</div>
+        <div class="how">Nothing to install. Works on desktop, tablets and phones, with touch controls.</div>
+        <a class="btn primary" href="play/">Play now</a>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:22px">Step-by-step instructions for every platform are in the <a href="https://github.com/dmdhrumilmistry/KrsnaLeela/blob/main/INSTALL.md">install guide</a>. All releases: <a href="https://github.com/dmdhrumilmistry/KrsnaLeela/releases">GitHub Releases</a>.</p>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section id="about">
+  <div class="wrap">
+    <h2>A life in Vraja</h2>
+    <p class="sub">You are never Kṛṣṇa — you are one of His friends. You witness, help, play, and choose; and He notices everything.</p>
+    <div class="features">
+      <div class="feature">
+        <figure><img src="img/riddle.jpg" alt="Kṛṣṇa asks a riddle with four possible answers" loading="lazy"></figure>
+        <h3>Kṛṣṇa asks you things</h3>
+        <p>Riddles, opinions, little dares. Every chapter is full of decisions that shape your bonds with the sakhās, the gopīs, the elders, the cows and the forest.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/hill.jpg" alt="Govardhana Hill lifted above the people of Vraja in the rain" loading="lazy"></figure>
+        <h3>All ninety chapters</h3>
+        <p>From the prophecy at Devakī's wedding to the reunion at Kurukṣetra. Lived chapters you walk through; far-away ones reach Vraja as stories by the fire.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/firelight.jpg" alt="Evening in Gokula around the fire" loading="lazy"></figure>
+        <h3>A day between every leela</h3>
+        <p>Choose whom to spend the morning with. Herd calves, string guñjā seeds, steal butter — and earn the keepsakes He gives only to friends.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/creator.jpg" alt="Choosing to be a gopa or gopī, with name and colours" loading="lazy"></figure>
+        <h3>Be a gopa or a gopī</h3>
+        <p>Name yourself, choose your clothes, and see Vraja through your own eyes. Some chapters are lived differently depending on who you are.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/govardhana.jpg" alt="A choice under Govardhana" loading="lazy"></figure>
+        <h3>Small games of village life</h3>
+        <p>Churning, the flute-echo game, the rāsa rhythm dance, hide-and-seek in the forest, counting the cows home — playable with touch, mouse, keys or gamepad.</p>
+      </div>
+      <div class="feature">
+        <figure><img src="img/book.jpg" alt="The Leela Book listing every chapter" loading="lazy"></figure>
+        <h3>The Leela Book</h3>
+        <p>A plain-language summary of every chapter with a link to read it in full at vedabase.io, beside your journal and keepsakes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Made with <a href="https://godotengine.org">Godot</a>. The story follows Śrīmad-Bhāgavatam Canto 10 — read it at <a href="https://vedabase.io/en/library/sb/10/">vedabase.io</a>. All text in the game is written for it.<br>
+    <a href="https://github.com/dmdhrumilmistry/KrsnaLeela">Source</a> · <a href="https://github.com/dmdhrumilmistry/KrsnaLeela/blob/main/INSTALL.md">Install guide</a> · MIT License
+  </div>
+</footer>
+
+<script>
+(function () {
+  var repo = "dmdhrumilmistry/KrsnaLeela";
+  var base = "https://github.com/" + repo + "/releases/latest/download/";
+  var note = document.getElementById("release-note");
+
+  // Point every download button at the latest release's asset.
+  document.querySelectorAll(".dl").forEach(function (a) {
+    a.href = base + a.dataset.file;
+  });
+
+  // Highlight the visitor's platform.
+  var ua = navigator.userAgent;
+  var os = /Android/i.test(ua) ? "android" : /iPhone|iPad|iPod/i.test(ua) ? "ios"
+    : /Mac/i.test(ua) ? "mac" : /Win/i.test(ua) ? "windows" : /Linux/i.test(ua) ? "linux" : "web";
+  var card = document.querySelector('.card[data-os="' + os + '"]');
+  if (card) {
+    card.classList.add("you");
+    var b = document.createElement("span");
+    b.className = "badge"; b.textContent = "Your device";
+    card.insertBefore(b, card.firstChild);
+    document.getElementById("downloads").insertBefore(card, document.getElementById("downloads").firstChild);
+  }
+
+  function mb(n) { return (n / 1048576).toFixed(n > 104857600 ? 0 : 1) + " MB"; }
+
+  fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+    .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+    .then(function (rel) {
+      var date = new Date(rel.published_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+      note.textContent = "Latest release: " + (rel.name || rel.tag_name) + " — " + date;
+      var assets = {};
+      (rel.assets || []).forEach(function (a) { assets[a.name] = a; });
+      document.querySelectorAll(".size").forEach(function (s) {
+        var a = assets[s.dataset.file]; s.textContent = a ? mb(a.size) : "";
+      });
+      document.querySelectorAll(".dl").forEach(function (a) {
+        if (!assets[a.dataset.file]) { a.classList.add("disabled"); a.textContent = "Not in this release"; }
+      });
+    })
+    .catch(function (status) {
+      if (status === 404) {
+        note.textContent = "No release has been published yet — play in your browser for now.";
+        document.querySelectorAll(".dl").forEach(function (a) { a.classList.add("disabled"); a.textContent = "Coming soon"; });
+      } else {
+        note.textContent = "";
+      }
+    });
+})();
+</script>
+</body>
+</html>

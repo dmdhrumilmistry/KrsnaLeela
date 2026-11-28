@@ -1,6 +1,7 @@
 name: Deploy web build
 
-# Publishes the web export to GitHub Pages. Runs only for main (and by hand),
+# Publishes the website to GitHub Pages: the download page (web/) at the root
+# and the playable web export under /play/. Runs only for main (and by hand),
 # so pull requests never show a skipped deploy job. Requires Settings → Pages →
 # Source: "GitHub Actions".
 on:
@@ -38,10 +39,17 @@ jobs:
       - run: godot --headless --path . --import
       - name: Export web build
         run: |
-          mkdir -p dist/web
-          godot --headless --path . --export-release "Web" dist/web/index.html
-          test -f dist/web/index.pck
+          mkdir -p site/play
+          godot --headless --path . --export-release "Web" site/play/index.html
+          test -f site/play/index.pck
+      - name: Add the download page
+        run: |
+          cp -r web/index.html web/img site/
+          mkdir -p site/fonts
+          cp assets/fonts/EBGaramond.ttf assets/fonts/EBGaramond-Italic.ttf assets/fonts/TiroDevanagariSanskrit-Regular.ttf site/fonts/
+          touch site/.nojekyll
+          ls -la site
       - uses: actions/upload-pages-artifact@v3
-        with: { path: dist/web }
+        with: { path: site }
       - id: deployment
         uses: actions/deploy-pages@v4
