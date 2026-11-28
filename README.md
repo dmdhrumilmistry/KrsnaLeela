@@ -42,9 +42,9 @@ Fonts: EB Garamond and Tiro Devanagari Sanskrit, both under the SIL Open Font Li
 
 ## Installing
 
-Download a build for Windows, macOS, Linux or Android from the
-[latest release](https://github.com/dmdhrumilmistry/KrsnaLeela/releases/latest),
-or play in the browser at https://dmdhrumilmistry.github.io/KrsnaLeela/.
+Get it from the **[download page](https://dmdhrumilmistry.github.io/KrsnaLeela/)**
+(Windows, macOS, Linux, Android, iOS project), or play in the browser at
+https://dmdhrumilmistry.github.io/KrsnaLeela/play/.
 **[INSTALL.md](INSTALL.md)** walks through each platform, including the
 one-time macOS step (`xattr -cr "/Applications/Krsna Leela.app"`) for an app
 that isn't notarised by Apple.
@@ -87,15 +87,16 @@ headless as a test, then exports:
 - **Android:** a debug-signed APK.
 - **iOS:** an Xcode project. Open it in Xcode to sign it with your team.
 
-Publishing a GitHub release runs the **Release** workflow
-(`.github/workflows/release.yml`), which attaches the Windows, macOS, Linux and
+Running **Actions → Release → Run workflow** with a version (or publishing a
+GitHub release) runs `.github/workflows/release.yml`, which tags `main` and attaches the Windows, macOS, Linux and
 web zips, the Android APK, the iOS Xcode project and checksums to the release.
 Release signing for the stores is left to you. Set it in the Android and iOS
 presets.
 
 The web export is single-threaded, so it runs on any static host without
 special headers. The **Deploy web build** workflow (`.github/workflows/deploy.yml`)
-publishes it to GitHub Pages on every push to `main` — set **Settings → Pages →
+publishes the website on every push to `main`: the download page from `web/`
+at the root and the playable build at `/play/` — set **Settings → Pages →
 Source** to **GitHub Actions** once.
 
 ## Project layout

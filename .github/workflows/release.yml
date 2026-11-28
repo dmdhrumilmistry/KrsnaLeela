@@ -1,16 +1,18 @@
 name: Release
 
 # Builds every platform and attaches the packages to a GitHub release.
-# Trigger it by publishing a release on GitHub (Releases → Draft a new release
-# → choose a tag such as v0.2.0 → Publish). It can also be run by hand for an
-# existing tag; the release is created if it doesn't exist yet.
+# Two ways to release:
+#   - Actions → Release → Run workflow → enter a version (e.g. v0.2.0). The
+#     current main is built, tagged and published as that release.
+#   - Or publish a release on GitHub (Releases → Draft a new release).
+# The download page on the website always points at the latest release.
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to build and attach files to (e.g. v0.2.0)
+        description: Version to release, e.g. v0.2.0 (created from the selected branch if it doesn't exist)
         required: true
 
 permissions:
@@ -38,7 +40,7 @@ jobs:
           - { preset: macOS, out: dist/macos/KrsnaLeela.zip, pkg: KrsnaLeela-macos-universal }
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
       - name: Install Godot and export templates
         run: |
           curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
@@ -68,7 +70,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - name: Install Godot and export templates
@@ -109,7 +111,7 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
       - name: Install Godot and export templates
         run: |
           curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip
@@ -137,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ env.TAG }}' }
+        with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
       - uses: actions/download-artifact@v4
         with: { path: release, merge-multiple: true }
       - name: Checksums
@@ -149,6 +151,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Kṛṣṇa Līlā $TAG" --notes-file INSTALL.md --verify-tag
+            {
+              echo "Play in the browser: https://dmdhrumilmistry.github.io/KrsnaLeela/play/"
+              echo "Download page: https://dmdhrumilmistry.github.io/KrsnaLeela/"
+              echo
+              cat INSTALL.md
+            } > notes.md
+            gh release create "$TAG" --title "Kṛṣṇa Līlā $TAG" --notes-file notes.md --target "$GITHUB_SHA"
           fi
           gh release upload "$TAG" release/* --clobber

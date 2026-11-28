@@ -300,7 +300,9 @@ func _shot(spec: String) -> void:
 	var c := stage.spawn("cow", stage.resolve("center") + Vector3(2.5, 0, -0.5))
 	k.state = bits[2] if bits.size() > 2 else "flute"
 	y.face(1)
-	stage.focus("center", 9.5, 0.01)
+	# Optional 4th field shifts the camera sideways (e.g. for website art)
+	var dx := float(bits[3]) if bits.size() > 3 else 0.0
+	stage.focus(stage.resolve("center") + Vector3(dx, 0, 0), 9.5, 0.01)
 	for i in 30:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
