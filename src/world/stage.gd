@@ -207,8 +207,10 @@ func _card_mesh(name: String) -> QuadMesh:
 	if tex == null:
 		return null
 	var w: float = info.get("w", 2.0)
-	var px_w := float(tex.get_width())
-	var px_h := float(tex.get_height())
+	# Measure in the drawing's own units so the raster scale doesn't matter
+	var sz: Array = info.get("size", [tex.get_width(), tex.get_height()])
+	var px_w := float(sz[0])
+	var px_h := float(sz[1])
 	var h := w * px_h / px_w
 	var anchor: Array = info.get("anchor", [px_w * 0.5, px_h])
 	var q := QuadMesh.new()
