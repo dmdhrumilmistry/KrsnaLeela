@@ -80,11 +80,18 @@ func _ready() -> void:
 	grade.shader = GRADE
 	rect.material = grade
 	grade_layer.add_child(rect)
+	apply_colour_grade()
 	var defaults := {"tone_dark": Color("2f2228"), "tone_light": Color("fff3e0"), "wash": 0.22, "vignette": 0.3, "grain": 0.05,
 			"saturation": 0.95, "dim": 0.0, "vision": 0.0, "flash": Color(1, 1, 1, 0)}
 	for k in defaults:
 		grade.set_shader_parameter(k, defaults[k])
 	set_time(0.3)
+
+
+## Show or hide the full-screen colour grade (see Game.colour_grade_enabled).
+func apply_colour_grade() -> void:
+	if grade_layer:
+		grade_layer.visible = Game.colour_grade_enabled()
 
 
 # --------------------------------------------------------------------------
