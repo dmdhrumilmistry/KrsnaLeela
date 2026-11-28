@@ -4,15 +4,15 @@ Coordinates: SVG space, +y down, 1 unit = 1 px at scale 1.
 Light comes from the upper left (same as the character art).
 
 Building blocks
-  Doc                 – SVG document with gradients and compact path emission
-  smooth_d / poly_d   – Catmull-Rom -> cubic Bezier / polyline path data
-  wobble_closed       – periodic hand-drawn wobble along a contour
-  brush / stroke      – variable-width ink strokes as filled polygons
-  ink_contour         – broken, variable-weight silhouette line (thick on the shadow side)
-  edge_band           – cel-shadow / rim-light crescent that hugs a contour
-  hatch               – parallel hatch strokes clipped to polygons (analytic, no clipPath)
-  scallop             – leaf-cluster blob outline
-  leaf / blossom_*    – small motifs
+  Doc                 - SVG document with gradients and compact path emission
+  smooth_d / poly_d   - Catmull-Rom -> cubic Bezier / polyline path data
+  wobble_closed       - periodic hand-drawn wobble along a contour
+  brush / stroke      - variable-width ink strokes as filled polygons
+  ink_contour         - broken, variable-weight silhouette line (thick on the shadow side)
+  edge_band           - cel-shadow / rim-light crescent that hugs a contour
+  hatch               - parallel hatch strokes clipped to polygons (analytic, no clipPath)
+  scallop             - leaf-cluster blob outline
+  leaf / blossom_*    - small motifs
 """
 import math
 import random

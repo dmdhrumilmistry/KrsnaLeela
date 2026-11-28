@@ -94,15 +94,26 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOT
       - run: godot --headless --path . --import
+      # Signed with the project's permanent key from the ANDROID_KEYSTORE_BASE64
+      # and ANDROID_KEYSTORE_PASSWORD secrets (alias: ANDROID_KEY_ALIAS, default
+      # "krsnaleela"), so each release installs over the last one.
       - name: Export APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          mkdir -p dist/android release
-          godot --headless --path . --export-debug "Android" dist/android/KrsnaLeela.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/release.keystore"
+            export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          fi
+          tools/android_export.sh dist/android/KrsnaLeela.apk
+          mkdir -p release
           cp dist/android/KrsnaLeela.apk release/KrsnaLeela-android.apk
+          rm -f "$RUNNER_TEMP/release.keystore"
       - uses: actions/upload-artifact@v4
         with: { name: KrsnaLeela-android, path: release/ }
 

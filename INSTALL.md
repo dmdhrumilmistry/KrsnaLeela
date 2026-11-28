@@ -7,7 +7,7 @@ or play in the browser at **https://dmdhrumilmistry.github.io/KrsnaLeela/play/**
 
 | Device | File |
 |---|---|
-| Web browser | nothing to install — open the link above |
+| Web browser | nothing to install - open the link above |
 | Windows 10/11 (64-bit) | `KrsnaLeela-windows-x86_64.zip` |
 | macOS 11+ (Apple Silicon and Intel) | `KrsnaLeela-macos-universal.zip` |
 | Linux (64-bit) | `KrsnaLeela-linux-x86_64.zip` |
@@ -73,9 +73,14 @@ Needs OpenGL 3.3 graphics drivers (any GPU from the last ~10 years).
 
 1. Download `KrsnaLeela-android.apk` on your phone or tablet.
 2. Open it. Android asks to allow installing apps from this source (your
-   browser or file manager) — allow it, then tap **Install**.
+   browser or file manager) - allow it, then tap **Install**.
 3. If Play Protect warns about an unknown developer, tap **More details** →
    **Install anyway**.
+
+**Updating:** install the new APK over the old one; your progress is kept.
+The one exception is updating from 0.1.0 or 0.1.1. Those were signed with a
+temporary key, so Android says the app "conflicts with an existing package".
+Uninstall the old version first, once.
 
 ## iPhone and iPad
 

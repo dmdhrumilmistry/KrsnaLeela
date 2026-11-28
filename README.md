@@ -1,4 +1,4 @@
-# Kṛṣṇa Līlā — a life in Vraja
+# Kṛṣṇa Līlā - a life in Vraja
 
 A story game made with **Godot 4.7**, for Linux, macOS, Windows, Android, iOS
 and the web. You live in Vraja as a cowherd child, a **gopa** or **gopī** you
@@ -91,13 +91,43 @@ headless as a test, then exports:
 Running **Actions → Release → Run workflow** with a version (or publishing a
 GitHub release) runs `.github/workflows/release.yml`, which tags `main` and attaches the Windows, macOS, Linux and
 web zips, the Android APK, the iOS `.ipa` and Xcode project, and checksums to the release.
-Release signing for the stores is left to you. Set it in the Android and iOS
-presets.
+### Android signing key (one-time setup)
+
+Release APKs are signed with one permanent key, so each new version installs
+over the old one and players keep their progress. The key lives only in two
+repository secrets. Create it once, on your own computer:
+
+```bash
+keytool -genkeypair -v -keystore krsnaleela-release.keystore -alias krsnaleela -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=Krsna Leela"
+```
+
+`keytool` asks for a password; use a long one. Then store both as secrets
+(or add them by hand under **Settings → Secrets and variables → Actions**):
+
+```bash
+base64 < krsnaleela-release.keystore | tr -d '\n' | gh secret set ANDROID_KEYSTORE_BASE64 --repo dmdhrumilmistry/KrsnaLeela
+```
+
+```bash
+gh secret set ANDROID_KEYSTORE_PASSWORD --repo dmdhrumilmistry/KrsnaLeela
+```
+
+**Back up `krsnaleela-release.keystore` and its password** somewhere safe and
+private. Never commit it. If it is lost, future APKs can't update installed
+copies and every player has to uninstall and reinstall.
+
+If you chose a different alias, also set `ANDROID_KEY_ALIAS`. Without these
+secrets, the Release workflow still builds, but the APK is debug-signed with
+a throwaway key, and the run shows a warning. Pull-request builds sign with a
+throwaway key made on the spot, so the signing path is tested on every PR.
+
+iOS signing for the App Store is left to you: set your team in the iOS preset
+or the `IOS_TEAM_ID` secret.
 
 The web export is single-threaded, so it runs on any static host without
 special headers. The **Deploy web build** workflow (`.github/workflows/deploy.yml`)
 publishes the website on every push to `main`: the download page from `web/`
-at the root and the playable build at `/play/` — set **Settings → Pages →
+at the root and the playable build at `/play/` - set **Settings → Pages →
 Source** to **GitHub Actions** once.
 
 ## Project layout

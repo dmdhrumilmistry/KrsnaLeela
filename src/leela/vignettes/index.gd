@@ -1,7 +1,7 @@
 extends RefCounted
 ## Every interlude vignette, by file name (without .gd).
-## Prefixes: g_ Gokula (ch 6–10) · v_ Vṛndāvana (11–39) · m_ Mathurā camp (40–45)
-## r_ Vraja in remembrance of Him (46–81, some to 90) · k_ Kurukṣetra (82–84) · rm_ the last years (85–90).
+## Prefixes: g_ Gokula (ch 6-10) · v_ Vṛndāvana (11-39) · m_ Mathurā camp (40-45)
+## r_ Vraja in remembrance of Him (46-81, some to 90) · k_ Kurukṣetra (82-84) · rm_ the last years (85-90).
 ## Shared helpers live in _kit.gd (not a vignette).
 
 const LIST := [

@@ -69,7 +69,7 @@ jobs:
           path: dist/
 
   android:
-    name: Export Android (debug-signed APK)
+    name: Export Android (APK)
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -99,14 +99,18 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOT
       - run: godot --headless --path . --import
-      - name: Export APK
+      # Signs with a throwaway release key made here, so every PR exercises the
+      # same release-signing path the Release workflow uses with the real key.
+      - name: Export APK (release build, throwaway key)
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
-          mkdir -p dist/android
-          godot --headless --path . --export-debug "Android" dist/android/KrsnaLeela.apk
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -alias krsnaleela -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass ci-only-pass -keypass ci-only-pass -dname "CN=CI throwaway key"
+          RELEASE_KEYSTORE="$RUNNER_TEMP/ci.keystore" RELEASE_KEYSTORE_PASSWORD=ci-only-pass \
+            tools/android_export.sh dist/android/KrsnaLeela.apk
       - uses: actions/upload-artifact@v4
         with:
           name: KrsnaLeela-Android
