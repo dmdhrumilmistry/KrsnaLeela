@@ -116,7 +116,11 @@ gh secret set ANDROID_KEYSTORE_PASSWORD --repo dmdhrumilmistry/KrsnaLeela
 private. Never commit it. If it is lost, future APKs can't update installed
 copies and every player has to uninstall and reinstall.
 
-If you chose a different alias, also set `ANDROID_KEY_ALIAS`. Without these
+If your key's alias isn't `krsnaleela` (Android Studio's wizard names it
+`key0`), also set `ANDROID_KEY_ALIAS`. The key and the keystore must share one
+password. Before exporting, the Release workflow checks the keystore and
+reports exactly what's wrong: wrong password, unknown alias (it lists the
+aliases it found), a separate key password, or a truncated base64 secret. Without these
 secrets, the Release workflow still builds, but the APK is debug-signed with
 a throwaway key, and the run shows a warning. Pull-request builds sign with a
 throwaway key made on the spot, so the signing path is tested on every PR.
