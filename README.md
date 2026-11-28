@@ -43,7 +43,7 @@ Fonts: EB Garamond and Tiro Devanagari Sanskrit, both under the SIL Open Font Li
 ## Installing
 
 Get it from the **[download page](https://dmdhrumilmistry.github.io/KrsnaLeela/)**
-(Windows, macOS, Linux, Android, iOS project), or play in the browser at
+(Windows, macOS, Linux, Android APK, iPhone/iPad .ipa), or play in the browser at
 https://dmdhrumilmistry.github.io/KrsnaLeela/play/.
 **[INSTALL.md](INSTALL.md)** walks through each platform, including the
 one-time macOS step (`xattr -cr "/Applications/Krsna Leela.app"`) for an app
@@ -85,11 +85,12 @@ headless as a test, then exports:
 
 - **Web, Linux, Windows and macOS** builds.
 - **Android:** a debug-signed APK.
-- **iOS:** an Xcode project. Open it in Xcode to sign it with your team.
+- **iOS:** an Xcode project, and an unsigned `.ipa` built from it by
+  `tools/ios_ipa.sh` for sideloading. Open the project in Xcode to sign it with your team.
 
 Running **Actions → Release → Run workflow** with a version (or publishing a
 GitHub release) runs `.github/workflows/release.yml`, which tags `main` and attaches the Windows, macOS, Linux and
-web zips, the Android APK, the iOS Xcode project and checksums to the release.
+web zips, the Android APK, the iOS `.ipa` and Xcode project, and checksums to the release.
 Release signing for the stores is left to you. Set it in the Android and iOS
 presets.
 
