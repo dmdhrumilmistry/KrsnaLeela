@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kṛṣṇa Līlā — a life in Vraja</title>
+<title>Kṛṣṇa Līlā - a life in Vraja</title>
 <meta name="description" content="Live in Vraja as a cowherd child through all 90 chapters of Śrīmad-Bhāgavatam Canto 10. Play in your browser or download for Windows, macOS, Linux and Android.">
-<meta property="og:title" content="Kṛṣṇa Līlā — a life in Vraja">
+<meta property="og:title" content="Kṛṣṇa Līlā - a life in Vraja">
 <meta property="og:description" content="Live in Vraja as a gopa or gopī through every chapter of Śrīmad-Bhāgavatam Canto 10.">
 <meta property="og:image" content="img/hero.jpg">
 <meta name="theme-color" content="#1b1311">
@@ -124,7 +124,7 @@ footer a { color: #d9bca3; }
   <div class="wrap">
     <p class="kicker">Śrīmad-Bhāgavatam · Canto 10</p>
     <h1>Kṛṣṇa Līlā</h1>
-    <p class="lede">Live in Vraja as a cowherd child — a gopa or a gopī — through all ninety chapters of the Tenth Canto. Churn butter with Mother Yaśodā, answer Kṛṣṇa's riddles, shelter under Govardhana, and wait by the road to Mathurā.</p>
+    <p class="lede">Live in Vraja as a cowherd child - a gopa or a gopī - through all ninety chapters of the Tenth Canto. Churn butter with Mother Yaśodā, answer Kṛṣṇa's riddles, shelter under Govardhana, and wait by the road to Mathurā.</p>
     <div class="cta">
       <a class="btn primary" href="play/">▶ Play in your browser</a>
       <a class="btn" href="#download">⬇ Download</a>
@@ -188,7 +188,7 @@ footer a { color: #d9bca3; }
 <section id="about">
   <div class="wrap">
     <h2>A life in Vraja</h2>
-    <p class="sub">You are never Kṛṣṇa — you are one of His friends. You witness, help, play, and choose; and He notices everything.</p>
+    <p class="sub">You are never Kṛṣṇa - you are one of His friends. You witness, help, play, and choose; and He notices everything.</p>
     <div class="features">
       <div class="feature">
         <figure><img src="img/riddle.jpg" alt="Kṛṣṇa asks a riddle with four possible answers" loading="lazy"></figure>
@@ -203,7 +203,7 @@ footer a { color: #d9bca3; }
       <div class="feature">
         <figure><img src="img/firelight.jpg" alt="Evening in Gokula around the fire" loading="lazy"></figure>
         <h3>A day between every leela</h3>
-        <p>Choose whom to spend the morning with. Herd calves, string guñjā seeds, steal butter — and earn the keepsakes He gives only to friends.</p>
+        <p>Choose whom to spend the morning with. Herd calves, string guñjā seeds, steal butter - and earn the keepsakes He gives only to friends.</p>
       </div>
       <div class="feature">
         <figure><img src="img/creator.jpg" alt="Choosing to be a gopa or gopī, with name and colours" loading="lazy"></figure>
@@ -213,7 +213,7 @@ footer a { color: #d9bca3; }
       <div class="feature">
         <figure><img src="img/govardhana.jpg" alt="A choice under Govardhana" loading="lazy"></figure>
         <h3>Small games of village life</h3>
-        <p>Churning, the flute-echo game, the rāsa rhythm dance, hide-and-seek in the forest, counting the cows home — playable with touch, mouse, keys or gamepad.</p>
+        <p>Churning, the flute-echo game, the rāsa rhythm dance, hide-and-seek in the forest, counting the cows home - playable with touch, mouse, keys or gamepad.</p>
       </div>
       <div class="feature">
         <figure><img src="img/book.jpg" alt="The Leela Book listing every chapter" loading="lazy"></figure>
@@ -226,7 +226,7 @@ footer a { color: #d9bca3; }
 
 <footer>
   <div class="wrap">
-    Made with <a href="https://godotengine.org">Godot</a>. The story follows Śrīmad-Bhāgavatam Canto 10 — read it at <a href="https://vedabase.io/en/library/sb/10/">vedabase.io</a>. All text in the game is written for it.<br>
+    Made with <a href="https://godotengine.org">Godot</a>. The story follows Śrīmad-Bhāgavatam Canto 10 - read it at <a href="https://vedabase.io/en/library/sb/10/">vedabase.io</a>. All text in the game is written for it.<br>
     <a href="https://github.com/dmdhrumilmistry/KrsnaLeela">Source</a> · <a href="https://github.com/dmdhrumilmistry/KrsnaLeela/blob/main/INSTALL.md">Install guide</a> · MIT License
   </div>
 </footer>
@@ -262,7 +262,7 @@ footer a { color: #d9bca3; }
     .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
     .then(function (rel) {
       var date = new Date(rel.published_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
-      note.textContent = "Latest release: " + (rel.name || rel.tag_name) + " — " + date;
+      note.textContent = "Latest release: " + (rel.name || rel.tag_name) + " - " + date;
       var assets = {};
       (rel.assets || []).forEach(function (a) { assets[a.name] = a; });
       document.querySelectorAll(".size").forEach(function (s) {
@@ -274,7 +274,7 @@ footer a { color: #d9bca3; }
     })
     .catch(function (status) {
       if (status === 404) {
-        note.textContent = "No release has been published yet — play in your browser for now.";
+        note.textContent = "No release has been published yet - play in your browser for now.";
         document.querySelectorAll(".dl").forEach(function (a) { a.classList.add("disabled"); a.textContent = "Coming soon"; });
       } else {
         note.textContent = "";
