@@ -305,12 +305,24 @@ func toast(icon: String, text: String, dur := 2.4) -> void:
 	row.add_child(label(text, 21))
 	p.add_child(row)
 	p.modulate.a = 0.0
+	p.position.x = 24.0
 	toast_box.add_child(p)
 	var tw := create_tween()
+	tw.set_parallel(true)
 	tw.tween_property(p, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(dur)
-	tw.tween_property(p, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(p.queue_free)
+	tw.tween_property(p, "position:x", 0.0, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(dur)
+	tw.chain().tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.chain().tween_callback(p.queue_free)
+
+
+var _arrow_t := 0.0
+
+
+func _process(delta: float) -> void:
+	if dlg_arrow and dlg_arrow.visible:
+		_arrow_t += delta
+		dlg_arrow.offset_top = -64.0 + sin(_arrow_t * 5.2) * 5.0
 
 
 func set_objective(text: String) -> void:

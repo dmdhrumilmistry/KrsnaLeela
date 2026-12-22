@@ -104,8 +104,25 @@ func result_banner(text: String, good := true) -> void:
 	l.add_theme_constant_override("outline_size", 10)
 	root.add_child(l)
 	Audio.sfx("success" if good else "miss", 0.8)
-	l.scale = Vector2(0.6, 0.6)
+	l.scale = Vector2(0.55, 0.55)
 	l.pivot_offset = l.size * 0.5
 	var tw := create_tween()
-	tw.tween_property(l, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if good:
+		var ctr := root.get_viewport_rect().size * 0.5
+		for i in 16:
+			var star := TextureRect.new()
+			star.texture = Art.icon("star")
+			star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			star.size = Vector2(26, 26)
+			star.position = ctr - star.size * 0.5
+			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			root.add_child(star)
+			var ang := TAU * i / 16.0
+			var dist := randf_range(120.0, 260.0)
+			var stw := create_tween().set_parallel(true)
+			stw.tween_property(star, "position", ctr + Vector2(cos(ang), sin(ang)) * dist - star.size * 0.5, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			stw.tween_property(star, "modulate:a", 0.0, 0.75)
+			stw.tween_property(star, "rotation", randf_range(-2.0, 2.0), 0.75)
+			stw.chain().tween_callback(star.queue_free)
 	await get_tree().create_timer(1.2).timeout

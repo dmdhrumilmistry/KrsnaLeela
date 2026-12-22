@@ -70,10 +70,17 @@ func _btn(parent: Control, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(380, 58)
+	b.mouse_entered.connect(func(): Audio.sfx("ui_hover", 0.25))
 	b.pressed.connect(func(): Audio.sfx("ui_click", 0.6); cb.call())
 	parent.add_child(b)
 	return b
 
 
+var _mt := 0.0
+
+
 func _process(delta: float) -> void:
-	_mandala.rotation += delta * 0.03
+	_mt += delta
+	_mandala.rotation += delta * 0.032
+	var s := 1.0 + 0.022 * sin(_mt * 0.85)
+	_mandala.scale = Vector2(s, s)

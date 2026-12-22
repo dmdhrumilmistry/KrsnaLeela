@@ -27,7 +27,10 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	if (c.a < alpha_cut) { discard; }
-	vec3 col = c.rgb * tint.rgb * COLOR.rgb * world_light.rgb;
+	// gentle grounding at the base and soft sunlit warmth near the crown
+	float h = clamp(1.0 - UV.y, 0.0, 1.0);
+	float shade = mix(0.88, 1.06, smoothstep(0.0, 0.75, h));
+	vec3 col = c.rgb * tint.rgb * COLOR.rgb * shade * world_light.rgb;
 	float d = length(v_wpos - CAMERA_POSITION_WORLD);
 	col = mix(col, haze_color.rgb, smoothstep(haze_near, haze_far, d) * 0.9 * haze_amount);
 	ALBEDO = col;

@@ -15,7 +15,7 @@ def _arch():
     A = {}
     A["child"] = dict(
         R=46, face="boy", head_c=(-1, -337), neck=(2, -276), neck_w=10,
-        sh_f=(-15, -258), sh_b=(17, -260), el_f=(-24, -209), wr_f=(-16, -162), el_b=(24, -210), wr_b=(34, -164),
+        sh_f=(-16, -258), sh_b=(18, -260), el_f=(-31, -209), wr_f=(-25, -162), el_b=(31, -210), wr_b=(43, -164),
         hand=20, r_sh=9.6, r_el=7.0, r_wr=5.0,
         waist=(1, -184), hip_f=(-9, -168), hip_b=(10, -169), knee_f=(-10, -92), knee_b=(12, -93),
         ank_f=(-8, -15), ank_b=(15, -15), r_thigh=18, r_knee=8.4, r_calf=9.0, r_ank=5.2, foot=33,
@@ -23,7 +23,7 @@ def _arch():
         hem=-62, female=False, w=1.0)
     A["infant"] = dict(
         R=44, face="infant", head_c=(2, -200), neck=(3, -150), neck_w=8,
-        sh_f=(-14, -140), sh_b=(16, -141), el_f=(-20, -108), wr_f=(-14, -80), el_b=(22, -108), wr_b=(28, -82),
+        sh_f=(-15, -140), sh_b=(17, -141), el_f=(-26, -108), wr_f=(-21, -80), el_b=(27, -108), wr_b=(35, -82),
         hand=15, r_sh=10.5, r_el=9.0, r_wr=7.0,
         waist=(2, -92), hip_f=(-8, -80), hip_b=(11, -80), knee_f=(-9, -40), knee_b=(14, -40),
         ank_f=(-7, -10), ank_b=(16, -10), r_thigh=16, r_knee=11, r_calf=11.5, r_ank=7.5, foot=24,
@@ -31,7 +31,7 @@ def _arch():
         hem=-62, female=False, w=1.0)
     A["youth_f"] = dict(
         R=43, face="girl", head_c=(-1, -378), neck=(2, -312), neck_w=8.5,
-        sh_f=(-19, -296), sh_b=(16, -297), el_f=(-24, -232), wr_f=(-18, -178), el_b=(22, -233), wr_b=(30, -180),
+        sh_f=(-20, -296), sh_b=(17, -297), el_f=(-31, -232), wr_f=(-27, -178), el_b=(29, -233), wr_b=(39, -180),
         hand=20, r_sh=9.0, r_el=6.4, r_wr=4.8,
         waist=(1, -214), hip_f=(-9, -196), hip_b=(10, -197), knee_f=(-11, -106), knee_b=(12, -107),
         ank_f=(-9, -16), ank_b=(15, -16), r_thigh=15, r_knee=8.0, r_calf=8.6, r_ank=4.8, foot=29,
@@ -39,7 +39,7 @@ def _arch():
         hem=-12, female=True, w=0.95)
     A["youth_m"] = dict(
         R=41, face="youth_m", head_c=(-1, -415), neck=(2, -350), neck_w=10.5,
-        sh_f=(-25, -330), sh_b=(20, -331), el_f=(-30, -256), wr_f=(-22, -196), el_b=(27, -257), wr_b=(36, -198),
+        sh_f=(-26, -330), sh_b=(21, -331), el_f=(-38, -256), wr_f=(-31, -196), el_b=(35, -257), wr_b=(46, -198),
         hand=23, r_sh=12, r_el=8.2, r_wr=6.0,
         waist=(1, -236), hip_f=(-11, -218), hip_b=(12, -219), knee_f=(-13, -118), knee_b=(14, -119),
         ank_f=(-11, -17), ank_b=(17, -17), r_thigh=19, r_knee=9.6, r_calf=10.5, r_ank=5.6, foot=34,
@@ -47,7 +47,7 @@ def _arch():
         hem=-120, female=False, w=1.0)
     A["woman"] = dict(
         R=39, face="woman", head_c=(-1, -432), neck=(2, -374), neck_w=9.0,
-        sh_f=(-22, -356), sh_b=(18, -357), el_f=(-27, -282), wr_f=(-20, -220), el_b=(24, -283), wr_b=(33, -222),
+        sh_f=(-23, -356), sh_b=(19, -357), el_f=(-34, -282), wr_f=(-29, -220), el_b=(31, -283), wr_b=(42, -222),
         hand=22, r_sh=10.5, r_el=7.2, r_wr=5.2,
         waist=(1, -262), hip_f=(-10, -240), hip_b=(11, -241), knee_f=(-12, -130), knee_b=(13, -131),
         ank_f=(-10, -17), ank_b=(16, -17), r_thigh=18, r_knee=9.0, r_calf=9.8, r_ank=5.2, foot=32,
@@ -55,7 +55,7 @@ def _arch():
         hem=-12, female=True, w=1.0)
     A["man"] = dict(
         R=40, face="man", head_c=(-1, -459), neck=(2, -396), neck_w=12,
-        sh_f=(-28, -374), sh_b=(23, -375), el_f=(-33, -292), wr_f=(-25, -226), el_b=(30, -293), wr_b=(40, -228),
+        sh_f=(-29, -374), sh_b=(24, -375), el_f=(-41, -292), wr_f=(-34, -226), el_b=(38, -293), wr_b=(50, -228),
         hand=25, r_sh=13.5, r_el=9.2, r_wr=6.6,
         waist=(1, -270), hip_f=(-12, -250), hip_b=(13, -251), knee_f=(-14, -134), knee_b=(15, -135),
         ank_f=(-12, -18), ank_b=(18, -18), r_thigh=21, r_knee=10.5, r_calf=11.5, r_ank=6.0, foot=37,
@@ -491,12 +491,12 @@ class Biped:
         self.leg("b", col, csh, hem_y, hem_border=border)
         self.leg("f", col, csh, hem_y, hem_border=border)
         # hip wrap: soft rounded drape over the hips
-        bl = hf[0] - rt - 2 * k
-        br = hb[0] + rt + 3 * k
-        bot = hf[1] + 22 * k
+        bl = hf[0] - rt - 5 * k
+        br = hb[0] + rt + 6 * k
+        bot = hf[1] + 24 * k
         wrap = smooth([(A["waist_b"] - 1 * k, wy - 6 * k), (wx, wy - 7 * k), (A["waist_f"] + 3 * k, wy - 7 * k),
-                       (br + 2 * k, wy + 12 * k), (br - 1 * k, bot - 5 * k), (br - 9 * k, bot + 1 * k), (wx + 6 * k, bot + 4 * k),
-                       (bl + 9 * k, bot + 2 * k), (bl + 1 * k, bot - 4 * k), (bl - 2 * k, wy + 12 * k)], True)
+                       (br + 3 * k, wy + 13 * k), (br, bot - 5 * k), (br - 9 * k, bot + 2 * k), (wx + 6 * k, bot + 5 * k),
+                       (bl + 9 * k, bot + 3 * k), (bl, bot - 4 * k), (bl - 3 * k, wy + 13 * k)], True)
         g.add(wrap, silk(col, csh))
         if self.tiger:
             from kit import fur as _f
@@ -522,8 +522,8 @@ class Biped:
         if pleats:
             mx = A["waist_f"] - 12 * k
             pb = (hem_y + 6 * k) if not long else -30 * k
-            top_w = 6 * k
-            bot_w = 13 * k
+            top_w = 7 * k
+            bot_w = 17 * k
             fan = smooth([(mx - top_w, wy), (mx + top_w, wy), (mx + bot_w * 0.9, (wy + pb) / 2), (mx + bot_w, pb - 2 * k),
                           (mx + bot_w * 0.3, pb + 3 * k), (mx - bot_w * 0.4, pb - 1 * k), (mx - bot_w, pb + 2 * k),
                           (mx - bot_w * 0.8, (wy + pb) / 2)], True)
@@ -590,20 +590,23 @@ class Biped:
         hy = hy - 4 * k
         wl = A["waist_b"] - 2 * k
         wr = A["waist_f"] + 3 * k
-        fl = 48 * k * flare
+        fl = 64 * k * flare
         bl = A["hip_f"][0] - fl
-        br = A["hip_b"][0] + fl + 8 * k
-        sk = smooth([(wl, wy - 6 * k), (wr, wy - 7 * k), (wr + 6 * k, wy + 30 * k), (br - 10 * k, (wy + hy) * 0.55),
-                     (br, hy - 4 * k), (lerp((bl, 0), (br, 0), 0.8)[0], hy + 3 * k), (lerp((bl, 0), (br, 0), 0.55)[0], hy - 1 * k),
-                     (lerp((bl, 0), (br, 0), 0.3)[0], hy + 3 * k), (bl, hy - 2 * k), (bl + 12 * k, (wy + hy) * 0.55),
-                     (wl - 5 * k, wy + 30 * k)], True)
+        br = A["hip_b"][0] + fl + 10 * k
+        sk = smooth([(wl, wy - 6 * k), (wr, wy - 7 * k), (wr + 8 * k, wy + 30 * k), (br - 10 * k, (wy + hy) * 0.55),
+                     (br, hy - 4 * k), (lerp((bl, 0), (br, 0), 0.8)[0], hy + 4 * k), (lerp((bl, 0), (br, 0), 0.55)[0], hy - 1 * k),
+                     (lerp((bl, 0), (br, 0), 0.3)[0], hy + 4 * k), (bl, hy - 2 * k), (bl + 12 * k, (wy + hy) * 0.55),
+                     (wl - 7 * k, wy + 30 * k)], True)
         g.add(sk, silk(col, csh))
         shade_in(g, sk, halfplane((wr - 6 * k, wy - 20), (br - 26 * k, hy + 20)), csh)
-        # pleat folds
+        # pleat folds + soft sunlit silk sheen on left pleats
         for i in range(7):
             t = (i + 0.5) / 7
             x0 = lerp((wl + 3, 0), (wr - 3, 0), t)[0]
             x1 = lerp((bl + 6, 0), (br - 6, 0), t)[0]
+            if i in (1, 2):
+                g.add(brush([(x0 - 2.0 * k, wy + 18 * k), ((x0 + x1) / 2 - 2.5 * k, (wy + hy) / 2), (x1 - 2.0 * k, hy - 16 * k)],
+                            2.4 * k, "taper", n=10), light(col, 0.38), opacity=0.45)
             g.add(brush([(x0, wy + 10 * k), ((x0 + x1) / 2 + 1, (wy + hy) / 2), (x1, hy - 6 * k)], 1.6 * k, "taper", n=12),
                   csh, opacity=0.8)
             g.add(brush([(x0 + 1, wy + 16 * k), ((x0 + x1) / 2 + 1.5, (wy + hy) / 2 + 8 * k), (x1 + 1.5, hy - 12 * k)], 1.1 * k,

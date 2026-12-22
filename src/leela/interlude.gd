@@ -58,10 +58,18 @@ func play() -> void:
 	var pool := Vignettes.eligible(chapter, era)
 	if force_vignette != "":
 		pool = [force_vignette]
+	# Optional ambient village prop interactions (do not consume a visit)
+	var prop_spots := {}
+	if loc in ["gokula", "vrindavan"]:
+		prop_spots = {
+			"prop_tulasi": {"at": "tulasi", "label": "Offer a flower to Tulasī", "icon": "item_flower", "radius": 1.6},
+			"prop_well": {"at": "cart+-1.2,-2.2", "label": "Draw cool water", "icon": "lotus", "radius": 1.7},
+			"prop_river": {"at": "riverside", "label": "Float a petal on Yamunā", "icon": "lotus", "radius": 2.0},
+		}
+	var used_props := []
 	var visits := 2
 	var done := []
 	for visit in visits:
-		var options := {}
 		var by_spot := {}
 		for name in pool:
 			if name in done:
@@ -72,12 +80,25 @@ func play() -> void:
 				by_spot[spot] = name
 		if by_spot.is_empty():
 			break
-		for spot in by_spot:
-			var meta := Vignettes.meta(by_spot[spot])
-			options[spot] = {"at": who[spot], "label": meta.get("title", RESIDENTS[era][spot][2]), "icon": "talk"}
 		var obj := "How will you spend the morning?" if visit == 0 else "The sun is high. Where now?"
-		var spot_id := await explore(obj, options)
-		var vname: String = by_spot[spot_id]
+		var chosen_spot := ""
+		while chosen_spot == "":
+			var options := {}
+			for spot in by_spot:
+				var meta := Vignettes.meta(by_spot[spot])
+				options[spot] = {"at": who[spot], "label": meta.get("title", RESIDENTS[era][spot][2]), "icon": "talk"}
+			# Only show optional prop interactions during live play (keep autoplay fast & focused)
+			if not Game.autoplay:
+				for pid in prop_spots:
+					if pid not in used_props:
+						options[pid] = prop_spots[pid]
+			var spot_id := await explore(obj, options)
+			if prop_spots.has(spot_id):
+				used_props.append(spot_id)
+				await _do_village_prop(spot_id)
+			else:
+				chosen_spot = spot_id
+		var vname: String = by_spot[chosen_spot]
 		done.append(vname)
 		await _run_vignette(vname, who)
 		if visit == 0 and visits > 1:
@@ -85,6 +106,36 @@ func play() -> void:
 	await time("dusk", 2.0)
 	await caption(_evening_line(era))
 	Game.save_game()
+
+
+func _do_village_prop(pid: String) -> void:
+	match pid:
+		"prop_tulasi":
+			Audio.sfx("temple_bell", 0.65)
+			fx("petals", "tulasi", {"duration": 2.5, "width": 1.6, "amount": 28})
+			fx("sparkle", "tulasi", {"amount": 22, "radius": 0.7})
+			if player:
+				pose(player, "pray")
+				emote(player, "love")
+			await caption("You fold your hands before Tulasī-devī and offer a fresh marigold.", 2.2)
+			prema(1)
+			if player:
+				pose(player, "idle")
+		"prop_well":
+			Audio.sfx("splash", 0.65)
+			fx("splash", "cart+-1.2,-2.2")
+			if player:
+				emote(player, "star")
+			await caption("Cool, sweet well water splashes into the clay pot. Vraja feels wide awake.", 2.0)
+			affinity("elders", 1)
+		"prop_river":
+			Audio.sfx("splash", 0.5)
+			fx("sparkle", "riverside", {"amount": 18, "radius": 0.8})
+			fx("petals", "riverside", {"duration": 2.0, "width": 2.0, "amount": 18})
+			if player:
+				emote(player, "music")
+			await caption("A pink lotus petal drifts downstream toward the distant pasture.", 2.1)
+			affinity("forest", 1)
 
 
 func _run_vignette(name: String, who: Dictionary) -> void:

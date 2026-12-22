@@ -113,7 +113,11 @@ func _notification(what: int) -> void:
 		_layout()
 
 
+var _pop := 0.0
+
+
 func set_expr(e) -> void:
+	var prev := str(expr)
 	if e is String:
 		var f := Figure.new()
 		f.set_expr(e)
@@ -121,6 +125,8 @@ func set_expr(e) -> void:
 		f.free()
 	elif e is Dictionary:
 		expr.merge(e, true)
+	if str(expr) != prev:
+		_pop = 1.0
 	_apply_layers()
 
 
@@ -155,5 +161,8 @@ func _process(delta: float) -> void:
 	var p := RigPose.pose(kind, st, _t, {})
 	for name in _joints:
 		(_joints[name] as Node2D).rotation = float(p.rot.get(name, 0.0))
-	_joint_root.position = (p.off as Vector2) * SCALE * 0.5
+	if _pop > 0.001:
+		_pop = maxf(0.0, _pop - delta * 4.2)
+	var hop := sin(_pop * PI) * 10.0 * _pop
+	_joint_root.position = (p.off as Vector2) * SCALE * 0.5 - Vector2(0, hop)
 	_joint_root.rotation = float(p.root_rot)
