@@ -64,7 +64,7 @@ func _play() -> Dictionary:
 	var idx := 0
 	while idx < schedule.size() or not _items.is_empty():
 		await get_tree().process_frame
-		var dt := get_process_delta_time()
+		var dt := minf(get_process_delta_time(), 0.05)
 		t += dt
 		while idx < schedule.size() and schedule[idx].at <= t:
 			_spawn(schedule[idx].bad, rng, sz)

@@ -47,7 +47,7 @@ func _play() -> Dictionary:
 	c.used.connect(_on_used)
 	while not _reached and caught < MAX_CAUGHT:
 		await get_tree().process_frame
-		var dt := get_process_delta_time()
+		var dt := minf(get_process_delta_time(), 0.05)
 		grace = maxf(0.0, grace - dt)
 		var pp := player.global_position
 		if Vector2(pp.x - goal.x, pp.z - goal.z).length() < 1.3:
@@ -55,15 +55,18 @@ func _play() -> Dictionary:
 		var spotted := false
 		for i in watchers.size():
 			var f: Figure = watchers[i]
+			if f == null or not is_instance_valid(f):
+				continue
 			var s: Dictionary = info[i]
 			s.turn -= dt
 			if s.turn <= 0.0:
 				s.turn = rng.randf_range(2.2, 4.5)
 				f.face(-f.facing)
 			var cone := _cones[i]
-			cone.global_position = Vector3(f.global_position.x, stage.ground_height(f.global_position.x, f.global_position.z) + 0.06, f.global_position.z)
-			cone.scale.x = float(f.facing)
-			var in_cone := _sees(f, pp, sight)
+			if is_instance_valid(cone):
+				cone.global_position = Vector3(f.global_position.x, stage.ground_height(f.global_position.x, f.global_position.z) + 0.06, f.global_position.z)
+				cone.scale.x = float(f.facing)
+			var in_cone := _sees(f, pp, sight) and stage.line_clear(f.global_position, pp)
 			if in_cone and grace <= 0.0:
 				if s.alert == 0.0:
 					f.emote("?", 1.0)
@@ -74,8 +77,9 @@ func _play() -> Dictionary:
 					f.emote("!", 1.2)
 					s.alert = 0.0
 			else:
-				s.alert = 0.0
-			_tint(cone, in_cone and grace <= 0.0)
+				s.alert = maxf(0.0, s.alert - dt * 1.4)
+			if is_instance_valid(cone):
+				_tint_level(cone, clampf(s.alert / NOTICE_TIME, 0.0, 1.0))
 		if spotted:
 			caught += 1
 			grace = 1.8
@@ -87,12 +91,14 @@ func _play() -> Dictionary:
 				await get_tree().create_timer(0.35).timeout
 				player.stop()
 				player.teleport(start)
-				c._tap_target = Vector3.INF
+				c.clear_target()
 	c.used.disconnect(_on_used)
 	c.set_active(false)
 	stage.remove_interactable("sneak_target")
 	for m in _cones:
-		m.queue_free()
+		if is_instance_valid(m):
+			m.queue_free()
+	_cones.clear()
 	leela.ui.set_objective("")
 	Audio.sfx("success", 0.6)
 	player.emote("star", 1.0)
@@ -126,8 +132,8 @@ func _make_cone(stage: Stage, sight: float) -> MeshInstance3D:
 	return mi
 
 
-func _tint(cone: MeshInstance3D, alarmed: bool) -> void:
-	(cone.material_override as StandardMaterial3D).albedo_color = Color(1, 0.3, 0.2, 1.0) if alarmed else Color(1, 0.88, 0.35, 1.0)
+func _tint_level(cone: MeshInstance3D, level: float) -> void:
+	(cone.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.88, 0.35, 1.0).lerp(Color(1.0, 0.26, 0.18, 1.0), level)
 
 
 func _on_used(_id: String) -> void:

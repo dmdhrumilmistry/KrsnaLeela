@@ -41,17 +41,19 @@ func _play() -> Dictionary:
 	pm.albedo_texture = Interactable._get_ring_tex()
 	pm.albedo_color = Color(1.0, 0.9, 0.58, 0.65)
 	pen_ring.material_override = pm
-	pen_ring.position = _pen + Vector3(0, 0.06, 0)
+	pen_ring.position = Vector3(_pen.x, stage.ground_height(_pen.x, _pen.z) + 0.06, _pen.z)
 	stage.fx_root.add_child(pen_ring)
 	# scatter the animals, away from the pen and the player
 	for i in _total:
 		var p := _pen
-		for tries in 20:
+		for tries in 24:
 			var mid := (player.global_position + _pen) * 0.5
-			p = stage.constrain(Vector3(mid.x + rng.randf_range(-9.0, 9.0), 0, mid.z + rng.randf_range(-4.5, 4.5)))
-			if p.distance_to(_pen) > pen_r + 3.5 and p.distance_to(player.global_position) > 3.0:
+			p = stage.constrain(Vector3(mid.x + rng.randf_range(-9.0, 9.0), 0, mid.z + rng.randf_range(-4.5, 4.5)), 0.5)
+			var dpen := Vector2(p.x - _pen.x, p.z - _pen.z).length()
+			var dpl := Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length()
+			if dpen > pen_r + 3.2 and dpl > 2.8:
 				break
-		var f := stage.spawn(params.get("animal", "calf"), p, {"state": "graze"})
+		var f := stage.spawn(params.get("animal", "calf"), p, {"state": "graze", "collide": true})
 		f.face(1 if rng.randf() < 0.5 else -1)
 		_herd.append({"f": f, "state": "wild", "t": rng.randf() * 0.3})
 	var c := leela.controller
@@ -67,9 +69,10 @@ func _play() -> Dictionary:
 	leela.ui.set_objective("%s (0/%d)" % [obj, _total])
 	while penned < _total and t < limit:
 		await get_tree().process_frame
-		var dt := get_process_delta_time()
+		var dt := minf(get_process_delta_time(), 0.05)
 		t += dt
-		pen_ring.rotation.y = t * 0.35
+		if is_instance_valid(pen_ring):
+			pen_ring.rotation.y = t * 0.35
 		var rem := maxi(0, int(ceil(limit - t)))
 		if rem != last_sec:
 			last_sec = rem
@@ -77,9 +80,12 @@ func _play() -> Dictionary:
 		var rank := 0
 		for h in _herd:
 			var f: Figure = h.f
+			if f == null or not is_instance_valid(f):
+				continue
 			match h.state:
 				"wild":
-					if f.global_position.distance_to(player.global_position) < JOIN_DIST:
+					var d_join := Vector2(f.global_position.x - player.global_position.x, f.global_position.z - player.global_position.z).length()
+					if d_join < JOIN_DIST:
 						h.state = "follow"
 						f.speed = 3.4
 						f.state = "idle"
@@ -88,11 +94,15 @@ func _play() -> Dictionary:
 				"follow":
 					h.t -= dt
 					if h.t <= 0.0:
-						h.t = 0.3
-						var back := Vector3(-player.facing * (1.1 + rank * 0.45), 0, sin(rank * 2.1) * 0.9)
-						f.walk_to(player.global_position + back)
+						h.t = 0.28
+						# Fan followers out organically in a gentle V formation
+						var side := -1.0 if (rank % 2 == 0) else 1.0
+						var back := Vector3(-player.facing * (1.1 + rank * 0.48), 0, side * (0.45 + (rank / 2) * 0.55))
+						var goal_pt := stage.constrain(player.global_position + back, f.collision_radius())
+						f.walk_to(goal_pt)
 					rank += 1
-					if f.global_position.distance_to(_pen) < pen_r:
+					var d_pen := Vector2(f.global_position.x - _pen.x, f.global_position.z - _pen.z).length()
+					if d_pen < pen_r:
 						h.state = "penned"
 						penned += 1
 						f.stop()
@@ -101,7 +111,7 @@ func _play() -> Dictionary:
 						f.emote("heart", 1.6)
 						Audio.sfx("sparkle", 0.6)
 						stage.fx("sparkle", f.global_position + Vector3(0, 0.6, 0), {"amount": 12})
-						f.walk_to(_pen + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * pen_r * 0.6)
+						f.walk_to(stage.constrain(_pen + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * pen_r * 0.55, f.collision_radius()))
 						leela.ui.set_objective("%s (%d/%d) · %ds" % [obj, penned, _total, rem])
 	c.set_active(false)
 	leela.ui.set_objective("")

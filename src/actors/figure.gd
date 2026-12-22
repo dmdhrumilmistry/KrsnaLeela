@@ -49,6 +49,12 @@ var _glow: Node3D
 var _palette := {}
 var _step_cd := 0.2
 var _bounce := 0.0
+var _stuck_t := 0.0
+var _last_dist := INF
+
+
+func collision_radius() -> float:
+	return (0.48 if kind == "quadruped" else 0.35) * maxf(size, 0.4)
 
 
 func _ready() -> void:
@@ -212,12 +218,21 @@ func _process(delta: float) -> void:
 	if _layers.size() > 0:
 		_apply_layers()
 	# movement
+	var dt := minf(delta, 0.05)
 	if _target != Vector3.INF:
 		var to := _target - global_position
 		to.y = 0
-		var step := speed * delta
-		if to.length() <= step:
-			global_position = Vector3(_target.x, global_position.y, _target.z)
+		var dist := to.length()
+		var step := speed * dt
+		if dist <= step:
+			var end_pos := Vector3(_target.x, global_position.y, _target.z)
+			if stage and options.get("collide", false):
+				end_pos = stage.constrain(end_pos, collision_radius())
+			elif stage:
+				end_pos.y = stage.ground_height(end_pos.x, end_pos.z)
+			global_position = end_pos
+			_stuck_t = 0.0
+			_last_dist = INF
 			if _path.is_empty():
 				_target = Vector3.INF
 				if state in ["walk", "run"]:
@@ -226,14 +241,31 @@ func _process(delta: float) -> void:
 			else:
 				_target = _path.pop_front()
 		else:
-			var d := to.normalized()
+			var d := to / maxf(dist, 0.0001)
 			var np := global_position + d * step
 			if stage and options.get("collide", false):
-				np = stage.constrain(np)
+				np = stage.constrain(np, collision_radius())
 			elif stage:
 				np.y = stage.ground_height(np.x, np.z)
+			var new_dist := Vector2(_target.x - np.x, _target.z - np.z).length()
 			global_position = np
 			_face_dir(d)
+			if stage and options.get("collide", false):
+				if new_dist < _last_dist - 0.015:
+					_last_dist = new_dist
+					_stuck_t = 0.0
+				else:
+					_stuck_t += dt
+					if _stuck_t > 0.65:
+						_stuck_t = 0.0
+						_last_dist = INF
+						if _path.is_empty():
+							_target = Vector3.INF
+							if state in ["walk", "run"]:
+								state = "idle"
+							arrived.emit()
+						else:
+							_target = _path.pop_front()
 	# footstep dust puffs & gentle stride SFX for walking figures
 	if state in ["walk", "run"] and not Game.fast() and stage:
 		_step_cd -= delta
@@ -327,9 +359,11 @@ func face_toward(p: Vector3) -> void:
 func walk_to(p, run := false) -> void:
 	var dest: Vector3 = stage.resolve(p) if stage else p
 	if stage:
-		dest = stage.constrain(dest, 0.0) if not options.get("free", false) else dest
+		dest = stage.constrain(dest, collision_radius() if options.get("collide", false) else 0.0) if not options.get("free", false) else dest
 	_path.clear()
 	_target = dest
+	_stuck_t = 0.0
+	_last_dist = INF
 	state = "run" if run else "walk"
 	await arrived
 
@@ -337,6 +371,8 @@ func walk_to(p, run := false) -> void:
 func stop() -> void:
 	_target = Vector3.INF
 	_path.clear()
+	_stuck_t = 0.0
+	_last_dist = INF
 	if state in ["walk", "run"]:
 		state = "idle"
 
@@ -346,7 +382,10 @@ func is_moving() -> bool:
 
 
 func teleport(p) -> void:
-	global_position = stage.resolve(p) if stage else p
+	var dest: Vector3 = stage.resolve(p) if stage else p
+	if is_nan(dest.x) or is_nan(dest.z) or is_inf(dest.x) or is_inf(dest.z):
+		return
+	global_position = dest
 	if stage:
 		global_position.y = stage.ground_height(global_position.x, global_position.z)
 
