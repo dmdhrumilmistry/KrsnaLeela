@@ -13,6 +13,7 @@ const PAPER := preload("res://shaders/paper_figure.gdshader")
 ## Figures in long skirts or saris step with smaller strides.
 const SKIRTED := ["yasoda", "rohini", "gopi_a", "gopi_b", "gopi_c", "gopi_elder", "player_gopi", "devaki", "rukmini",
 	"satyabhama", "draupadi", "putana"]
+const MOVE_STATES := ["walk", "run", "trot", "gallop", "strut"]
 
 var rig_id := ""
 var stage: Stage
@@ -79,6 +80,8 @@ func build() -> void:
 	kind = rig.get("kind", "biped")
 	if rig_id in SKIRTED and not options.has("leg_scale"):
 		options["leg_scale"] = 0.38
+	if rig_id == "aghasura_head" and not options.has("jaw_scale"):
+		options["jaw_scale"] = 0.32
 	display_name = Art.display_name(rig_id)
 	_bb = Node3D.new()
 	add_child(_bb)
@@ -235,7 +238,7 @@ func _process(delta: float) -> void:
 			_last_dist = INF
 			if _path.is_empty():
 				_target = Vector3.INF
-				if state in ["walk", "run"]:
+				if state in MOVE_STATES:
 					state = "idle"
 				arrived.emit()
 			else:
@@ -261,16 +264,16 @@ func _process(delta: float) -> void:
 						_last_dist = INF
 						if _path.is_empty():
 							_target = Vector3.INF
-							if state in ["walk", "run"]:
+							if state in MOVE_STATES:
 								state = "idle"
 							arrived.emit()
 						else:
 							_target = _path.pop_front()
 	# footstep dust puffs & gentle stride SFX for walking figures
-	if state in ["walk", "run"] and not Game.fast() and stage:
+	if state in MOVE_STATES and not Game.fast() and stage:
 		_step_cd -= delta
 		if _step_cd <= 0.0:
-			_step_cd = 0.24 if state == "run" else 0.36
+			_step_cd = 0.22 if state in ["run", "gallop"] else (0.28 if state == "trot" else 0.36)
 			if rig_id.begins_with("player"):
 				var snd := "step_dirt" if stage.location in ["mathura", "arena", "prison", "hall"] else "step_grass"
 				Audio.sfx(snd, 0.22, randf_range(0.88, 1.16))
@@ -356,7 +359,7 @@ func face_toward(p: Vector3) -> void:
 	_face_dir(p - global_position)
 
 
-func walk_to(p, run := false) -> void:
+func walk_to(p, run := false, gait := "") -> void:
 	var dest: Vector3 = stage.resolve(p) if stage else p
 	if stage:
 		dest = stage.constrain(dest, collision_radius() if options.get("collide", false) else 0.0) if not options.get("free", false) else dest
@@ -364,7 +367,7 @@ func walk_to(p, run := false) -> void:
 	_target = dest
 	_stuck_t = 0.0
 	_last_dist = INF
-	state = "run" if run else "walk"
+	state = gait if gait != "" else ("run" if run else "walk")
 	await arrived
 
 
@@ -373,7 +376,7 @@ func stop() -> void:
 	_path.clear()
 	_stuck_t = 0.0
 	_last_dist = INF
-	if state in ["walk", "run"]:
+	if state in MOVE_STATES:
 		state = "idle"
 
 

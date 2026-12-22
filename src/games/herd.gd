@@ -53,7 +53,8 @@ func _play() -> Dictionary:
 			var dpl := Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length()
 			if dpen > pen_r + 3.2 and dpl > 2.8:
 				break
-		var f := stage.spawn(params.get("animal", "calf"), p, {"state": "graze", "collide": true})
+		var wild_states := ["graze", "chew", "look"]
+		var f := stage.spawn(params.get("animal", "calf"), p, {"state": wild_states[i % wild_states.size()], "collide": true})
 		f.face(1 if rng.randf() < 0.5 else -1)
 		_herd.append({"f": f, "state": "wild", "t": rng.randf() * 0.3})
 	var c := leela.controller
@@ -88,7 +89,7 @@ func _play() -> Dictionary:
 					if d_join < JOIN_DIST:
 						h.state = "follow"
 						f.speed = 3.4
-						f.state = "idle"
+						f.state = "play" if f.rig_id.contains("calf") else "nuzzle"
 						f.emote("music", 1.0)
 						Audio.sfx("calf_moo" if f.rig_id.contains("calf") else "cow_moo", 0.5, randf_range(0.9, 1.15))
 				"follow":
@@ -99,7 +100,7 @@ func _play() -> Dictionary:
 						var side := -1.0 if (rank % 2 == 0) else 1.0
 						var back := Vector3(-player.facing * (1.1 + rank * 0.48), 0, side * (0.45 + (rank / 2) * 0.55))
 						var goal_pt := stage.constrain(player.global_position + back, f.collision_radius())
-						f.walk_to(goal_pt)
+						f.walk_to(goal_pt, false, "trot" if f.rig_id.contains("calf") else "walk")
 					rank += 1
 					var d_pen := Vector2(f.global_position.x - _pen.x, f.global_position.z - _pen.z).length()
 					if d_pen < pen_r:
@@ -107,10 +108,14 @@ func _play() -> Dictionary:
 						penned += 1
 						f.stop()
 						f.speed = 1.2
-						f.state = "idle"
 						f.emote("heart", 1.6)
 						Audio.sfx("sparkle", 0.6)
 						stage.fx("sparkle", f.global_position + Vector3(0, 0.6, 0), {"amount": 12})
+						var end_state: String = ["nuzzle", "chew", "lie"][penned % 3]
+						f.arrived.connect(func():
+							if is_instance_valid(f):
+								f.state = end_state
+						, CONNECT_ONE_SHOT)
 						f.walk_to(stage.constrain(_pen + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * pen_r * 0.55, f.collision_radius()))
 						leela.ui.set_objective("%s (%d/%d) · %ds" % [obj, penned, _total, rem])
 	c.set_active(false)

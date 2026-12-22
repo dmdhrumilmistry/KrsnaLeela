@@ -87,8 +87,9 @@ func title() -> void:
 	var k := stage.spawn("krsna", "twin_trees+0.2,1.6", {"state": "flute"})
 	k.face(1)
 	var spots := [Vector3(2.2, 0, -0.6), Vector3(3.4, 0, 0.6), Vector3(-1.4, 0, -1.2)]
+	var cow_states := ["graze", "nuzzle", "chew"]
 	for i in 3:
-		var c := stage.spawn(["cow", "calf", "cow_brown"][i], k.global_position + spots[i], {"state": "graze"})
+		var c := stage.spawn(["cow", "calf", "cow_brown"][i], k.global_position + spots[i], {"state": cow_states[i]})
 		c.face(-1 if i < 2 else 1)
 	stage.focus(k.global_position + Vector3(-2.6, 0.2, 0), 8.0, 0.01)
 	stage.fx("fireflies", k.global_position, {"ambient": true})
