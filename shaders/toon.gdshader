@@ -13,9 +13,11 @@ global uniform vec4 world_light;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform vec4 shade_tint : source_color = vec4(0.66, 0.6, 0.8, 1.0);
 uniform bool use_vertex_color = true;
+uniform bool vcol_is_linear = false;
 uniform float hatch_strength = 0.35;
 uniform float sway = 0.0;           // foliage wind, scaled by local height
 uniform float highlight = 0.12;
+uniform float rim_strength = 0.22;
 uniform float emission = 0.0;       // 1 = ignore lighting (lamps, divine glow)
 uniform float haze_amount = 1.0;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -27,12 +29,18 @@ uniform bool use_uv = false;          // sample with the mesh UVs
 varying vec3 v_wnormal;
 varying vec3 v_wpos;
 
-// Vertex colours are authored in sRGB. The Compatibility renderer uses them as
-// they are; Forward+/Mobile (Metal, Vulkan, D3D12) shade in linear space.
+// MeshGen vertex colours are authored in sRGB; Blender glTF COLOR_0 is linear.
+// Compatibility shades in sRGB; Forward+/Mobile (Metal, Vulkan, D3D12) shade in linear.
 vec3 vertex_rgb(vec3 c) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	if (vcol_is_linear) {
+		return mix(1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
+	}
 	return c;
 #else
+	if (vcol_is_linear) {
+		return c;
+	}
 	return mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 #endif
 }
@@ -70,11 +78,17 @@ void fragment() {
 		}
 		base *= t * 1.15;
 	}
-	float ndl = dot(n, normalize(sun_dir));
+	vec3 ldir = normalize(sun_dir);
+	float ndl = dot(n, ldir);
 	float lit = smoothstep(-0.02, 0.06, ndl);
 	vec3 shaded = base * shade_tint.rgb;
 	vec3 col = mix(shaded, base, lit);
 	col += base * highlight * smoothstep(0.78, 0.84, ndl);
+	// subtle warm rim highlight facing camera edges for diorama depth
+	vec3 vdir = normalize(CAMERA_POSITION_WORLD - v_wpos);
+	float ndv = clamp(dot(n, vdir), 0.0, 1.0);
+	float rim = smoothstep(0.58, 0.72, 1.0 - ndv) * smoothstep(-0.25, 0.45, ndl + 0.25);
+	col += mix(vec3(1.0, 0.9, 0.72), haze_color.rgb, 0.35) * rim * rim_strength * (1.0 - emission);
 	// hand-drawn hatching in the deepest shadow
 	float px = VIEWPORT_SIZE.y / 720.0;
 	vec2 sc = FRAGCOORD.xy / max(px, 0.5);

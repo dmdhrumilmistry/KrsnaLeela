@@ -43,9 +43,12 @@ var _path: Array[Vector3] = []
 var _shadow: MeshInstance3D
 var _tint := Color.WHITE
 var _flash := Color(1, 1, 1, 0)
+var _glow_lift := 0.0
 var _emote: Sprite3D
 var _glow: Node3D
 var _palette := {}
+var _step_cd := 0.2
+var _bounce := 0.0
 
 
 func _ready() -> void:
@@ -156,6 +159,7 @@ func _set_quad_tex(mi: MeshInstance3D, tex: Texture2D) -> void:
 	mat.set_shader_parameter("tex", tex)
 	mat.set_shader_parameter("tint", _tint)
 	mat.set_shader_parameter("flash", _flash)
+	mat.set_shader_parameter("glow_lift", _glow_lift)
 	var w := tex.get_width() / RASTER
 	var h := tex.get_height() / RASTER
 	var pivot: Array = mi.get_meta("pivot")
@@ -230,7 +234,29 @@ func _process(delta: float) -> void:
 				np.y = stage.ground_height(np.x, np.z)
 			global_position = np
 			_face_dir(d)
+	# footstep dust puffs & gentle stride SFX for walking figures
+	if state in ["walk", "run"] and not Game.fast() and stage:
+		_step_cd -= delta
+		if _step_cd <= 0.0:
+			_step_cd = 0.24 if state == "run" else 0.36
+			if rig_id.begins_with("player"):
+				var snd := "step_dirt" if stage.location in ["mathura", "arena", "prison", "hall"] else "step_grass"
+				Audio.sfx(snd, 0.22, randf_range(0.88, 1.16))
+			stage.fx("dust", global_position + Vector3(0, 0.05, 0), {"amount": 4})
+	else:
+		_step_cd = 0.12
+	# playful squash-and-stretch bounce decay
+	if _bounce > 0.001:
+		_bounce = maxf(0.0, _bounce - delta * 3.8)
+		var sq := sin(_bounce * PI * 2.0) * _bounce * 0.11
+		_root_joint.scale = Vector3(size * (1.0 - sq * 0.6), size * (1.0 + sq), size)
+	else:
+		_root_joint.scale = Vector3.ONE * size
 	_update_pose(delta)
+
+
+func bounce(strength := 0.85) -> void:
+	_bounce = clampf(strength, 0.2, 1.2)
 
 
 func _face_dir(d: Vector3) -> void:
@@ -341,12 +367,15 @@ func flash(c := Color.WHITE, dur := 0.5) -> void:
 
 func _push_material() -> void:
 	for q in _quads:
-		(q.material_override as ShaderMaterial).set_shader_parameter("tint", _tint)
-		(q.material_override as ShaderMaterial).set_shader_parameter("flash", _flash)
+		var m: ShaderMaterial = q.material_override
+		m.set_shader_parameter("tint", _tint)
+		m.set_shader_parameter("flash", _flash)
+		m.set_shader_parameter("glow_lift", _glow_lift)
 	for k in _layers:
 		var m: ShaderMaterial = _layers[k].material_override
 		m.set_shader_parameter("tint", _tint)
 		m.set_shader_parameter("flash", _flash)
+		m.set_shader_parameter("glow_lift", _glow_lift)
 
 
 func set_alpha(a: float) -> void:
@@ -374,6 +403,7 @@ func grow(to: float, dur := 1.0) -> void:
 func emote(kind_name: String, dur := 1.6) -> void:
 	if _emote and is_instance_valid(_emote):
 		_emote.queue_free()
+	bounce(0.75)
 	var icon: String = {"love": "heart", "heart": "heart", "!": "star", "?": "question", "music": "music", "idea": "lotus",
 		"star": "star", "talk": "talk", "sad": "moon", "butter": "item_butter", "flower": "item_flower"}.get(kind_name, kind_name)
 	_emote = Sprite3D.new()
@@ -394,6 +424,8 @@ func emote(kind_name: String, dur := 1.6) -> void:
 
 
 func set_glow(on: bool, col := Color(0.6, 0.75, 1.0)) -> void:
+	_glow_lift = 0.16 if on else 0.0
+	_push_material()
 	if on and _glow == null and stage:
 		_glow = Effects.make(stage, "glow", {"radius": height_m() * 0.4, "height": height_m() * 0.5, "color": col})
 		add_child(_glow)

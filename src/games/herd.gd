@@ -29,6 +29,20 @@ func _play() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var ring := stage.fx("sparkle", _pen + Vector3(0, 0.2, 0), {"once": false, "amount": 18, "radius": pen_r * 0.7})
+	var pen_ring := MeshInstance3D.new()
+	var pqm := QuadMesh.new()
+	pqm.size = Vector2(pen_r * 2.0, pen_r * 2.0)
+	pqm.orientation = PlaneMesh.FACE_Y
+	pen_ring.mesh = pqm
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	pm.albedo_texture = Interactable._get_ring_tex()
+	pm.albedo_color = Color(1.0, 0.9, 0.58, 0.65)
+	pen_ring.material_override = pm
+	pen_ring.position = _pen + Vector3(0, 0.06, 0)
+	stage.fx_root.add_child(pen_ring)
 	# scatter the animals, away from the pen and the player
 	for i in _total:
 		var p := _pen
@@ -48,12 +62,18 @@ func _play() -> Dictionary:
 	var obj: String = params.get("objective", "Lead the animals to the pen")
 	var penned := 0
 	var t := 0.0
+	var last_sec := -1
 	var limit: float = params.get("seconds", 90.0)
 	leela.ui.set_objective("%s (0/%d)" % [obj, _total])
 	while penned < _total and t < limit:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
+		pen_ring.rotation.y = t * 0.35
+		var rem := maxi(0, int(ceil(limit - t)))
+		if rem != last_sec:
+			last_sec = rem
+			leela.ui.set_objective("%s (%d/%d) · %ds" % [obj, penned, _total, rem])
 		var rank := 0
 		for h in _herd:
 			var f: Figure = h.f
@@ -82,10 +102,12 @@ func _play() -> Dictionary:
 						Audio.sfx("sparkle", 0.6)
 						stage.fx("sparkle", f.global_position + Vector3(0, 0.6, 0), {"amount": 12})
 						f.walk_to(_pen + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * pen_r * 0.6)
-						leela.ui.set_objective("%s (%d/%d)" % [obj, penned, _total])
+						leela.ui.set_objective("%s (%d/%d) · %ds" % [obj, penned, _total, rem])
 	c.set_active(false)
 	leela.ui.set_objective("")
 	Effects.stop(ring)
+	if is_instance_valid(pen_ring):
+		pen_ring.queue_free()
 	var score := float(penned) / maxf(1.0, _total)
 	if penned >= _total:
 		Audio.sfx("success", 0.7)

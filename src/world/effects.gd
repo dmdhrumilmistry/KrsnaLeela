@@ -98,18 +98,19 @@ static func make(stage: Stage, kind: String, opts := {}) -> Node3D:
 	var p: CPUParticles3D
 	match kind:
 		"dust":
-			p = _particles(_soft_dot(), 24, 0.9)
+			p = _particles(_soft_dot(), opts.get("amount", 24), 0.9)
 			p.one_shot = true
 			p.explosiveness = 0.9
 			p.direction = Vector3.UP
 			p.spread = 80
-			p.initial_velocity_min = 0.8
-			p.initial_velocity_max = 2.2
+			p.initial_velocity_min = 0.5
+			p.initial_velocity_max = 1.6
 			p.gravity = Vector3(0, -1.5, 0)
-			p.scale_amount_min = 0.25
-			p.scale_amount_max = 0.6
+			var ds: float = opts.get("scale", 1.0)
+			p.scale_amount_min = 0.2 * ds
+			p.scale_amount_max = 0.48 * ds
 			p.scale_amount_curve = _scale_curve(0.5, 1.0, 1.4)
-			p.color_ramp = _gradient([Color(0.86, 0.75, 0.6, 0.8), Color(0.86, 0.75, 0.6, 0.0)])
+			p.color_ramp = _gradient([Color(0.86, 0.75, 0.6, 0.75), Color(0.86, 0.75, 0.6, 0.0)])
 		"sparkle":
 			p = _particles(_soft_dot(), opts.get("amount", 30), 1.4, true)
 			p.one_shot = opts.get("once", true)

@@ -137,6 +137,9 @@ func toon_material(opts := {}) -> ShaderMaterial:
 	m.set_shader_parameter("emission", opts.get("emission", 0.0))
 	m.set_shader_parameter("hatch_strength", opts.get("hatch", 0.35))
 	m.set_shader_parameter("haze_amount", opts.get("haze", 1.0))
+	m.set_shader_parameter("vcol_is_linear", opts.get("vcol_linear", false))
+	if opts.has("rim"):
+		m.set_shader_parameter("rim_strength", opts.rim)
 	if opts.has("albedo"):
 		m.set_shader_parameter("albedo", opts.albedo)
 	var ow: float = opts.get("outline", 0.022)
@@ -148,6 +151,113 @@ func toon_material(opts := {}) -> ShaderMaterial:
 		m.set_meta("outline", o)
 	_mat_cache[key] = m
 	return m
+
+
+var _model_scenes := {}
+var _model_outlines := {}
+const MODEL_DIR := "res://assets/models/"
+
+
+func has_model(name: String) -> bool:
+	return ResourceLoader.exists(MODEL_DIR + name + ".glb") or FileAccess.file_exists(MODEL_DIR + name + ".glb")
+
+
+## Load a Blender-exported .glb model, apply toon + texture materials per slot,
+## and attach averaged-normal ink outlines matching the rest of the diorama.
+func add_model(name: String, xf := Transform3D.IDENTITY, opts := {}, parent: Node = null) -> Node3D:
+	if not _model_scenes.has(name):
+		var path := MODEL_DIR + name + ".glb"
+		var res = load(path) if ResourceLoader.exists(path) else null
+		_model_scenes[name] = res
+	var scene: PackedScene = _model_scenes.get(name)
+	if scene == null:
+		return null
+	var inst := scene.instantiate()
+	inst.transform = xf
+	var tint: Color = opts.get("tint", Color.WHITE)
+	var ow: float = opts.get("outline", 0.022)
+	var sway: float = opts.get("sway", 0.0)
+	_style_model_tree(inst, name, tint, ow, sway, opts.get("tex_override", ""))
+	(parent if parent else props).add_child(inst)
+	return inst
+
+
+func _style_model_tree(node: Node, model_name: String, tint: Color, ow: float, sway: float, tex_override: String) -> void:
+	if node.has_meta("is_outline"):
+		return
+	var orig_children := node.get_children()
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mesh := mi.mesh
+		if mesh:
+			var sc := mesh.get_surface_count()
+			for s in sc:
+				var orig := mesh.surface_get_material(s)
+				var mname := (orig.resource_name if orig else "toon").to_lower()
+				var mopts := {"vcol_linear": true, "albedo": tint, "sway": sway, "outline": ow}
+				var tex_name := ""
+				if mname == "emissive":
+					mopts["emission"] = 1.0
+					mopts["outline"] = 0.0
+					mopts["albedo"] = Color.WHITE
+				elif mname in ["mud_wall", "wall_band", "thatch", "stone", "marble", "wood"]:
+					tex_name = tex_override if (tex_override != "" and mname in ["stone", "marble"]) else "tex_" + mname
+					mopts["uv"] = true
+				var mat := textured_material(tex_name, mopts) if (tex_name != "" and Art.has_env(tex_name)) else toon_material(mopts)
+				mi.set_surface_override_material(s, mat)
+				if ow > 0.0 and mname != "emissive":
+					var okey := "%s|%s|%d" % [model_name, mi.name, s]
+					if not _model_outlines.has(okey):
+						_model_outlines[okey] = _surface_outline_mesh(mesh, s)
+					var om: ArrayMesh = _model_outlines[okey]
+					if om:
+						var ol := MeshInstance3D.new()
+						ol.set_meta("is_outline", true)
+						ol.mesh = om
+						ol.material_override = mat.get_meta("outline") if mat.has_meta("outline") else null
+						ol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						mi.add_child(ol)
+	for ch in orig_children:
+		_style_model_tree(ch, model_name, tint, ow, sway, tex_override)
+
+
+func _surface_outline_mesh(mesh: Mesh, surface_idx: int) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(surface_idx)
+	if arrays.is_empty():
+		return null
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if verts.is_empty() or idx.is_empty():
+		return null
+	var fn_by_pos := {}
+	for i in range(0, idx.size(), 3):
+		var a := verts[idx[i]]
+		var b := verts[idx[i + 1]]
+		var c := verts[idx[i + 2]]
+		var fn := (c - a).cross(b - a)
+		if fn.length_squared() < 1e-10:
+			continue
+		fn = fn.normalized()
+		for k in 3:
+			var p := verts[idx[i + k]]
+			var key := Vector3i(roundi(p.x * 400.0), roundi(p.y * 400.0), roundi(p.z * 400.0))
+			fn_by_pos[key] = fn_by_pos.get(key, Vector3.ZERO) + fn
+	var n := PackedVector3Array()
+	n.resize(verts.size())
+	for i in verts.size():
+		var p := verts[i]
+		var key := Vector3i(roundi(p.x * 400.0), roundi(p.y * 400.0), roundi(p.z * 400.0))
+		var svec: Vector3 = fn_by_pos.get(key, Vector3.UP)
+		n[i] = svec.normalized() if svec.length_squared() > 1e-10 else Vector3.UP
+	var out_arr := []
+	out_arr.resize(Mesh.ARRAY_MAX)
+	out_arr[Mesh.ARRAY_VERTEX] = verts
+	out_arr[Mesh.ARRAY_NORMAL] = n
+	out_arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arr)
+	return am
 
 
 ## Add a generated mesh with its ink outline twin.
