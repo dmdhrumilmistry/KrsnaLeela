@@ -78,6 +78,19 @@ C_SLATE     = hex_rgb("#645c58")
 C_MOSS      = hex_rgb("#647848")
 C_EMBER     = hex_rgb("#ff7b24")
 C_FLAME     = hex_rgb("#ffca4a")
+C_IRON      = hex_rgb("#353030")
+C_IRON_LT   = hex_rgb("#544d4b")
+C_CAVE      = hex_rgb("#6e6564")
+C_CAVE_DK   = hex_rgb("#463f40")
+C_CAVE_MOSS = hex_rgb("#58634a")
+C_CLOUD_TOP = hex_rgb("#fff6eb")
+C_CLOUD_MID = hex_rgb("#f5e3df")
+C_CLOUD_BOT = hex_rgb("#dfd4ee")
+C_LEAF_DK   = hex_rgb("#3d6636")
+C_LEAF_MID  = hex_rgb("#588642")
+C_LEAF_LT   = hex_rgb("#88aa4d")
+C_MOON      = hex_rgb("#dce6ff")
+C_WIN_WARM  = hex_rgb("#f7be63")
 C_WHITE     = (1.0, 1.0, 1.0)
 
 
@@ -103,11 +116,13 @@ def get_mat(name, base_rgb=C_WHITE, use_vcol=True):
     bsdf.inputs["Roughness"].default_value = 0.85
     if name == "emissive":
         bsdf.inputs["Emission Strength"].default_value = 2.0
+    elif name == "window_glow":
+        bsdf.inputs["Emission Strength"].default_value = 1.2
     if use_vcol:
         vc = nt.nodes.new("ShaderNodeVertexColor")
         vc.layer_name = "Col"
         nt.links.new(vc.outputs["Color"], bsdf.inputs["Base Color"])
-        if name == "emissive":
+        if name in ("emissive", "window_glow"):
             nt.links.new(vc.outputs["Color"], bsdf.inputs["Emission Color"])
     else:
         bsdf.inputs["Base Color"].default_value = lin_rgba(base_rgb)
@@ -535,40 +550,49 @@ def build_hut_vraja():
 
     # Note: +Z in glTF corresponds to -Y in Blender! Place doorway facing -Y (front = +Z in Godot).
     dy = -R
-    # Recessed dark doorway interior + carved wood frame + vermilion lintel
-    toon.box((0.46, 0.10, 0.72), center=(0.0, dy + 0.02, 0.36), col_fn=C_WOOD_DK)
-    for sx in (-0.25, 0.25):
-        wood.box((0.08, 0.13, 0.78), center=(sx, dy - 0.01, 0.39), col_fn=C_WHITE, bevel=0.012)
-    toon.box((0.64, 0.16, 0.10), center=(0.0, dy - 0.02, 0.78), col_fn=C_RED, bevel=0.015)
-    toon.box((0.52, 0.12, 0.06), center=(0.0, dy - 0.03, 0.85), col_fn=C_GOLD, bevel=0.01)
-    # Doorstep stone slab
-    toon.box((0.68, 0.30, 0.08), center=(0.0, dy - 0.10, 0.04), col_fn=C_STONE, bevel=0.015)
+    # Flat projecting porch surround clears the flared mud plinth so no curved V-notch appears
+    wood.box((0.68, 0.24, 0.86), center=(0.0, dy - 0.05, 0.43), col_fn=C_WOOD_DK, bevel=0.015)
+    # Recessed dark doorway interior pushed cleanly forward of the curved wall & plinth
+    toon.box((0.46, 0.08, 0.72), center=(0.0, dy - 0.14, 0.40), col_fn=C_WOOD_DK)
+    for sx in (-0.26, 0.26):
+        wood.box((0.09, 0.16, 0.82), center=(sx, dy - 0.13, 0.43), col_fn=C_WHITE, bevel=0.014)
+    # Threshold bar sealing bottom seam cleanly against the stone doorstep
+    wood.box((0.62, 0.18, 0.08), center=(0.0, dy - 0.13, 0.09), col_fn=C_WOOD, bevel=0.012)
+    toon.box((0.70, 0.20, 0.11), center=(0.0, dy - 0.13, 0.84), col_fn=C_RED, bevel=0.016)
+    toon.box((0.56, 0.15, 0.06), center=(0.0, dy - 0.14, 0.92), col_fn=C_GOLD, bevel=0.01)
+    # Wider, taller doorstep stone slab sitting flush under the threshold
+    toon.box((0.78, 0.42, 0.10), center=(0.0, dy - 0.20, 0.05), col_fn=C_STONE, bevel=0.018)
 
     # Two carved wooden verandah posts flanking the doorway
-    for sx in (-0.52, 0.52):
-        py = dy - 0.22
+    for sx in (-0.54, 0.54):
+        py = dy - 0.25
         wood.prism_along((sx, py, 0.0), (sx, py, WH - 0.04), 0.055, 0.045, seg=8, col_fn=C_WHITE)
-        toon.box((0.15, 0.15, 0.07), center=(sx, py, 0.035), col_fn=C_STONE, bevel=0.01)
-        toon.box((0.16, 0.16, 0.07), center=(sx, py, WH - 0.06), col_fn=C_RED, bevel=0.01)
+        toon.box((0.16, 0.16, 0.07), center=(sx, py, 0.035), col_fn=C_STONE, bevel=0.01)
+        toon.box((0.17, 0.17, 0.07), center=(sx, py, WH - 0.06), col_fn=C_RED, bevel=0.01)
 
-    # Two cozy side windows with shutters & tiny sun-hoods
+    # Two cozy side windows with shutters, warm inner hearth glow slit & tiny sun-hoods
+    win_glow = MeshPart("window_glow")
     for ang_deg in (-68, 68):
         ang = math.radians(ang_deg)
         wx = math.sin(ang) * (R + 0.01)
         wy = -math.cos(ang) * (R + 0.01)
         rot_z = ang
-        toon.box((0.28, 0.08, 0.28), center=(wx, wy, 0.62), rot=(0, 0, rot_z), col_fn=C_WOOD_DK)
-        wood.box((0.36, 0.10, 0.06), center=(wx, wy, 0.47), rot=(0, 0, rot_z), col_fn=C_WHITE, bevel=0.008)
-        toon.box((0.38, 0.15, 0.06), center=(wx, wy, 0.77), rot=(0.25, 0, rot_z), col_fn=C_RED, bevel=0.008)
+        toon.box((0.30, 0.10, 0.30), center=(wx, wy, 0.62), rot=(0, 0, rot_z), col_fn=C_WOOD_DK)
+        win_glow.box((0.20, 0.04, 0.20), center=(wx + math.sin(ang) * 0.035, wy - math.cos(ang) * 0.035, 0.62),
+                     rot=(0, 0, rot_z), col_fn=C_WIN_WARM)
+        wood.box((0.38, 0.12, 0.06), center=(wx, wy, 0.46), rot=(0, 0, rot_z), col_fn=C_WHITE, bevel=0.008)
+        toon.box((0.40, 0.16, 0.06), center=(wx, wy, 0.78), rot=(0.25, 0, rot_z), col_fn=C_RED, bevel=0.008)
 
-    export_parts("hut_vraja", [mud, band, thatch, wood, toon])
+    export_parts("hut_vraja", [mud, band, thatch, wood, toon, win_glow])
 
 
 def build_palace_tower():
-    """Stepped Rajput/Vedic palace pavilion with cusped arches, chhatri dome,
-    corner mini-chhatris, projecting eaves & waving pennant flag."""
+    """Stepped Rajput/Vedic palace pavilion with crisp symmetrical cusped arch
+    pediments, warm glowing evening windows, chhatri dome, corner mini-chhatris
+    & waving pennant flag."""
     stone = MeshPart("stone")
     toon = MeshPart("toon")
+    win_glow = MeshPart("window_glow")
 
     # Plinth
     stone.box((5.4, 3.8, 0.55), center=(0, 0, 0.275),
@@ -593,18 +617,32 @@ def build_palace_tower():
             for sy in (-1, 1):
                 toon.box((0.26, 0.12, 0.24), center=(px, sy * (d * 0.5 + 0.06), y + h + 0.34),
                          col_fn=C_CREAM, bevel=0.02)
-        # Arched openings on front (-Y) and back (+Y)
+        # Arched openings on front (-Y) and back (+Y) with crisp symmetrical pediments
         n_arch = 3 if fi == 0 else 2
         for i in range(n_arch):
             ax = -w * 0.34 + w * 0.68 * (i / max(1, n_arch - 1)) if n_arch > 1 else 0.0
             for sy in (-1, 1):
                 ay = sy * (d * 0.5 + 0.02)
-                toon.box((0.72, 0.12, h * 0.56), center=(ax, ay, y + h * 0.36), col_fn=C_WOOD_DK)
-                toon.box((0.86, 0.16, 0.14), center=(ax, ay + sy * 0.03, y + h * 0.67),
-                         col_fn=C_GOLD, bevel=0.02)
-                # Pointed crown cap over arch
-                toon.box((0.46, 0.16, 0.22), center=(ax, ay + sy * 0.03, y + h * 0.78),
-                         rot=(0, 0.785, 0), col_fn=C_RED, bevel=0.015)
+                # Dark recessed arch interior + jamb pilasters
+                toon.box((0.72, 0.12, h * 0.54), center=(ax, ay, y + h * 0.34), col_fn=C_WOOD_DK)
+                win_glow.box((0.46, 0.04, h * 0.40), center=(ax, ay + sy * 0.045, y + h * 0.34), col_fn=C_WIN_WARM)
+                for psx in (-0.40, 0.40):
+                    toon.box((0.10, 0.16, h * 0.56), center=(ax + psx, ay + sy * 0.02, y + h * 0.34),
+                             col_fn=C_CREAM, bevel=0.012)
+                # Horizontal gold cornice lintel
+                toon.box((0.94, 0.18, 0.12), center=(ax, ay + sy * 0.03, y + h * 0.65),
+                         col_fn=C_GOLD, bevel=0.018)
+                # Symmetrical stepped scalloped Rajput arch pediment (no tilted blocks!)
+                toon.box((0.78, 0.16, 0.11), center=(ax, ay + sy * 0.03, y + h * 0.72),
+                         col_fn=C_RED, bevel=0.018)
+                toon.box((0.52, 0.15, 0.10), center=(ax, ay + sy * 0.035, y + h * 0.79),
+                         col_fn=C_RED, bevel=0.016)
+                toon.box((0.26, 0.15, 0.10), center=(ax, ay + sy * 0.04, y + h * 0.85),
+                         col_fn=C_GOLD, bevel=0.016)
+                # Tiny centered kalasa finial crest
+                toon.lathe([(0.07, 0.0), (0.08, 0.05), (0.015, 0.14)], seg=8,
+                           col_fn=C_GOLD_HI, cap_bottom=True, cap_top=True,
+                           center=(ax, ay + sy * 0.04, y + h * 0.89))
         # Corner pilasters
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -636,7 +674,7 @@ def build_palace_tower():
         return (1.48 + u * 0.95, -0.98 + math.sin(u * 4.5) * 0.09, z_bot)
     toon.grid_patch(4, 7, flag_pos, col_fn=lambda co, n: lerp_rgb(C_RED, C_SAFFRON, (co.x - 1.48) * 0.9), double_sided=True)
 
-    export_parts("palace_tower", [stone, toon])
+    export_parts("palace_tower", [stone, toon, win_glow])
 
 
 def build_pillar_lotus():
@@ -722,14 +760,17 @@ def build_tent_royal():
 
 def build_throne_royal():
     """Ornate golden lion-throne (simhasana) with stepped dais, velvet bolster,
-    lotus sunburst backrest & royal parasol (chhatra)."""
+    radiating lotus sunburst prabhavali halo & royal parasol (chhatra)."""
     toon = MeshPart("toon")
 
-    # Two-tier stepped dais with crimson carpet runner
+    # Two-tier stepped dais with crimson carpet runner & gold edge strips
     toon.box((3.2, 2.2, 0.28), center=(0, 0, 0.14), col_fn=C_STONE, bevel=0.03)
     toon.box((2.5, 1.7, 0.26), center=(0, 0.12, 0.41), col_fn=C_MARBLE, bevel=0.03)
     toon.box((1.5, 2.35, 0.30), center=(0, -0.02, 0.15), col_fn=C_CRIMSON, bevel=0.015)
     toon.box((1.5, 1.82, 0.28), center=(0, 0.12, 0.42), col_fn=C_CRIMSON, bevel=0.015)
+    for sx in (-0.77, 0.77):
+        toon.box((0.06, 2.36, 0.305), center=(sx, -0.02, 0.15), col_fn=C_GOLD, bevel=0.01)
+        toon.box((0.06, 1.83, 0.285), center=(sx, 0.12, 0.42), col_fn=C_GOLD, bevel=0.01)
 
     # Golden seat base + legs + cushions
     z0 = 0.56
@@ -738,22 +779,41 @@ def build_throne_royal():
     for sx in (-0.70, 0.70):
         toon.box((0.18, 0.98, 0.54), center=(sx, 0.22, z0 + 0.62), col_fn=C_GOLD, bevel=0.03)
         toon.prism_along((sx, 0.22, z0 + 0.56), (sx, -0.18, z0 + 0.56), 0.12, 0.12, seg=10, col_fn=C_CRIMSON)
+        # Carved golden lion-head armrest finial sphere
+        toon.lathe([(0.04, -0.10), (0.11, -0.04), (0.12, 0.03), (0.04, 0.10)], seg=10,
+                   col_fn=C_GOLD_HI, cap_bottom=True, cap_top=True,
+                   center=(sx, -0.22, z0 + 0.84))
 
-    # Ornate curved lotus-arch backrest
-    toon.box((1.56, 0.20, 1.65), center=(0, 0.62, z0 + 1.15), col_fn=C_GOLD, bevel=0.05)
-    toon.box((1.24, 0.24, 1.28), center=(0, 0.58, z0 + 1.12), col_fn=C_CRIMSON, bevel=0.04)
-    # Golden lotus sunburst halo behind the crown
-    toon.lathe([(0.72, -0.08), (0.82, 0.0), (0.72, 0.08)], seg=16,
-               col_fn=lambda co, n: lerp_rgb(C_GOLD, C_GOLD_HI, 0.5 + 0.5 * max(0, n.y)),
-               wobble=0.14, wobble_freq=10, cap_bottom=True, cap_top=True,
-               center=(0, 0.62, z0 + 2.02), axis_angle=('X', math.pi * 0.5))
+    # Ornate curved lotus-arch backrest with flanking finial pillars
+    toon.box((1.58, 0.20, 1.62), center=(0, 0.62, z0 + 1.14), col_fn=C_GOLD, bevel=0.05)
+    toon.box((1.24, 0.24, 1.24), center=(0, 0.58, z0 + 1.10), col_fn=C_CRIMSON, bevel=0.04)
+    for sx in (-0.78, 0.78):
+        toon.prism_along((sx, 0.62, z0 + 0.50), (sx, 0.62, z0 + 1.98), 0.075, 0.06, seg=8, col_fn=C_GOLD)
+        add_kalasa(toon, (sx, 0.62, z0 + 1.95), scale=0.32)
+
+    # Crisp elevated lotus sunburst aureole (prabhavali) sitting cleanly above backrest
+    hz = z0 + 2.04
+    toon.lathe([(0.56, -0.06), (0.64, 0.0), (0.56, 0.06)], seg=16,
+               col_fn=C_CRIMSON, cap_bottom=True, cap_top=True,
+               center=(0, 0.64, hz), axis_angle=('X', math.pi * 0.5))
+    toon.lathe([(0.64, -0.05), (0.72, 0.0), (0.64, 0.05)], seg=24,
+               col_fn=lambda co, n: lerp_rgb(C_GOLD, C_GOLD_HI, 0.5 + 0.5 * max(0, n.z)),
+               wobble=0.14, wobble_freq=12, cap_bottom=True, cap_top=True,
+               center=(0, 0.66, hz), axis_angle=('X', math.pi * 0.5))
+    # Radiating crisp golden sun-petals around upper arc
+    for i in range(9):
+        ang = math.radians(-10 + i * 25)
+        ca, sa = math.cos(ang), math.sin(ang)
+        p0 = (ca * 0.58, 0.64, hz + sa * 0.58)
+        p1 = (ca * 0.96, 0.64, hz + sa * 0.96)
+        toon.prism_along(p0, p1, 0.065, 0.015, seg=6, col_fn=C_GOLD_HI)
 
     # Tall golden pole & royal parasol (chhatra)
-    toon.prism_along((0, 0.66, z0 + 0.4), (0, 0.66, z0 + 3.05), 0.04, 0.035, seg=8, col_fn=C_GOLD)
-    ch_prof = [(0.92, 0.0), (0.86, 0.08), (0.64, 0.22), (0.32, 0.36), (0.04, 0.44)]
+    toon.prism_along((0, 0.72, z0 + 0.4), (0, 0.72, z0 + 3.25), 0.04, 0.035, seg=8, col_fn=C_GOLD)
+    ch_prof = [(0.96, 0.0), (0.88, 0.08), (0.66, 0.22), (0.34, 0.36), (0.04, 0.46)]
     toon.lathe(ch_prof, seg=16, col_fn=lambda co, n: C_GOLD if (int(math.atan2(co.y, co.x) * 4) % 2 == 0) else C_CRIMSON,
-               wobble=0.03, wobble_freq=12, cap_bottom=True, cap_top=True, center=(0, 0.50, z0 + 2.75))
-    add_kalasa(toon, (0, 0.50, z0 + 3.16), scale=0.42)
+               wobble=0.03, wobble_freq=12, cap_bottom=True, cap_top=True, center=(0, 0.52, z0 + 2.98))
+    add_kalasa(toon, (0, 0.52, z0 + 3.40), scale=0.44)
 
     export_parts("throne_royal", [toon])
 
@@ -833,11 +893,10 @@ def build_lotus_platform():
             ang = (2.0 * math.pi * i) / count + phase
             ca, sa = math.cos(ang), math.sin(ang)
             def pos(u, v):
-                # v along length (0 base -> 1 tip), u across width (0..1)
                 uu = (u - 0.5) * 2.0
-                prof_w = math.sin(v * math.pi * 0.92) ** 0.75 * (1.0 - v * 0.18)
+                prof_w = math.sin(v * math.pi * 0.92) ** 0.72 * (1.0 - v * 0.14)
                 x_local = uu * width * prof_w
-                cup = (uu * uu) * 0.16 * width * (1.0 - v * 0.4)
+                cup = (uu * uu) * 0.16 * width * (1.0 - v * 0.35)
                 arch = math.sin(v * math.pi * 0.85) * length * 0.18
                 y_local = v * length * math.cos(tilt)
                 z_local = v * length * math.sin(tilt) + arch + cup
@@ -845,18 +904,23 @@ def build_lotus_platform():
                 return (rr * ca - x_local * sa, rr * sa + x_local * ca, z0 + z_local)
             def pcol(co, n):
                 dist_r = math.hypot(co.x, co.y)
-                t = max(0.0, min(1.0, (dist_r - base_r) / max(length * 0.8, 0.1)))
+                t = max(0.0, min(1.0, (dist_r - base_r) / max(length * 0.82, 0.1)))
                 return lerp_rgb(col_base, col_tip, t)
-            toon.grid_patch(5, 5, pos, col_fn=pcol, double_sided=True)
+            toon.grid_patch(6, 5, pos, col_fn=pcol, double_sided=True, thickness=0.045)
 
     # Outer wide spreading petals + inner upright cupped petals
-    add_petal_ring(12, 0.98, 2.35, 0.68, 0.08, 12.0, C_LOTUS_OUT, C_LOTUS_TIP, phase=0.0)
-    add_petal_ring(10, 0.95, 1.75, 0.56, 0.22, 34.0, C_LOTUS_IN, C_LOTUS_TIP, phase=0.31)
-    # Golden lotus seed-pod center platform (karnika)
+    add_petal_ring(12, 0.98, 2.38, 0.70, 0.08, 11.0, C_LOTUS_OUT, C_LOTUS_TIP, phase=0.0)
+    add_petal_ring(10, 0.95, 1.76, 0.58, 0.22, 33.0, C_LOTUS_IN, C_LOTUS_TIP, phase=0.31)
+    # Golden lotus seed-pod center platform (karnika) with golden seed bead rim
     toon.lathe([
-        (1.02, 0.0), (1.22, 0.24), (1.28, 0.46), (1.16, 0.58), (0.85, 0.60)
-    ], seg=20, col_fn=lambda co, n: lerp_rgb(C_GOLD_DK, C_GOLD_HI, 0.45 + 0.55 * max(0, n.z)),
+        (1.02, 0.0), (1.22, 0.24), (1.30, 0.46), (1.18, 0.58), (0.88, 0.60)
+    ], seg=24, col_fn=lambda co, n: lerp_rgb(C_GOLD_DK, C_GOLD_HI, 0.45 + 0.55 * max(0, n.z)),
         cap_bottom=True, cap_top=True)
+    for i in range(12):
+        a = (2.0 * math.pi * i) / 12.0
+        toon.lathe([(0.05, 0.58), (0.08, 0.63), (0.03, 0.67)], seg=8,
+                   col_fn=C_CREAM, cap_bottom=True, cap_top=True,
+                   center=(math.cos(a) * 0.98, math.sin(a) * 0.98, 0.0))
 
     export_parts("lotus_platform", [toon])
 
@@ -880,6 +944,472 @@ def build_arena_banner():
     export_parts("arena_banner", [toon])
 
 
+def build_arena_stands():
+    """Tiered carved sandstone amphitheater seating module with red parapet,
+    bollard posts & striped festival canopy awning."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+
+    w = 3.9
+    # Three stepped sandstone seating tiers rising toward +Y (away from arena pit at -Y)
+    for ti in range(3):
+        ty = -0.9 + ti * 1.05
+        tz = ti * 0.72
+        h = 0.72 + tz
+        stone.box((w, 1.12, h), center=(0, ty, h * 0.5),
+                  col_fn=lambda co, n: lerp_rgb(C_STONE_DK, C_WHITE, 0.65 + 0.22 * max(0, n.z)),
+                  bevel=0.04, uv_scale=0.35)
+        # Cushion / step lip trim
+        toon.box((w + 0.08, 0.24, 0.10), center=(0, ty - 0.48, h + 0.02),
+                 col_fn=C_CREAM if ti < 2 else C_RED, bevel=0.02)
+
+    # Back moulded balustrade wall + royal crimson festoon cloth drape
+    by = 1.72
+    bz = 2.16
+    stone.box((w + 0.06, 0.34, 1.15), center=(0, by, bz + 0.58),
+              col_fn=C_WHITE, bevel=0.03, uv_scale=0.4)
+    toon.box((w + 0.16, 0.42, 0.14), center=(0, by, bz + 1.18), col_fn=C_RED, bevel=0.02)
+    toon.box((w + 0.12, 0.36, 0.08), center=(0, by, bz + 1.29), col_fn=C_GOLD, bevel=0.012)
+    # Front crimson festoon drape along top balustrade
+    toon.box((w - 0.2, 0.08, 0.48), center=(0, by - 0.19, bz + 0.72), col_fn=C_CRIMSON, bevel=0.015)
+    toon.box((w - 0.18, 0.10, 0.07), center=(0, by - 0.19, bz + 0.48), col_fn=C_GOLD, bevel=0.01)
+
+    # Corner brass awning poles + striped royal crimson/cream canopy roof
+    for sx in (-1.75, 1.75):
+        toon.prism_along((sx, by, bz + 1.2), (sx, by, bz + 2.85), 0.05, 0.04, seg=8, col_fn=C_GOLD_DK)
+        toon.prism_along((sx, 0.25, bz + 0.02), (sx, 0.25, bz + 2.35), 0.045, 0.038, seg=8, col_fn=C_GOLD_DK)
+        add_kalasa(toon, (sx, by, bz + 2.83), scale=0.35)
+    def canopy_pos(u, v):
+        x = (u - 0.5) * (w + 0.35)
+        y = 0.05 + v * 1.95
+        sag = -0.14 * math.sin(v * math.pi)
+        z = bz + 2.32 + v * 0.58 + sag
+        return (x, y, z)
+    def ccol(co, n):
+        band = int((co.x + 4.0) * 1.8) % 2
+        return C_RED if band == 0 else C_CREAM
+    toon.grid_patch(5, 8, canopy_pos, col_fn=ccol, double_sided=True, thickness=0.06)
+
+    export_parts("arena_stands", [stone, toon])
+
+
+def build_arena_dais():
+    """Carved royal pedestal dais supporting Kamsa's arena viewing pavilion."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+
+    # Main carved sandstone base block
+    stone.box((6.8, 4.4, 2.0), center=(0, 0, 1.0),
+              col_fn=lambda co, n: lerp_rgb(C_STONE_DK, C_WHITE, 0.68 + 0.2 * max(0, n.z)),
+              bevel=0.05, uv_scale=0.32)
+    # Upper cornice & lower plinth band
+    toon.box((7.3, 4.9, 0.22), center=(0, 0, 1.98), col_fn=C_RED, bevel=0.03)
+    toon.box((7.1, 4.7, 0.12), center=(0, 0, 2.13), col_fn=C_GOLD, bevel=0.02)
+    toon.box((7.2, 4.8, 0.28), center=(0, 0, 0.14), col_fn=C_STONE_DK, bevel=0.03)
+
+    # Central crimson royal banner drape hanging down the front (-Y)
+    toon.box((2.1, 0.12, 1.55), center=(0, -2.23, 1.12), col_fn=C_CRIMSON, bevel=0.02)
+    toon.box((2.24, 0.14, 0.12), center=(0, -2.24, 0.36), col_fn=C_GOLD, bevel=0.015)
+    # Golden lotus medallion on drape
+    toon.lathe([(0.36, -0.05), (0.45, 0.0), (0.36, 0.05)], seg=24,
+               col_fn=C_GOLD_HI, wobble=0.07, wobble_freq=12, cap_bottom=True, cap_top=True,
+               center=(0, -2.30, 1.15), axis_angle=('X', math.pi * 0.5))
+
+    # Flanking front stone staircases with gold-capped balustrades
+    for sx in (-2.05, 2.05):
+        for si in range(5):
+            sz = (si + 1) * 0.36
+            sy = -3.3 + si * 0.28
+            stone.box((1.35, 0.34, sz), center=(sx, sy, sz * 0.5), col_fn=C_WHITE, bevel=0.02)
+        for bx in (-0.72, 0.72):
+            toon.box((0.18, 1.45, 0.55), center=(sx + bx, -2.8, 0.65),
+                     rot=(-0.55, 0, 0), col_fn=C_RED, bevel=0.02)
+            toon.box((0.26, 0.26, 0.92), center=(sx + bx, -3.4, 0.46), col_fn=C_CREAM, bevel=0.02)
+            add_kalasa(toon, (sx + bx, -3.4, 0.92), scale=0.35)
+
+    # Corner carved pilasters
+    for sx in (-3.32, 3.32):
+        for sy in (-2.12, 2.12):
+            toon.prism_along((sx, sy, 0.22), (sx, sy, 1.92), 0.20, 0.17, seg=8, col_fn=C_CREAM)
+
+    export_parts("arena_dais", [stone, toon])
+
+
+def build_prison_wall():
+    """Heavy carved ashlar stone dungeon wall bay with pilaster buttresses & cornice."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+
+    # Main ashlar stone wall slab (width 8.0m, height 6.0m, depth 0.9m)
+    stone.box((8.0, 0.88, 6.0), center=(0, 0, 3.0),
+              col_fn=lambda co, n: lerp_rgb(C_CAVE_DK, C_STONE_DK, 0.42 + 0.25 * (co.z / 6.0)),
+              bevel=0.04, uv_scale=0.36)
+    # Dark damp base plinth
+    toon.box((8.08, 1.12, 0.65), center=(0, 0, 0.325), col_fn=C_CAVE_DK, bevel=0.04)
+    # Horizontal mid-course string moulding & heavy upper cornice
+    toon.box((8.08, 1.06, 0.22), center=(0, 0, 2.65), col_fn=C_SLATE, bevel=0.03)
+    toon.box((8.16, 1.24, 0.38), center=(0, 0, 5.82), col_fn=C_SLATE, bevel=0.04)
+    # Two projecting carved stone pilaster buttresses framing the bay
+    for sx in (-3.65, 3.65):
+        stone.box((0.68, 1.28, 6.0), center=(sx, -0.06, 3.0),
+                  col_fn=lambda co, n: lerp_rgb(C_CAVE_DK, C_STONE_DK, 0.55), bevel=0.04, uv_scale=0.35)
+        toon.box((0.86, 1.42, 0.26), center=(sx, -0.06, 5.55), col_fn=C_CAVE, bevel=0.03)
+        toon.box((0.82, 1.40, 0.42), center=(sx, -0.06, 0.21), col_fn=C_CAVE_DK, bevel=0.03)
+
+    # Subtle decorative carved wall-arch recess relief on front face (-Y)
+    for sx in (-2.0, 2.0):
+        toon.box((1.35, 0.14, 2.0), center=(sx, -0.45, 1.55), col_fn=C_CAVE_DK, bevel=0.02)
+        toon.box((1.55, 0.18, 0.16), center=(sx, -0.46, 2.58), col_fn=C_CAVE, bevel=0.02)
+    # Wrought iron hanging shackle ring detail
+    toon.lathe([(0.12, -0.02), (0.15, 0.0), (0.12, 0.02)], seg=10,
+               col_fn=C_IRON, cap_bottom=True, cap_top=True,
+               center=(-2.0, -0.54, 1.7), axis_angle=('X', math.pi * 0.5))
+
+    export_parts("prison_wall", [stone, toon])
+
+
+def build_prison_door():
+    """Arched heavy iron-bound studded dungeon door with stone voussoir surround."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+
+    # Carved thick stone door jambs
+    for sx in (-1.02, 1.02):
+        stone.box((0.36, 0.52, 2.55), center=(sx, 0, 1.275),
+                  col_fn=C_CAVE, bevel=0.03, uv_scale=0.4)
+    # Arched stone voussoir ring overhead
+    for k in range(7):
+        t = k / 6.0
+        ang = math.pi * (0.08 + 0.84 * t)
+        ax = math.cos(ang) * 1.02
+        az = 2.48 + math.sin(ang) * 0.76
+        stone.box((0.38, 0.56, 0.30), center=(ax, 0, az),
+                  rot=(0, -(ang - math.pi * 0.5), 0),
+                  col_fn=C_STONE_DK if k % 2 == 0 else C_CAVE, bevel=0.03)
+    # Heavy planked wooden door panel
+    toon.box((1.72, 0.28, 2.48), center=(0, 0.04, 1.24), col_fn=C_WOOD_DK, bevel=0.02)
+    toon.box((1.48, 0.26, 0.65), center=(0, 0.04, 2.66), col_fn=C_WOOD_DK, bevel=0.03)
+    for px in (-0.56, -0.28, 0.0, 0.28, 0.56):
+        toon.box((0.035, 0.30, 2.44), center=(px, 0.02, 1.22), col_fn=C_WOOD)
+    # Iron strap hinges, lock bar & studs
+    for iz in (0.58, 1.48, 2.24):
+        toon.box((1.76, 0.34, 0.14), center=(0, -0.02, iz), col_fn=C_IRON, bevel=0.015)
+        for sx in (-0.7, -0.35, 0.0, 0.35, 0.7):
+            toon.box((0.07, 0.38, 0.07), center=(sx, -0.03, iz), col_fn=C_IRON_LT, bevel=0.01)
+    # Twin iron ring knockers & central padlock bar
+    for sx in (-0.28, 0.28):
+        toon.lathe([(0.09, -0.025), (0.12, 0.0), (0.09, 0.025)], seg=10,
+                   col_fn=C_IRON_LT, cap_bottom=True, cap_top=True,
+                   center=(sx, -0.18, 1.26), axis_angle=('X', math.pi * 0.5))
+    toon.box((0.28, 0.16, 0.30), center=(0, -0.20, 1.48), col_fn=C_GOLD_DK, bevel=0.02)
+
+    export_parts("prison_door", [stone, toon])
+
+
+def build_prison_window():
+    """Arched stone-framed iron-barred dungeon window with glowing moonlight pane."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+    em = MeshPart("emissive")
+
+    # Glowing moonlight glass backdrop
+    em.box((1.88, 0.08, 1.42), center=(0, 0.14, 0.02), col_fn=C_MOON)
+    em.box((1.42, 0.08, 0.62), center=(0, 0.14, 0.86), col_fn=C_MOON)
+
+    # Thick stone sill & jamb frame
+    stone.box((2.58, 0.56, 0.24), center=(0, -0.04, -0.78), col_fn=C_CAVE, bevel=0.03)
+    for sx in (-1.08, 1.08):
+        stone.box((0.34, 0.46, 1.46), center=(sx, 0, 0.04), col_fn=C_CAVE, bevel=0.03)
+    # Arched stone top voussoirs
+    for k in range(7):
+        t = k / 6.0
+        ang = math.pi * (0.08 + 0.84 * t)
+        ax = math.cos(ang) * 1.08
+        az = 0.72 + math.sin(ang) * 0.72
+        stone.box((0.38, 0.50, 0.28), center=(ax, 0, az),
+                  rot=(0, -(ang - math.pi * 0.5), 0),
+                  col_fn=C_STONE_DK if k % 2 == 0 else C_CAVE, bevel=0.03)
+
+    # Heavy wrought-iron vertical bars + horizontal crossbars
+    for i in range(5):
+        bx = -0.68 + i * 0.34
+        top_z = 0.74 + math.sqrt(max(0.0, 1.0 - (bx / 1.02) ** 2)) * 0.62
+        toon.prism_along((bx, 0.0, -0.68), (bx, 0.0, top_z), 0.048, 0.048, seg=8, col_fn=C_IRON)
+    for bz in (-0.18, 0.46):
+        toon.prism_along((-0.94, -0.02, bz), (0.94, -0.02, bz), 0.04, 0.04, seg=8, col_fn=C_IRON)
+
+    export_parts("prison_window", [stone, toon, em])
+
+
+def build_hall_wall():
+    """Grand royal marble audience hall backdrop with triple recessed pointed arches,
+    carved pilasters, gilded medallions, crimson drapes & ornate cornice."""
+    stone = MeshPart("stone")
+    toon = MeshPart("toon")
+
+    # Main carved marble wall (24m x 8.2m)
+    stone.box((24.0, 0.9, 8.2), center=(0, 0, 4.1),
+              col_fn=lambda co, n: lerp_rgb(C_STONE, C_WHITE, 0.72 + 0.18 * (co.z / 8.2)),
+              bevel=0.04, uv_scale=0.22)
+    # Marble dado plinth & stepped top cornice
+    toon.box((24.2, 1.15, 0.95), center=(0, -0.04, 0.475), col_fn=C_STONE, bevel=0.04)
+    toon.box((24.2, 1.18, 0.14), center=(0, -0.06, 0.98), col_fn=C_GOLD, bevel=0.02)
+    toon.box((24.2, 1.38, 0.36), center=(0, -0.10, 7.62), col_fn=C_RED, bevel=0.03)
+    toon.box((24.2, 1.24, 0.22), center=(0, -0.08, 7.92), col_fn=C_GOLD, bevel=0.025)
+    toon.box((24.2, 1.48, 0.28), center=(0, -0.12, 8.15), col_fn=C_MARBLE, bevel=0.03)
+
+    # Five grand recessed arched bays with crimson velvet panels behind the throne & flanks
+    bays = [(-8.0, 3.0, 5.2), (-4.0, 2.7, 4.8), (0.0, 3.7, 5.8), (4.0, 2.7, 4.8), (8.0, 3.0, 5.2)]
+    for bx, bw, bh in bays:
+        is_center = abs(bx) < 0.1
+        # Deep arched niche backing
+        toon.box((bw, 0.18, bh), center=(bx, -0.42, 0.98 + bh * 0.5),
+                 col_fn=C_CRIMSON if is_center else lerp_rgb(C_TEAL, C_SLATE, 0.35), bevel=0.02)
+        # Gold border surround jambs
+        for sx in (-bw * 0.5 - 0.14, bw * 0.5 + 0.14):
+            toon.box((0.26, 0.32, bh + 0.15), center=(bx + sx, -0.46, 0.98 + bh * 0.5),
+                     col_fn=C_GOLD, bevel=0.03)
+        # Stepped pointed arch hood over each bay
+        top_z = 0.98 + bh
+        toon.box((bw + 0.56, 0.34, 0.22), center=(bx, -0.48, top_z + 0.10), col_fn=C_CREAM, bevel=0.025)
+        toon.box((bw * 0.78, 0.36, 0.22), center=(bx, -0.48, top_z + 0.30), col_fn=C_GOLD, bevel=0.025)
+        toon.box((bw * 0.44, 0.38, 0.20), center=(bx, -0.49, top_z + 0.48), col_fn=C_RED, bevel=0.025)
+        # Golden lotus medallion hanging above the arch crest
+        toon.lathe([(0.34, -0.05), (0.42, 0.0), (0.34, 0.05)], seg=14,
+                   col_fn=C_GOLD_HI, wobble=0.14, wobble_freq=10, cap_bottom=True, cap_top=True,
+                   center=(bx, -0.50, top_z + 0.92 if not is_center else top_z + 0.74),
+                   axis_angle=('X', math.pi * 0.5))
+
+    # Flanking carved marble wall pilasters between bays
+    for px in (-10.0, -6.0, -2.35, 2.35, 6.0, 10.0):
+        add_lotus_pillar(stone, toon, (px, -0.52, 0.0), height=7.42, radius=0.22)
+
+    export_parts("hall_wall", [stone, toon])
+
+
+def build_cave_rock():
+    """Sculpted faceted layered cavern wall formation with warm mossy strata."""
+    toon = MeshPart("toon")
+
+    # Main jagged back massif + two flanking buttress pillars
+    specs = [
+        ((0.0, 0.2, 0.0), (2.2, 1.5, 4.4), 0.12),
+        ((-1.4, -0.25, 0.0), (1.3, 1.15, 3.3), -0.18),
+        ((1.35, -0.15, 0.0), (1.4, 1.2, 3.6), 0.22),
+        ((0.2, -0.55, 0.0), (1.1, 0.8, 1.7), 0.05),
+    ]
+    for idx, (pos, sz, rz) in enumerate(specs):
+        sx, sy, szh = sz
+        prof = [
+            (1.18, 0.0),
+            (1.12, szh * 0.28),
+            (0.96, szh * 0.58),
+            (0.76, szh * 0.84),
+            (0.32, szh),
+        ]
+        def rcol(co, n, i=idx, h=szh):
+            t = max(0.0, min(1.0, co.z / max(h, 0.1)))
+            base = lerp_rgb(C_CAVE_DK, C_CAVE, 0.3 + 0.65 * max(0, n.z) + 0.15 * t)
+            if t > 0.72 and n.z > 0.35:
+                return lerp_rgb(base, C_CAVE_MOSS, 0.45)
+            return base
+        toon.lathe(prof, seg=9, col_fn=rcol, wobble=0.18, wobble_freq=3 + (idx % 2),
+                   phase=rz + idx * 0.7, cap_bottom=True, cap_top=True,
+                   center=pos, scale_xy=(sx * 0.75, sy * 0.75))
+
+    export_parts("cave_rock", [toon])
+
+
+def build_cave_arch():
+    """Overhanging ribbed cavern ceiling arch span with hanging tapered stalactites."""
+    toon = MeshPart("toon")
+
+    # Curved vault arch blocks forming a dramatic cave roof frame
+    for k in range(11):
+        t = k / 10.0
+        ang = math.pi * (0.04 + 0.92 * t)
+        ax = math.cos(ang) * 9.5
+        az = math.sin(ang) * 4.2 + 3.0
+        w = 2.6 + 0.4 * math.sin(k * 1.7)
+        d = 2.8 + 0.5 * math.cos(k * 2.1)
+        h = 1.65 + 0.25 * math.sin(k * 2.9)
+        toon.box((w, d, h), center=(ax, -0.4 * math.sin(k * 1.3), az),
+                 rot=(0.06 * math.cos(k), -(ang - math.pi * 0.5) * 0.72, 0.1 * math.sin(k * 2)),
+                 col_fn=lambda co, n: lerp_rgb(C_CAVE_DK, C_CAVE, 0.35 + 0.4 * max(0, -n.z)),
+                 bevel=0.22)
+        # Tapered hanging stalactite clusters
+        if k % 2 == 1:
+            slen = 1.65 + 0.85 * (k % 3) * 0.5
+            toon.prism_along((ax, -0.35, az - h * 0.32), (ax + 0.1 * math.sin(k), -0.35, az - h * 0.32 - slen),
+                             0.36, 0.045, seg=7, col_fn=C_CAVE)
+            toon.prism_along((ax + 0.65, 0.2, az - h * 0.28), (ax + 0.62, 0.2, az - h * 0.28 - slen * 0.68),
+                             0.24, 0.035, seg=6, col_fn=C_CAVE_DK)
+
+    export_parts("cave_arch", [toon])
+
+
+def build_cloud_puff():
+    """Soft stylized flat-bottomed layered cumulus cloud island for heaven scenes."""
+    toon = MeshPart("toon")
+
+    # Broad flat bottom cushion + three soft billowy domes stacked organically
+    domes = [
+        ((0.0, 0.0, 0.0), 1.45, 0.62, 1.15),
+        ((-0.95, 0.12, -0.04), 0.92, 0.48, 0.85),
+        ((0.92, -0.08, -0.02), 0.98, 0.52, 0.88),
+        ((0.12, 0.28, 0.16), 0.88, 0.54, 0.76),
+    ]
+    for idx, (pos, rx, hz, ry) in enumerate(domes):
+        prof = [
+            (0.92, -0.18),
+            (1.02, 0.0),
+            (0.98, hz * 0.36),
+            (0.76, hz * 0.72),
+            (0.40, hz * 0.94),
+            (0.06, hz),
+        ]
+        def ccol(co, n):
+            if n.z < -0.15:
+                return C_CLOUD_BOT
+            t = max(0.0, min(1.0, (co.z + 0.15) / 0.85))
+            return lerp_rgb(C_CLOUD_MID, C_CLOUD_TOP, t * 0.7 + 0.3 * max(0, n.z))
+        toon.lathe(prof, seg=14, col_fn=ccol, wobble=0.06, wobble_freq=5,
+                   phase=idx * 0.9, cap_bottom=True, cap_top=True,
+                   center=pos, scale_xy=(rx, ry))
+
+    export_parts("cloud_puff", [toon])
+
+
+def build_tree_kadamba():
+    """Hero sculpted Kadamba tree with flared roots, twisting trunk, spreading
+    boughs, lush layered foliage clusters & golden spherical blossoms."""
+    wood = MeshPart("wood")
+    toon = MeshPart("toon")
+
+    # Flared gnarled root base + slightly curving tapered trunk
+    trunk_prof = [
+        (0.56, 0.0),
+        (0.42, 0.22),
+        (0.28, 0.65),
+        (0.24, 1.45),
+        (0.20, 2.35),
+        (0.16, 3.05),
+    ]
+    wood.lathe(trunk_prof, seg=10,
+               col_fn=lambda co, n: lerp_rgb(C_WOOD_DK, C_WHITE, 0.65 + 0.25 * max(0, n.z)),
+               wobble=0.08, wobble_freq=5, u_rep=2.0, v_scale=2.0, cap_bottom=True, cap_top=True)
+    # 4 buttress root flares hugging ground
+    for i in range(4):
+        ang = i * math.pi * 0.5 + 0.4
+        p0 = (math.cos(ang) * 0.22, math.sin(ang) * 0.22, 0.48)
+        p1 = (math.cos(ang) * 0.62, math.sin(ang) * 0.62, -0.02)
+        wood.prism_along(p0, p1, 0.14, 0.06, seg=6, col_fn=C_WHITE)
+
+    # 5 spreading boughs radiating up into the canopy
+    boughs = [
+        ((0, 0, 2.35), (1.35, 0.45, 3.65), 0.14, 0.06),
+        ((0, 0, 2.45), (-1.25, 0.55, 3.72), 0.14, 0.06),
+        ((0, 0, 2.55), (0.35, -1.25, 3.68), 0.13, 0.06),
+        ((0, 0, 2.40), (-0.45, 1.18, 3.55), 0.13, 0.055),
+        ((0, 0, 2.85), (0.08, 0.05, 4.45), 0.12, 0.05),
+    ]
+    for p0, p1, r0, r1 in boughs:
+        wood.prism_along(p0, p1, r0, r1, seg=7, col_fn=C_WHITE)
+
+    # Lush multi-tiered cel-shaded canopy cloud puffs
+    clusters = [
+        ((0.0, 0.0, 4.55), 1.48, 1.12, 0.92),
+        ((1.42, 0.42, 3.85), 1.18, 0.95, 0.85),
+        ((-1.34, 0.52, 3.92), 1.22, 0.96, 0.88),
+        ((0.36, -1.26, 3.86), 1.15, 0.90, 0.82),
+        ((-0.44, 1.22, 3.75), 1.12, 0.88, 0.80),
+        ((0.92, -0.78, 4.28), 0.96, 0.78, 0.72),
+        ((-0.88, -0.68, 4.35), 0.98, 0.80, 0.74),
+        ((0.0, 0.0, 5.22), 1.05, 0.82, 0.78),
+    ]
+    for idx, (pos, rx, hz, ry) in enumerate(clusters):
+        prof = [
+            (0.62, -hz * 0.42),
+            (0.98, -hz * 0.12),
+            (1.04, hz * 0.18),
+            (0.84, hz * 0.55),
+            (0.45, hz * 0.84),
+            (0.08, hz * 0.95),
+        ]
+        def lcol(co, n, zc=pos[2], hh=hz):
+            t = max(0.0, min(1.0, (co.z - (zc - hh * 0.4)) / max(hh * 1.35, 0.1)))
+            if t < 0.35:
+                return lerp_rgb(C_LEAF_DK, C_LEAF_MID, t / 0.35)
+            return lerp_rgb(C_LEAF_MID, C_LEAF_LT, (t - 0.35) / 0.65)
+        toon.lathe(prof, seg=12, col_fn=lcol, wobble=0.14, wobble_freq=5,
+                   phase=idx * 0.8, cap_bottom=True, cap_top=True,
+                   center=pos, scale_xy=(rx, ry))
+
+    # Signature golden-saffron spherical Kadamba blossoms clearly visible on silhouette!
+    blossoms = [
+        (2.05, -0.38, 3.70), (-1.92, -0.45, 3.78), (0.98, -1.78, 3.65),
+        (-1.05, -1.52, 4.25), (1.38, 0.92, 4.35), (-1.28, 1.15, 4.18),
+        (0.32, -0.92, 5.38), (-0.52, -0.68, 5.18), (2.28, 0.58, 4.05),
+        (-2.12, 0.68, 4.12), (0.05, -1.88, 4.18), (1.58, -1.18, 4.38),
+    ]
+    for bx, by, bz in blossoms:
+        toon.lathe([(0.04, -0.15), (0.15, -0.07), (0.18, 0.02), (0.13, 0.12), (0.03, 0.16)],
+                   seg=8, col_fn=lambda co, n: lerp_rgb(C_SAFFRON, C_GOLD_HI, 0.5 + 0.5 * max(0, n.z)),
+                   cap_bottom=True, cap_top=True, center=(bx, by, bz))
+
+    export_parts("tree_kadamba", [wood, toon])
+
+
+def build_rock_boulder():
+    """Clean faceted stylized sandstone boulder cluster with mossy top cap."""
+    toon = MeshPart("toon")
+    specs = [
+        ((0.0, 0.0, 0.0), 0.78, 0.68, 0.0),
+        ((0.55, -0.22, 0.0), 0.44, 0.42, 0.8),
+        ((-0.48, 0.25, 0.0), 0.36, 0.34, 1.7),
+    ]
+    for pos, r, h, ph in specs:
+        prof = [(r * 1.08, 0.0), (r * 1.02, h * 0.35), (r * 0.78, h * 0.76), (r * 0.32, h)]
+        def bcol(co, n, hh=h):
+            t = max(0.0, min(1.0, co.z / max(hh, 0.05)))
+            base = lerp_rgb(C_STONE_DK, C_STONE, 0.45 + 0.45 * max(0, n.z))
+            if t > 0.72 and n.z > 0.35:
+                return lerp_rgb(base, C_MOSS, 0.55)
+            return base
+        toon.lathe(prof, seg=7, col_fn=bcol, wobble=0.14, wobble_freq=3, phase=ph,
+                   cap_bottom=True, cap_top=True, center=pos)
+    export_parts("rock_boulder", [toon])
+
+
+def build_torch_brazier():
+    """Forged iron & brass fire brazier tripod bowl with glowing ember bed."""
+    toon = MeshPart("toon")
+    em = MeshPart("emissive")
+
+    # Ring foot base + 3 curved forged tripod legs
+    toon.lathe([(0.34, 0.0), (0.36, 0.05), (0.28, 0.08)], seg=12, col_fn=C_IRON, cap_bottom=True, cap_top=True)
+    for i in range(3):
+        a = (2.0 * math.pi * i) / 3.0
+        p0 = (math.cos(a) * 0.32, math.sin(a) * 0.32, 0.04)
+        p1 = (math.cos(a) * 0.14, math.sin(a) * 0.14, 0.58)
+        p2 = (math.cos(a) * 0.36, math.sin(a) * 0.36, 1.04)
+        toon.prism_along(p0, p1, 0.04, 0.036, seg=6, col_fn=C_IRON)
+        toon.prism_along(p1, p2, 0.036, 0.03, seg=6, col_fn=C_IRON_LT)
+
+    # Brass collar ring + flared iron fire bowl
+    toon.lathe([(0.20, 0.54), (0.24, 0.58), (0.20, 0.62)], seg=12, col_fn=C_GOLD, cap_bottom=True, cap_top=True)
+    bowl = [(0.16, 0.88), (0.32, 0.94), (0.46, 1.08), (0.48, 1.15), (0.42, 1.16), (0.36, 1.04)]
+    toon.lathe(bowl, seg=14, col_fn=lambda co, n: C_GOLD_DK if co.z > 1.09 else C_IRON,
+               cap_bottom=True, cap_top=False)
+
+    # Glowing ember mound inside bowl
+    em.lathe([(0.38, 1.06), (0.28, 1.16), (0.14, 1.21), (0.02, 1.23)], seg=12,
+             col_fn=lambda co, n: lerp_rgb(C_EMBER, C_FLAME, max(0.0, (co.z - 1.06) / 0.17)),
+             cap_bottom=True, cap_top=True)
+
+    export_parts("torch_brazier", [toon, em])
+
+
 BUILDERS = {
     "hut_vraja": build_hut_vraja,
     "palace_tower": build_palace_tower,
@@ -891,6 +1421,18 @@ BUILDERS = {
     "fire_pit": build_fire_pit,
     "lotus_platform": build_lotus_platform,
     "arena_banner": build_arena_banner,
+    "arena_stands": build_arena_stands,
+    "arena_dais": build_arena_dais,
+    "prison_wall": build_prison_wall,
+    "prison_door": build_prison_door,
+    "prison_window": build_prison_window,
+    "hall_wall": build_hall_wall,
+    "cave_rock": build_cave_rock,
+    "cave_arch": build_cave_arch,
+    "cloud_puff": build_cloud_puff,
+    "tree_kadamba": build_tree_kadamba,
+    "rock_boulder": build_rock_boulder,
+    "torch_brazier": build_torch_brazier,
 }
 
 

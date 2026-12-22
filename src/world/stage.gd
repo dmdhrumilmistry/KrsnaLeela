@@ -21,7 +21,8 @@ var actors: Node3D
 var fx_root: Node3D
 var marks := {}
 var bounds := Rect2(-18, -8, 36, 16)
-var obstacles := []          # Array of Vector3(x, z, radius)
+var obstacles: Array[Vector3] = []          # Array of Vector3(x, z, radius)
+var box_obstacles: Array[Rect2] = []
 var interactables := {}      # id -> Interactable
 var location := ""
 var time_of_day := 0.3
@@ -36,6 +37,7 @@ var _shake := 0.0
 var _ambient: Array[Node] = []
 var _mat_cache := {}
 var water_mats: Array[ShaderMaterial] = []
+var _window_mats: Array[ShaderMaterial] = []
 
 
 func _ready() -> void:
@@ -104,9 +106,11 @@ func clear() -> void:
 			c.queue_free()
 	marks.clear()
 	obstacles.clear()
+	box_obstacles.clear()
 	interactables.clear()
 	_ambient.clear()
 	water_mats.clear()
+	_window_mats.clear()
 	cam_target = null
 	cam_offset = Vector3(0, 1.3, 0)
 
@@ -197,16 +201,25 @@ func _style_model_tree(node: Node, model_name: String, tint: Color, ow: float, s
 				var mname := (orig.resource_name if orig else "toon").to_lower()
 				var mopts := {"vcol_linear": true, "albedo": tint, "sway": sway, "outline": ow}
 				var tex_name := ""
+				var is_glow := false
 				if mname == "emissive":
 					mopts["emission"] = 1.0
 					mopts["outline"] = 0.0
 					mopts["albedo"] = Color.WHITE
+				elif mname == "window_glow":
+					is_glow = true
+					mopts["emission"] = smoothstep(0.65, 0.90, time_of_day)
+					mopts["outline"] = 0.0
+					mopts["albedo"] = Color(0.28, 0.22, 0.20).lerp(Color(1.0, 0.88, 0.62), mopts["emission"])
+					mopts["wg_key"] = true
 				elif mname in ["mud_wall", "wall_band", "thatch", "stone", "marble", "wood"]:
 					tex_name = tex_override if (tex_override != "" and mname in ["stone", "marble"]) else "tex_" + mname
 					mopts["uv"] = true
 				var mat := textured_material(tex_name, mopts) if (tex_name != "" and Art.has_env(tex_name)) else toon_material(mopts)
+				if is_glow and not _window_mats.has(mat):
+					_window_mats.append(mat)
 				mi.set_surface_override_material(s, mat)
-				if ow > 0.0 and mname != "emissive":
+				if ow > 0.0 and mname != "emissive" and mname != "window_glow":
 					var okey := "%s|%s|%d" % [model_name, mi.name, s]
 					if not _model_outlines.has(okey):
 						_model_outlines[okey] = _surface_outline_mesh(mesh, s)
@@ -425,7 +438,21 @@ func add_water(center: Vector3, size: Vector2, opts := {}) -> MeshInstance3D:
 
 
 func add_obstacle(pos: Vector3, r: float) -> void:
-	obstacles.append(Vector3(pos.x, pos.z, r))
+	if r <= 0.0 or is_nan(pos.x) or is_nan(pos.z) or is_inf(pos.x) or is_inf(pos.z):
+		return
+	var entry := Vector3(pos.x, pos.z, r)
+	for existing in obstacles:
+		if Vector2(existing.x - entry.x, existing.y - entry.y).length() < 0.08 and absf(existing.z - entry.z) < 0.08:
+			return
+	obstacles.append(entry)
+
+
+## Register an axis-aligned rectangular solid collider on the XZ floor.
+func add_box_obstacle(center: Vector3, size_xz: Vector2) -> void:
+	if size_xz.x <= 0.0 or size_xz.y <= 0.0 or is_nan(center.x) or is_nan(center.z):
+		return
+	var half := size_xz * 0.5
+	box_obstacles.append(Rect2(center.x - half.x, center.z - half.y, size_xz.x, size_xz.y))
 
 
 func mark(name: String) -> Vector3:
@@ -464,22 +491,122 @@ func resolve(at) -> Vector3:
 var height_fn := Callable()
 
 func ground_height(x: float, z: float) -> float:
-	return height_fn.call(x, z) if height_fn.is_valid() else 0.0
+	if is_nan(x) or is_nan(z) or is_inf(x) or is_inf(z):
+		return 0.0
+	var h: float = height_fn.call(x, z) if height_fn.is_valid() else 0.0
+	return 0.0 if (is_nan(h) or is_inf(h)) else h
 
 
-## Keep a walker inside bounds and outside obstacles.
+func _clamp_to_bounds(p: Vector3, radius: float) -> Vector3:
+	var pad_x := minf(maxf(radius, 0.0), maxf(bounds.size.x * 0.45, 0.0))
+	var pad_z := minf(maxf(radius, 0.0), maxf(bounds.size.y * 0.45, 0.0))
+	p.x = clampf(p.x, bounds.position.x + pad_x, bounds.end.x - pad_x)
+	p.z = clampf(p.z, bounds.position.y + pad_z, bounds.end.y - pad_z)
+	return p
+
+
+## Keep a walker inside bounds and outside all circular & rectangular obstacles.
+## Runs 4 relaxation iterations with post-pass bounds clamping so corners never
+## push a walker through a neighboring obstacle or outside the playable floor.
 func constrain(p: Vector3, radius := 0.35) -> Vector3:
-	p.x = clampf(p.x, bounds.position.x, bounds.end.x)
-	p.z = clampf(p.z, bounds.position.y, bounds.end.y)
-	for o in obstacles:
-		var d := Vector2(p.x - o.x, p.z - o.y)
-		var min_d: float = o.z + radius
-		if d.length() < min_d:
-			var n := d.normalized() if d.length() > 0.001 else Vector2.RIGHT
-			p.x = o.x + n.x * min_d
-			p.z = o.y + n.y * min_d
+	if is_nan(p.x) or is_nan(p.z) or is_inf(p.x) or is_inf(p.z):
+		var c := bounds.get_center()
+		return Vector3(c.x, ground_height(c.x, c.y), c.y)
+	var r := maxf(radius, 0.0)
+	p = _clamp_to_bounds(p, r)
+	for _iter in 4:
+		var moved := false
+		for o in obstacles:
+			var dx := p.x - o.x
+			var dz := p.z - o.y
+			var min_d: float = o.z + r
+			var dsq := dx * dx + dz * dz
+			if dsq < min_d * min_d:
+				var d := sqrt(dsq)
+				var nx := dx / d if d > 0.0005 else 1.0
+				var nz := dz / d if d > 0.0005 else 0.0
+				p.x = o.x + nx * min_d
+				p.z = o.y + nz * min_d
+				moved = true
+		for rect in box_obstacles:
+			var cx := clampf(p.x, rect.position.x, rect.end.x)
+			var cz := clampf(p.z, rect.position.y, rect.end.y)
+			var dx := p.x - cx
+			var dz := p.z - cz
+			var dsq := dx * dx + dz * dz
+			if dsq < r * r:
+				if dsq > 0.00001:
+					var d := sqrt(dsq)
+					p.x = cx + (dx / d) * r
+					p.z = cz + (dz / d) * r
+				else:
+					# Point lies strictly inside box: push out along shortest face
+					var dl := p.x - rect.position.x
+					var dr := rect.end.x - p.x
+					var dt := p.z - rect.position.y
+					var db := rect.end.y - p.z
+					var m := minf(minf(dl, dr), minf(dt, db))
+					if m == dl:
+						p.x = rect.position.x - r
+					elif m == dr:
+						p.x = rect.end.x + r
+					elif m == dt:
+						p.z = rect.position.y - r
+					else:
+						p.z = rect.end.y + r
+				moved = true
+		p = _clamp_to_bounds(p, r)
+		if not moved:
+			break
 	p.y = ground_height(p.x, p.z)
 	return p
+
+
+## True when `p` sits inside bounds and clear of every obstacle by `radius`.
+func is_clear(p: Vector3, radius := 0.35) -> bool:
+	var r := maxf(radius, 0.0)
+	if p.x < bounds.position.x + r or p.x > bounds.end.x - r or p.z < bounds.position.y + r or p.z > bounds.end.y - r:
+		return false
+	for o in obstacles:
+		var dx := p.x - o.x
+		var dz := p.z - o.y
+		var min_d: float = o.z + r
+		if dx * dx + dz * dz < min_d * min_d:
+			return false
+	for rect in box_obstacles:
+		var cx := clampf(p.x, rect.position.x, rect.end.x)
+		var cz := clampf(p.z, rect.position.y, rect.end.y)
+		var dx := p.x - cx
+		var dz := p.z - cz
+		if dx * dx + dz * dz < r * r:
+			return false
+	return true
+
+
+## True when no solid obstacle blocks the horizontal line segment from `a` to `b`.
+func line_clear(a: Vector3, b: Vector3, pad := 0.1) -> bool:
+	var p0 := Vector2(a.x, a.z)
+	var p1 := Vector2(b.x, b.z)
+	var seg := p1 - p0
+	var len_sq := seg.length_squared()
+	if len_sq < 0.0001:
+		return true
+	for o in obstacles:
+		var c := Vector2(o.x, o.y)
+		var t := clampf((c - p0).dot(seg) / len_sq, 0.0, 1.0)
+		var closest := p0 + seg * t
+		var r: float = maxf(o.z - pad, 0.1)
+		if closest.distance_squared_to(c) < r * r:
+			return false
+	for rect in box_obstacles:
+		var ex := rect.grow(-pad)
+		if ex.size.x <= 0.0 or ex.size.y <= 0.0:
+			ex = rect
+		for s in range(1, 8):
+			var pt := p0.lerp(p1, float(s) / 8.0)
+			if ex.has_point(pt):
+				return false
+	return true
 
 
 # --------------------------------------------------------------------------
@@ -529,6 +656,11 @@ func set_time(t: float) -> void:
 	for wm in water_mats:
 		wm.set_shader_parameter("deep", Color("2e5b73").lerp(Color("1a2747"), night))
 		wm.set_shader_parameter("shallow", Color("6a9e9b").lerp(Color("3d5585"), night))
+	var wglow := smoothstep(0.65, 0.90, t)
+	for winm in _window_mats:
+		if is_instance_valid(winm):
+			winm.set_shader_parameter("emission", wglow)
+			winm.set_shader_parameter("albedo", Color(0.28, 0.22, 0.20).lerp(Color(1.0, 0.88, 0.62), wglow))
 
 
 ## How much light falls on the world at time t (multiplies every material).
@@ -655,7 +787,9 @@ func add_interactable(id: String, at, label := "", radius := 1.4, icon := "hand"
 
 func remove_interactable(id: String) -> void:
 	if interactables.has(id):
-		interactables[id].queue_free()
+		var it = interactables[id]
+		if it and is_instance_valid(it):
+			it.queue_free()
 		interactables.erase(id)
 
 
@@ -664,6 +798,8 @@ func nearest_interactable(p: Vector3, only: Array = []) -> Interactable:
 	var bd := INF
 	for id in interactables:
 		var it: Interactable = interactables[id]
+		if it == null or not is_instance_valid(it):
+			continue
 		if not it.enabled or (not only.is_empty() and not only.has(id)):
 			continue
 		var target := it.global_position

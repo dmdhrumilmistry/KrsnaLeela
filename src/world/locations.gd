@@ -405,20 +405,26 @@ static func _pasture(s: Stage, opts: Dictionary) -> void:
 	_ground(s, {"river_z": -12.0, "river_w": 9.0, "seed": rng.seed, "grass": Color(0.58, 0.7, 0.36), "grass2": Color(0.5, 0.66, 0.34)})
 	s.bounds = Rect2(-17, -7.5, 34, 14)
 	_far_hills(s, rng, Color(0.56, 0.64, 0.5), -50, true)
-	var big := M.kadamba(77, 5.5)
-	s.add_mesh(big, Transform3D(Basis(), Vector3(-6.0, 0, -3.5)), {"sway": 0.3, "outline": 0.03})
-	s.add_obstacle(Vector3(-6.0, 0, -3.5), 0.5)
+	if s.has_model("tree_kadamba") and s.add_model("tree_kadamba", Transform3D(Basis().scaled(Vector3.ONE * 0.78), Vector3(-6.2, 0, -5.2)), {"sway": 0.22, "outline": 0.025}):
+		s.fx("sparkle", Vector3(-6.2, 3.3, -5.2), {"ambient": true, "once": false, "amount": 6, "radius": 1.7})
+	else:
+		var big := M.kadamba(77, 5.5)
+		s.add_mesh(big, Transform3D(Basis(), Vector3(-6.0, 0, -3.5)), {"sway": 0.3, "outline": 0.03})
+	s.add_obstacle(Vector3(-6.2, 0, -5.2), 0.55)
 	_scatter_trees(s, rng, 30, Rect2(-36, -26, 72, 10), Rect2())
 	_scatter_trees(s, rng, 12, Rect2(-34, -8, 14, 20), Rect2())
 	_scatter_trees(s, rng, 12, Rect2(20, -8, 14, 20), Rect2())
 	_scatter_trees(s, rng, 8, Rect2(-30, 7, 60, 6), Rect2())
 	_scatter(s, rng, func(sd): return M.bush(sd), 22, Rect2(-18, -8, 36, 16), Rect2(-12, -5, 24, 10), {"sway": 0.3}, 0.5, ["bush_1", "bush_2", "bush_3", "bush_4"])
 	_scatter(s, rng, func(sd): return M.rock(sd, 0.5), 8, Rect2(-18, -8, 36, 16), Rect2(-10, -4, 20, 8), {}, 0.45, ["rock_1", "rock_2", "rock_3"])
+	if s.has_model("rock_boulder"):
+		s.add_model("rock_boulder", Transform3D(Basis(Vector3.UP, 0.5).scaled(Vector3.ONE * 1.15), Vector3(5.2, s.ground_height(5.2, -3.4) - 0.05, -3.4)), {"outline": 0.022})
+		s.add_obstacle(Vector3(5.2, 0, -3.4), 0.85)
 	_grass_tufts(s, rng, 220, Rect2(-20, -8, 40, 18))
 	_flowers(s, rng, 110, Rect2(-20, -8, 40, 18))
 	_scatter(s, rng, func(sd): return M.lotus(), 10, Rect2(-24, -14, 48, 4), Rect2(), {"outline": 0.01}, 0.0, ["lotus_1", "lotus_2"])
 	s.marks = {
-		"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "meadow": Vector3(2, 0, 0.5), "kadamba": Vector3(-6.0, 0, -2.4),
+		"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "meadow": Vector3(2, 0, 0.5), "kadamba": Vector3(-6.2, 0, -3.9),
 		"riverbank": Vector3(0, 0, -6.6), "rock": Vector3(5, 0, -3), "grove_left": Vector3(-14, 0, 1), "grove_right": Vector3(14, 0, 1),
 		"path_west": Vector3(-16, 0, 2), "path_east": Vector3(16, 0, 2), "front": Vector3(0, 0, 4.5), "herd": Vector3(6, 0, -1),
 		"far_left": Vector3(-11, 0, -4), "far_right": Vector3(11, 0, -4),
@@ -431,9 +437,12 @@ static func _yamuna(s: Stage, opts: Dictionary) -> void:
 	_ground(s, {"river_z": -6.5, "river_w": 11.0, "seed": rng.seed, "grass": SAND.lerp(GRASS, 0.5), "grass2": SAND, "bump": 0.15, "sand": 0.1})
 	s.bounds = Rect2(-17, -2.2, 34, 9)
 	_far_hills(s, rng, Color(0.56, 0.64, 0.52), -45, false)
-	var kd := M.kadamba(13, 6.0)
-	s.add_mesh(kd, Transform3D(Basis(), Vector3(-4.5, 0, -1.2)), {"sway": 0.3, "outline": 0.03})
-	s.add_obstacle(Vector3(-4.5, 0, -1.2), 0.5)
+	if s.has_model("tree_kadamba") and s.add_model("tree_kadamba", Transform3D(Basis(Vector3.UP, 0.6).scaled(Vector3.ONE * 0.72), Vector3(-4.6, 0, -1.8)), {"sway": 0.22, "outline": 0.025}):
+		s.fx("sparkle", Vector3(-4.6, 3.1, -1.8), {"ambient": true, "once": false, "amount": 6, "radius": 1.6})
+	else:
+		var kd := M.kadamba(13, 6.0)
+		s.add_mesh(kd, Transform3D(Basis(), Vector3(-4.5, 0, -1.2)), {"sway": 0.3, "outline": 0.03})
+	s.add_obstacle(Vector3(-4.6, 0, -1.8), 0.55)
 	_scatter_trees(s, rng, 30, Rect2(-40, -24, 80, 8), Rect2())
 	_scatter_trees(s, rng, 10, Rect2(-32, 2, 12, 12), Rect2())
 	_scatter_trees(s, rng, 10, Rect2(20, 2, 12, 12), Rect2())
@@ -657,20 +666,20 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 			if not (s.has_model("palace_tower") and s.add_model("palace_tower", Transform3D(Basis(), Vector3(x, 0, -7.8)), {"tint": ptint, "tex_override": ptex, "outline": 0.028})):
 				var b := M.palace(5.0, 3.5, 2, int(x), stone, accent)
 				s.add_mesh(b, Transform3D(Basis(), Vector3(x, 0, -7.5)), {"outline": 0.03, "tex": ptex})
-			s.add_obstacle(Vector3(x, 0, -7.5), 2.5)
+			s.add_box_obstacle(Vector3(x, 0, -7.8), Vector2(5.4, 3.8))
 	else:
 		for i in 7:
 			var x := -18.0 + i * 6.0
 			if not (s.has_model("palace_tower") and s.add_model("palace_tower", Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), Vector3(x, 0, -8.0 - rng.randf_range(0, 2.0))), {"tint": ptint, "tex_override": ptex, "outline": 0.028})):
 				var b := M.palace(rng.randf_range(4.0, 5.5), 3.5, 2 + rng.randi() % 2, i, stone, accent)
 				s.add_mesh(b, Transform3D(Basis(), Vector3(x, 0, -8.0 - rng.randf_range(0, 2.0))), {"outline": 0.03})
-			s.add_obstacle(Vector3(x, 0, -8.0), 2.5)
+			s.add_box_obstacle(Vector3(x, 0, -8.0), Vector2(5.0, 3.6))
 		var main := M.palace(9.0, 5.0, 4, 99, stone.lightened(0.05), M.C_GOLD if sea else accent)
 		s.add_mesh(main, Transform3D(Basis(), Vector3(4, 0, -17)), {"outline": 0.04})
 	# Ceremonial gate
 	if s.has_model("gate_arch") and s.add_model("gate_arch", Transform3D(Basis(), Vector3(-14.0, 0, 0.5)), {"tint": ptint, "tex_override": ptex, "outline": 0.024}):
-		s.add_obstacle(Vector3(-15.65, 0, 0.5), 0.45)
-		s.add_obstacle(Vector3(-12.35, 0, 0.5), 0.45)
+		s.add_obstacle(Vector3(-15.65, 0, 0.5), 0.48)
+		s.add_obstacle(Vector3(-12.35, 0, 0.5), 0.48)
 	else:
 		for sx in [-1, 1]:
 			s.add_mesh(M.pillar(4.0, stone), Transform3D(Basis(), Vector3(-14.0 + sx * 1.6, 0, 0.5)))
@@ -680,14 +689,16 @@ static func _city(s: Stage, opts: Dictionary, sea: bool) -> void:
 		var lx := -12.5 + i * 5.0
 		if s.has_model("lamp_dipa") and s.add_model("lamp_dipa", Transform3D(Basis(), Vector3(lx, 0, -3.6)), {"outline": 0.018}):
 			s.fx("fire", Vector3(lx, 1.24, -3.6), {"ambient": true, "amount": 10, "size": 0.18, "width": 0.04, "depth": 0.04})
+			s.add_obstacle(Vector3(lx, 0, -3.6), 0.34)
 		else:
 			s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(lx, 0, -3.6)))
 	if s.has_model("arena_banner"):
 		for bx in [-10.0, 10.0]:
-			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -4.4)), {"outline": 0.02})
+			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -4.4)), {"outline": 0.02, "sway": 0.25})
+			s.add_obstacle(Vector3(bx, 0, -4.4), 0.4)
 	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 8, Rect2(-34, 2, 14, 10), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
 	_scatter(s, rng, func(sd): return M.palm(sd, 5.0) if sea else M.kadamba(sd), 8, Rect2(20, 2, 14, 10), Rect2(), {"sway": 0.3, "outline": 0.03}, 0.0, ["palm_1", "palm_2", "palm_3"] if sea else ["kadamba_1", "kadamba_2", "tamala_1"])
-
+	s.fx("sparkle", Vector3(0, 1.8, -2.5), {"ambient": true, "once": false, "amount": 8, "radius": 6.0})
 	_far_hills(s, rng, Color(0.62, 0.66, 0.6), -60)
 	s.marks = {"center": Vector3(0, 0, 0.5), "camera": Vector3(0, 0, 0.5), "gate": Vector3(-14, 0, 1.5), "street": Vector3(0, 0, 1.0),
 		"palace": Vector3(4, 0, -3.0), "left": Vector3(-10, 0, 2), "right": Vector3(10, 0, 2), "front": Vector3(0, 0, 4.0),
@@ -701,29 +712,49 @@ static func _arena(s: Stage, opts: Dictionary) -> void:
 	rng.seed = 131
 	_ground(s, {"seed": rng.seed, "grass": Color(0.82, 0.72, 0.56), "grass2": Color(0.78, 0.68, 0.52), "bump": 0.05, "sand": 1.0})
 	s.bounds = Rect2(-10, -4, 20, 9)
-	# tiered stands around a sand pit
-	for tier in 3:
-		var r := 13.0 + tier * 2.2
-		for k in 12:
-			var a := PI + PI * (k + 0.5) / 12.0
-			var pos := Vector3(cos(a) * r, tier * 1.1, sin(a) * r * 0.7 - 3)
-			var b := M.box(Vector3(3.6, 1.0, 1.8), Color(0.88, 0.8, 0.7), Color(0.75, 0.3, 0.22) if tier == 2 else Color(0.92, 0.86, 0.76))
-			s.add_mesh(b, Transform3D(Basis(Vector3.UP, -a - PI * 0.5), pos), {"outline": 0.02})
-	# royal dais for Kamsa
-	if not (s.has_model("palace_tower") and s.add_model("palace_tower", Transform3D(Basis(), Vector3(0, 2.0, -15)), {"tint": Color(0.95, 0.82, 0.72), "tex_override": "tex_stone", "outline": 0.026})):
-		s.add_mesh(M.palace(5.0, 3.0, 2, 7, Color(0.85, 0.72, 0.6), M.C_RED), Transform3D(Basis(), Vector3(0, 2.0, -15)))
-	s.add_mesh(M.box(Vector3(6, 2.0, 4), Color(0.8, 0.68, 0.56)), Transform3D(Basis(), Vector3(0, 1.0, -15)))
+	# Tiered carved sandstone spectator stands with festival canopy awnings
+	if s.has_model("arena_stands"):
+		for k in 9:
+			var a := PI + PI * (k + 0.5) / 9.0
+			# Leave central sightline behind Kamsa's royal pavilion open
+			if k == 4:
+				continue
+			var pos := Vector3(cos(a) * 14.2, 0.0, sin(a) * 10.6 - 2.6)
+			# Model faces -Y in Blender (+Z in Godot); point toward arena center (0, 0, 0)
+			var yaw := atan2(-pos.x, -pos.z)
+			s.add_model("arena_stands", Transform3D(Basis(Vector3.UP, yaw), pos), {"tex_override": "tex_stone", "outline": 0.022})
+	else:
+		for tier in 3:
+			var r := 13.0 + tier * 2.2
+			for k in 12:
+				var a := PI + PI * (k + 0.5) / 12.0
+				var pos := Vector3(cos(a) * r, tier * 1.1, sin(a) * r * 0.7 - 3)
+				var b := M.box(Vector3(3.6, 1.0, 1.8), Color(0.88, 0.8, 0.7), Color(0.75, 0.3, 0.22) if tier == 2 else Color(0.92, 0.86, 0.76))
+				s.add_mesh(b, Transform3D(Basis(Vector3.UP, -a - PI * 0.5), pos), {"outline": 0.02})
+	# Royal dais pedestal & pavilion for Kamsa
+	if not (s.has_model("arena_dais") and s.add_model("arena_dais", Transform3D(Basis(), Vector3(0, 0, -14.2)), {"tex_override": "tex_stone", "outline": 0.022})):
+		s.add_mesh(M.box(Vector3(6, 2.0, 4), Color(0.8, 0.68, 0.56)), Transform3D(Basis(), Vector3(0, 1.0, -14.2)))
+	if not (s.has_model("palace_tower") and s.add_model("palace_tower", Transform3D(Basis(), Vector3(0, 2.15, -14.2)), {"tint": Color(0.95, 0.82, 0.72), "tex_override": "tex_stone", "outline": 0.026})):
+		s.add_mesh(M.palace(5.0, 3.0, 2, 7, Color(0.85, 0.72, 0.6), M.C_RED), Transform3D(Basis(), Vector3(0, 2.0, -14.2)))
+	s.add_box_obstacle(Vector3(0, 0, -14.2), Vector2(7.0, 5.0))
 	for i in 8:
 		var lx := -9 + i * 2.6
 		if s.has_model("lamp_dipa") and s.add_model("lamp_dipa", Transform3D(Basis(), Vector3(lx, 0, -6.0)), {"outline": 0.018}):
 			s.fx("fire", Vector3(lx, 1.24, -6.0), {"ambient": true, "amount": 10, "size": 0.18, "width": 0.04, "depth": 0.04})
+			s.add_obstacle(Vector3(lx, 0, -6.0), 0.34)
 		else:
 			s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(lx, 0, -6.0)))
+	# Blazing royal braziers flanking the center dais sightline
+	if s.has_model("torch_brazier"):
+		for bx in [-4.8, 4.8]:
+			s.add_model("torch_brazier", Transform3D(Basis(), Vector3(bx, 0, -7.8)), {"outline": 0.02})
+			s.fx("fire", Vector3(bx, 1.18, -7.8), {"ambient": true, "amount": 20, "size": 0.38, "width": 0.12, "depth": 0.12})
+			s.add_obstacle(Vector3(bx, 0, -7.8), 0.5)
 	if s.has_model("arena_banner"):
 		for bx in [-10.5, -5.5, 5.5, 10.5]:
-			s.add_model("arena_banner", Transform3D(Basis(Vector3.UP, 0.15 if bx < 0 else -0.15), Vector3(bx, 0, -7.2)), {"outline": 0.02})
+			s.add_model("arena_banner", Transform3D(Basis(Vector3.UP, 0.15 if bx < 0 else -0.15), Vector3(bx, 0, -7.2)), {"outline": 0.02, "sway": 0.28})
 	_far_hills(s, rng, Color(0.62, 0.62, 0.58), -60)
-	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "pit": Vector3(0, 0, -1), "dais": Vector3(0, 4.2, -14.5),
+	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "pit": Vector3(0, 0, -1), "dais": Vector3(0, 4.2, -14.2),
 		"gate": Vector3(-9, 0, 3), "left": Vector3(-6, 0, 0), "right": Vector3(6, 0, 0), "front": Vector3(0, 0, 3.5), "stands": Vector3(-7, 0, -4)}
 
 
@@ -731,19 +762,55 @@ static func _prison(s: Stage, opts: Dictionary) -> void:
 	_ground(s, {"seed": 141, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.38, 0.34, 0.33), "bump": 0.0, "path": func(x, z): return 1.0, "path_tex": "tex_stone", "tint": Color(0.62, 0.6, 0.64)})
 	s.bounds = Rect2(-6, -3, 12, 6)
 	var stone := Color(0.5, 0.46, 0.44)
-	s.add_mesh(M.box(Vector3(16, 6, 0.8), stone), Transform3D(Basis(), Vector3(0, 3, -4.0)), {"outline": 0.02})
-	s.add_mesh(M.box(Vector3(0.8, 6, 10), stone), Transform3D(Basis(), Vector3(-7.5, 3, 0)), {"outline": 0.02})
-	s.add_mesh(M.box(Vector3(0.8, 6, 10), stone), Transform3D(Basis(), Vector3(7.5, 3, 0)), {"outline": 0.02})
-	# barred window with moonlight
-	for i in 5:
-		s.add_mesh(M.box(Vector3(0.08, 1.4, 0.08), Color(0.25, 0.22, 0.22)), Transform3D(Basis(), Vector3(-0.8 + i * 0.4, 4.2, -3.55)))
-	s.add_mesh(M.box(Vector3(2.0, 1.4, 0.05), Color(0.75, 0.8, 1.0)), Transform3D(Basis(), Vector3(0, 4.2, -3.62)), {"outline": 0.0, "emission": 1.0})
-	s.add_mesh(M.box(Vector3(1.6, 3.0, 0.3), Color(0.35, 0.25, 0.2)), Transform3D(Basis(), Vector3(5.5, 1.5, -3.45)), {"outline": 0.02})
-	for x in [-3.0, 3.0]:
-		if not (s.has_model("lamp_dipa") and s.add_model("lamp_dipa", Transform3D(Basis(), Vector3(x, 0, -3.2)), {"outline": 0.018})):
-			s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(x, 0, -3.2)))
-		s.fx("fire", Vector3(x, 1.25, -3.2), {"ambient": true, "amount": 16, "size": 0.25, "width": 0.05, "depth": 0.05})
-	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "cell": Vector3(0, 0, -1.5), "door": Vector3(5.5, 0, -2.6),
+	if s.has_model("prison_wall"):
+		s.add_model("prison_wall", Transform3D(Basis(), Vector3(-4.0, 0, -4.0)), {"tex_override": "tex_stone", "outline": 0.022})
+		s.add_model("prison_wall", Transform3D(Basis(), Vector3(4.0, 0, -4.0)), {"tex_override": "tex_stone", "outline": 0.022})
+		s.add_model("prison_wall", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-7.6, 0, 0)), {"tex_override": "tex_stone", "outline": 0.022})
+		s.add_model("prison_wall", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(7.6, 0, 0)), {"tex_override": "tex_stone", "outline": 0.022})
+	else:
+		s.add_mesh(M.box(Vector3(16, 6, 0.8), stone), Transform3D(Basis(), Vector3(0, 3, -4.0)), {"outline": 0.02})
+		s.add_mesh(M.box(Vector3(0.8, 6, 10), stone), Transform3D(Basis(), Vector3(-7.5, 3, 0)), {"outline": 0.02})
+		s.add_mesh(M.box(Vector3(0.8, 6, 10), stone), Transform3D(Basis(), Vector3(7.5, 3, 0)), {"outline": 0.02})
+	# Arched iron-barred moonlight window + feathered moonlight shaft & dust motes
+	if not (s.has_model("prison_window") and s.add_model("prison_window", Transform3D(Basis(), Vector3(0, 3.05, -3.12)), {"tex_override": "tex_stone", "outline": 0.02})):
+		for i in 5:
+			s.add_mesh(M.box(Vector3(0.08, 1.4, 0.08), Color(0.25, 0.22, 0.22)), Transform3D(Basis(), Vector3(-0.8 + i * 0.4, 3.1, -3.55)))
+		s.add_mesh(M.box(Vector3(2.0, 1.4, 0.05), Color(0.75, 0.8, 1.0)), Transform3D(Basis(), Vector3(0, 3.1, -3.62)), {"outline": 0.0, "emission": 1.0})
+	# Soft feathered moonlight shaft slanting gracefully from the arched window onto the stone floor
+	var shaft_img := Image.create(32, 64, false, Image.FORMAT_RGBA8)
+	for sy_i in 64:
+		var v := float(sy_i) / 63.0
+		var v_fade := smoothstep(0.0, 0.16, v) * (1.0 - smoothstep(0.32, 1.0, v))
+		for sx_i in 32:
+			var u := (float(sx_i) / 31.0 - 0.5) * 2.0
+			var edge := 1.0 - smoothstep(0.45, 1.0, absf(u))
+			shaft_img.set_pixel(sx_i, sy_i, Color(0.72, 0.82, 1.0, v_fade * edge * 0.20))
+	var shaft_m := StandardMaterial3D.new()
+	shaft_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shaft_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shaft_m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	shaft_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shaft_m.albedo_texture = ImageTexture.create_from_image(shaft_img)
+	var shaft := MeshInstance3D.new()
+	var sq := QuadMesh.new()
+	sq.size = Vector2(2.6, 5.4)
+	shaft.mesh = sq
+	shaft.material_override = shaft_m
+	shaft.position = Vector3(0, 1.55, -1.75)
+	shaft.rotation = Vector3(-0.62, 0, 0)
+	s.props.add_child(shaft)
+	s.fx("sparkle", Vector3(0, 1.85, -1.8), {"ambient": true, "once": false, "amount": 10, "radius": 1.3})
+	# Heavy iron-bound arched dungeon door
+	if not (s.has_model("prison_door") and s.add_model("prison_door", Transform3D(Basis(), Vector3(5.3, 0, -3.45)), {"tex_override": "tex_stone", "outline": 0.02})):
+		s.add_mesh(M.box(Vector3(1.6, 3.0, 0.3), Color(0.35, 0.25, 0.2)), Transform3D(Basis(), Vector3(5.5, 1.5, -3.45)), {"outline": 0.02})
+	# Glowing iron fire braziers (warm contrast against cool moonlight!)
+	for x in [-3.1, 3.1]:
+		if not (s.has_model("torch_brazier") and s.add_model("torch_brazier", Transform3D(Basis(), Vector3(x, 0, -3.1)), {"outline": 0.018})):
+			if not (s.has_model("lamp_dipa") and s.add_model("lamp_dipa", Transform3D(Basis(), Vector3(x, 0, -3.2)), {"outline": 0.018})):
+				s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(x, 0, -3.2)))
+		s.fx("fire", Vector3(x, 1.18, -3.1), {"ambient": true, "amount": 20, "size": 0.34, "width": 0.1, "depth": 0.1})
+		s.add_obstacle(Vector3(x, 0, -3.1), 0.48)
+	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "cell": Vector3(0, 0, -1.5), "door": Vector3(5.3, 0, -2.5),
 		"left": Vector3(-4, 0, 0.5), "right": Vector3(4, 0, 0.5), "front": Vector3(0, 0, 2.5), "window": Vector3(0, 4.2, -3.5)}
 
 
@@ -752,7 +819,8 @@ static func _hall(s: Stage, opts: Dictionary) -> void:
 		"path": func(x, z): return 1.0, "path_color": Color(0.72, 0.28, 0.24)})
 	s.bounds = Rect2(-8, -4, 16, 8)
 	var stone := Color(0.95, 0.9, 0.82)
-	s.add_mesh(M.box(Vector3(24, 8, 0.8), stone), Transform3D(Basis(), Vector3(0, 4, -7)), {"outline": 0.02, "tex": "tex_marble"})
+	if not (s.has_model("hall_wall") and s.add_model("hall_wall", Transform3D(Basis(), Vector3(0, 0, -7.0)), {"tex_override": "tex_marble", "outline": 0.02})):
+		s.add_mesh(M.box(Vector3(24, 8, 0.8), stone), Transform3D(Basis(), Vector3(0, 4, -7)), {"outline": 0.02, "tex": "tex_marble"})
 	var has_p := s.has_model("pillar_lotus")
 	for i in 8:
 		var x := -10.5 + i * 3.0
@@ -760,6 +828,7 @@ static func _hall(s: Stage, opts: Dictionary) -> void:
 			s.add_model("pillar_lotus", Transform3D(Basis().scaled(Vector3(1.0, 2.0, 1.0)), Vector3(x, 0, -4.8)), {"tex_override": "tex_marble", "outline": 0.02})
 		else:
 			s.add_mesh(M.pillar(6.0, stone), Transform3D(Basis(), Vector3(x, 0, -4.8)))
+		s.add_obstacle(Vector3(x, 0, -4.8), 0.42)
 	for i in 4:
 		var pz := -2 + i * 2.5
 		if has_p:
@@ -772,13 +841,16 @@ static func _hall(s: Stage, opts: Dictionary) -> void:
 	if not (s.has_model("throne_royal") and s.add_model("throne_royal", Transform3D(Basis(), Vector3(0, 0, -5.5)), {"outline": 0.02})):
 		s.add_mesh(M.box(Vector3(3, 0.5, 2), M.C_RED, M.C_RED.lightened(0.1)), Transform3D(Basis(), Vector3(0, 0.25, -5.5)))
 		s.add_mesh(M.box(Vector3(1.6, 2.2, 0.4), M.C_GOLD), Transform3D(Basis(), Vector3(0, 1.4, -6.2)))
+	s.add_box_obstacle(Vector3(0, 0, -5.5), Vector2(3.2, 2.2))
 	for x in [-4.0, 4.0]:
 		if not (s.has_model("lamp_dipa") and s.add_model("lamp_dipa", Transform3D(Basis(), Vector3(x, 0, -4.0)), {"outline": 0.018})):
 			s.add_mesh(M.lamp_post(), Transform3D(Basis(), Vector3(x, 0, -4.0)))
 		s.fx("fire", Vector3(x, 1.25, -4.0), {"ambient": true, "amount": 16, "size": 0.25, "width": 0.05, "depth": 0.05})
+		s.add_obstacle(Vector3(x, 0, -4.0), 0.34)
 	if s.has_model("arena_banner"):
 		for bx in [-6.5, 6.5]:
-			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -6.0)), {"outline": 0.018})
+			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -6.0)), {"outline": 0.018, "sway": 0.18})
+	s.fx("sparkle", Vector3(0, 2.8, -4.5), {"ambient": true, "once": false, "amount": 8, "radius": 3.5})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, -0.5), "throne": Vector3(0, 0.5, -5.0), "before_throne": Vector3(0, 0, -3.0),
 		"left": Vector3(-5, 0, 0), "right": Vector3(5, 0, 0), "front": Vector3(0, 0, 3.0), "door": Vector3(0, 0, 3.5)}
 
@@ -802,10 +874,16 @@ static func _kurukshetra(s: Stage, opts: Dictionary) -> void:
 		var pos := Vector3(x, 0, 4.0 + (i % 2))
 		if not (s.has_model("tent_royal") and s.add_model("tent_royal", Transform3D(Basis().scaled(Vector3.ONE * 0.82), pos), {"tint": Color(0.98, 0.96, 0.9), "outline": 0.022})):
 			s.add_mesh(M.tent(Color(0.95, 0.92, 0.82), Color(0.4, 0.55, 0.3)), Transform3D(Basis().scaled(Vector3.ONE * 0.8), pos), {"outline": 0.025})
-		s.add_obstacle(pos, 1.4)
+		s.add_obstacle(pos, 1.45)
 	if s.has_model("arena_banner"):
 		for bx in [-8.0, 8.0]:
-			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -4.5)), {"outline": 0.02})
+			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -4.5)), {"outline": 0.02, "sway": 0.3})
+			s.add_obstacle(Vector3(bx, 0, -4.5), 0.38)
+	if s.has_model("torch_brazier"):
+		for fx in [-5.2, 5.2]:
+			s.add_model("torch_brazier", Transform3D(Basis(), Vector3(fx, 0, -3.5)), {"outline": 0.018})
+			s.fx("fire", Vector3(fx, 1.18, -3.5), {"ambient": true, "amount": 16, "size": 0.3, "width": 0.1, "depth": 0.1})
+			s.add_obstacle(Vector3(fx, 0, -3.5), 0.45)
 	_scatter_trees(s, rng, 10, Rect2(-36, -30, 72, 10), Rect2())
 	_far_hills(s, rng, Color(0.6, 0.6, 0.55), -55)
 	_grass_tufts(s, rng, 100, Rect2(-20, -6, 40, 14))
@@ -827,36 +905,69 @@ static func _heaven(s: Stage, opts: Dictionary) -> void:
 			if absf(x) < 8 and z > -6:
 				continue
 			s.add_card(cl[i % cl.size()], Vector3(x, rng.randf_range(-2.0, 1.5) + (-z) * 0.12, z), {"ground": false, "keep_y": true, "scale": rng.randf_range(0.5, 1.0), "flip": rng.randf() < 0.5})
-	# a floor of clouds
-	for i in (12 if not cl.is_empty() else 40):
-		var p := Vector3(rng.randf_range(-30, 30), rng.randf_range(-1.5, -0.6), rng.randf_range(-25, 8))
-		var r := rng.randf_range(1.5, 4.0)
-		s.add_mesh(M.blob(Vector3(r, r * 0.45, r * 0.8), 5, 10, Color(1, 0.92, 0.84).lerp(Color(0.92, 0.84, 1.0), rng.randf()), 0.2, i), Transform3D(Basis(), p), {"outline": 0.03, "hatch": 0.0})
-	for i in 14:
-		var a := TAU * i / 14.0
-		var r := rng.randf_range(1.5, 5.0)
-		s.add_mesh(M.blob(Vector3(2.6, 0.7, 2.0), 5, 10, Color(1, 0.9, 0.84).lerp(Color(0.95, 0.88, 1.0), float(i % 3) / 3.0), 0.2, 200 + i), Transform3D(Basis(), Vector3(cos(a) * r, -0.85, sin(a) * r * 0.6 - 1.0)), {"outline": 0.025, "hatch": 0.0})
+	var has_cloud := s.has_model("cloud_puff")
+	var ctints := [Color(1.0, 0.96, 0.92), Color(0.98, 0.92, 0.96), Color(0.93, 0.91, 1.0)]
+	# Clean flat-bottomed cumulus cloud floor kept below y=0 so figures stand cleanly above
+	for i in (14 if not cl.is_empty() else 36):
+		var p := Vector3(rng.randf_range(-26, 26), rng.randf_range(-1.6, -1.05), rng.randf_range(-22, 6))
+		var sc := rng.randf_range(1.4, 2.5)
+		if has_cloud:
+			s.add_model("cloud_puff", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * 0.65, sc * 0.9)), p), {"tint": ctints[i % 3], "outline": 0.018})
+		else:
+			s.add_mesh(M.blob(Vector3(sc, sc * 0.4, sc * 0.8), 5, 10, Color(1, 0.92, 0.84).lerp(Color(0.92, 0.84, 1.0), rng.randf()), 0.2, i), Transform3D(Basis(), p), {"outline": 0.03, "hatch": 0.0})
+	# Ring of soft stepping clouds framing the lotus sanctuary
+	for i in 12:
+		var a := TAU * i / 12.0
+		var r := rng.randf_range(2.8, 5.6)
+		var p := Vector3(cos(a) * r, -0.78 if r > 4.2 else -0.92, sin(a) * r * 0.6 - 1.2)
+		if has_cloud:
+			s.add_model("cloud_puff", Transform3D(Basis(Vector3.UP, a + 0.5).scaled(Vector3(1.5, 0.85, 1.3)), p), {"tint": ctints[i % 3], "outline": 0.015})
+		else:
+			s.add_mesh(M.blob(Vector3(2.6, 0.7, 2.0), 5, 10, Color(1, 0.9, 0.84).lerp(Color(0.95, 0.88, 1.0), float(i % 3) / 3.0), 0.2, 200 + i), Transform3D(Basis(), p), {"outline": 0.025, "hatch": 0.0})
 	if s.has_model("lotus_platform"):
 		s.add_model("lotus_platform", Transform3D(Basis(), Vector3(0, -0.15, -4.0)), {"outline": 0.012})
 	if Art.env_manifest.cards.has("sun"):
 		s.add_card("sun", Vector3(-6, 9, -60), {"ground": false, "keep_y": true, "scale": 1.0})
-	s.fx("sparkle", Vector3(0, 2.5, -3), {"ambient": true, "once": false, "amount": 12, "radius": 5.0})
+	s.fx("sparkle", Vector3(0, 2.4, -3), {"ambient": true, "once": false, "amount": 16, "radius": 5.2})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "lotus": Vector3(0, 0.45, -4), "left": Vector3(-6, 0, 0), "right": Vector3(6, 0, 0), "front": Vector3(0, 0, 3)}
 
 
 static func _cave(s: Stage, opts: Dictionary) -> void:
-	_ground(s, {"seed": 181, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.35, 0.32, 0.31), "bump": 0.3, "path": func(x, z): return 1.0, "path_tex": "tex_stone", "tint": Color(0.55, 0.52, 0.55)})
+	_ground(s, {"seed": 181, "grass": Color(0.42, 0.38, 0.36), "grass2": Color(0.35, 0.32, 0.31), "bump": 0.18, "path": func(x, z): return 1.0, "path_tex": "tex_dirt", "tint": Color(0.48, 0.44, 0.48)})
 	s.bounds = Rect2(-7, -3, 14, 6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 181
-	for i in 18:
-		var a := PI * i / 17.0
-		var p := Vector3(cos(a) * 9.0, 0, -sin(a) * 6.0 + 1.0)
-		var r := rng.randf_range(1.8, 3.2)
-		s.add_mesh(M.rock(i, r, Color(0.42, 0.38, 0.38)), Transform3D(Basis(), p), {"outline": 0.03})
-	for i in 6:
-		s.add_mesh(M.rock(i + 50, 3.0, Color(0.36, 0.33, 0.33)), Transform3D(Basis(Vector3.RIGHT, PI), Vector3(-10 + i * 4, 7.5, -3)), {"outline": 0.03})
-	s.fx("fire", Vector3(-3, 0, -1), {"ambient": true, "amount": 30, "size": 0.6})
+	if s.has_model("cave_rock"):
+		for i in 11:
+			var a := PI * i / 10.0
+			var p := Vector3(cos(a) * 9.0, -0.25, -sin(a) * 6.0 + 0.8)
+			var sc := rng.randf_range(1.15, 1.65)
+			var yaw := atan2(-p.x, -p.z) + rng.randf_range(-0.4, 0.4)
+			s.add_model("cave_rock", Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc * rng.randf_range(0.95, 1.25), sc)), p), {"tint": Color(1.75, 1.45, 1.25), "outline": 0.025})
+	else:
+		for i in 18:
+			var a := PI * i / 17.0
+			var p := Vector3(cos(a) * 9.0, 0, -sin(a) * 6.0 + 1.0)
+			var r := rng.randf_range(1.8, 3.2)
+			s.add_mesh(M.rock(i, r, Color(0.42, 0.38, 0.38)), Transform3D(Basis(), p), {"outline": 0.03})
+	if s.has_model("cave_arch"):
+		s.add_model("cave_arch", Transform3D(Basis().scaled(Vector3(1.12, 0.92, 1.15)), Vector3(0, -0.55, -2.5)), {"tint": Color(1.65, 1.38, 1.20), "outline": 0.028})
+		s.add_model("cave_arch", Transform3D(Basis().scaled(Vector3(1.22, 1.02, 1.08)), Vector3(0, 0.25, -5.6)), {"tint": Color(1.55, 1.30, 1.15), "outline": 0.028})
+	else:
+		for i in 6:
+			s.add_mesh(M.rock(i + 50, 3.0, Color(0.36, 0.33, 0.33)), Transform3D(Basis(Vector3.RIGHT, PI), Vector3(-10 + i * 4, 7.5, -3)), {"outline": 0.03})
+	# Warm cavern campfire pit + flanking forged iron braziers
+	if s.has_model("fire_pit"):
+		s.add_model("fire_pit", Transform3D(Basis(), Vector3(-3.0, 0, -1.0)), {"outline": 0.02})
+	s.fx("fire", Vector3(-3.0, 0.2, -1.0), {"ambient": true, "amount": 32, "size": 0.55})
+	s.fx("smoke", Vector3(-3.0, 1.1, -1.0), {"ambient": true})
+	s.add_obstacle(Vector3(-3.0, 0, -1.0), 0.78)
+	if s.has_model("torch_brazier"):
+		for bx in [3.4, -5.8]:
+			s.add_model("torch_brazier", Transform3D(Basis(), Vector3(bx, 0, -2.6)), {"outline": 0.02})
+			s.fx("fire", Vector3(bx, 1.18, -2.6), {"ambient": true, "amount": 18, "size": 0.32, "width": 0.1, "depth": 0.1})
+			s.add_obstacle(Vector3(bx, 0, -2.6), 0.48)
+	s.fx("sparkle", Vector3(0, 1.8, -1.8), {"ambient": true, "once": false, "amount": 10, "radius": 3.5})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "back": Vector3(0, 0, -3), "left": Vector3(-5, 0, 0.5), "right": Vector3(5, 0, 0.5), "front": Vector3(0, 0, 2.5), "fire": Vector3(-3, 0, -0.2)}
 
 
@@ -867,6 +978,14 @@ static func _battlefield(s: Stage, opts: Dictionary) -> void:
 	s.bounds = Rect2(-16, -6, 32, 11)
 	_far_hills(s, rng, Color(0.62, 0.56, 0.5), -45)
 	_scatter(s, rng, func(sd): return M.rock(sd, 0.7), 14, Rect2(-20, -10, 40, 20), Rect2(-12, -5, 24, 9), {}, 0.6, ["rock_1", "rock_2", "rock_3"])
+	if s.has_model("rock_boulder"):
+		for rp in [Vector3(-11.5, 0, -4.5), Vector3(10.5, 0, -5.2)]:
+			var p := Vector3(rp.x, s.ground_height(rp.x, rp.z) - 0.05, rp.z)
+			s.add_model("rock_boulder", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.4), p), {"outline": 0.024})
+			s.add_obstacle(rp, 1.0)
+	if s.has_model("arena_banner"):
+		for bx in [-9.0, 9.0]:
+			s.add_model("arena_banner", Transform3D(Basis(), Vector3(bx, 0, -4.8)), {"outline": 0.02, "sway": 0.35})
 	s.fx("smoke", Vector3(-8, 0, -6), {"ambient": true})
 	s.fx("smoke", Vector3(9, 0, -7), {"ambient": true})
 	s.marks = {"center": Vector3(0, 0, 0), "camera": Vector3(0, 0, 0), "left": Vector3(-10, 0, 0), "right": Vector3(10, 0, 0), "front": Vector3(0, 0, 3.5), "back": Vector3(0, 0, -4)}
