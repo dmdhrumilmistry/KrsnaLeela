@@ -66,12 +66,19 @@ class Quad:
         Rr = [r * s for r in radii]
         g = self.ch.part(name, "body", P[0], z)
         c = col or self.coat
+        sh_c = self.sh if not far else self.back(self.sh)
         if far:
             c = self.back(c)
         t = tube(P, Rr, cap1=False if foot else True)
-        g.add(t["path"], c)
-        lo = lerp(P[0], P[1], 0.6)
-        shade_in(g, t["path"], halfplane(add(lo, (Rr[1] * 0.25, 0)), add(P[-1], (Rr[-1] * 0.3, 50))), self.sh if not far else self.back(self.sh))
+        g.add(t["path"], vgrad((0, light(c, 0.08) if not far else c), (0.55, c), (1, sh_c)))
+        lo = lerp(P[0], P[1], 0.55)
+        shade_in(g, t["path"], halfplane(add(lo, (-Rr[1] * 0.2, 0)), add(P[-1], (-Rr[-1] * 0.35, 50))), sh_c)
+        # Subtle anatomical tendon & muscle highlight along the front edge
+        if not far and len(t["right"]) > 5:
+            hi_pts = [lerp(t["right"][i], t["center"][i], 0.26) for i in range(1, len(t["right"]) - 1)]
+            g.add(brush(hi_pts, max(1.1 * s, Rr[-1] * 0.16), "taper", n=14), mix(c, "#fff8eb", 0.45), opacity=0.55)
+            tend_pts = [lerp(t["left"][i], t["center"][i], 0.30) for i in range(2, len(t["left"]) - 1)]
+            g.add(brush(tend_pts, max(0.8 * s, Rr[-1] * 0.12), "taper", n=12), mix(sh_c, self.ink, 0.3), opacity=0.45)
         if self.ember and not far:
             g.rim(t["path"], 4 * s, self.ember, 0.5, side=(0.55, 0.83))
         n = len(t["left"])
@@ -81,18 +88,38 @@ class Quad:
         end = P[-1]
         r = Rr[-1]
         if foot == "hoof":
+            # Articulated sloped pastern & sculpted cloven dark hoof
             hc = self.hoof if not far else self.back(self.hoof)
-            hp = smooth([add(end, (-r * 1.05, -r * 0.2)), add(end, (r * 1.05, -r * 0.4)), add(end, (r * 1.45, r * 1.0)),
-                         (end[0] + r * 1.35, -0.2, "s"), (end[0] - r * 1.05, -0.2, "s")], True)
-            g.add(hp, hc)
+            p0 = add(end, (-r * 1.0, -r * 0.85))
+            hp = smooth([
+                p0,
+                add(end, (r * 0.95, -r * 0.78)),
+                add(end, (r * 1.72, r * 0.75)),
+                (end[0] + r * 1.62, -0.2, "s"),
+                (end[0] - r * 0.85, -0.2, "s"),
+            ], True)
+            g.add(hp, vgrad((0, light(hc, 0.2)), (0.6, hc), (1, shade(hc, 0.7))))
             g.ink(hp, self.sw * 0.9, self.ink)
-            g.add(brush([add(end, (r * 0.3, 0)), (end[0] + r * 0.4, -1.5 * s)], 0.8 * s, "taper", n=4), mix(hc, "#000", 0.3))
-            g.add(brush([add(end, (-r * 0.6, r * 0.05)), add(end, (r * 0.8, -r * 0.1))], 1.4 * s, "taper", n=6),
-                  light(hc, 0.4), opacity=0.6)
-        elif foot == "pad":  # elephant
-            pc = mix(c, "#8a8090", 0.3)
-            for i in range(3):
-                g.add(ellipse((end[0] - r * 0.3 + r * 0.42 * i, -r * 0.16), r * 0.17, r * 0.12), "#efe6da", self.ink, 0.6)
+            # Cloven cleft & glossy hoof wall band
+            g.add(brush([add(end, (r * 0.5, -r * 0.2)), (end[0] + r * 0.75, -1.0 * s)], 0.9 * s, "taper", n=4),
+                  mix(hc, "#000", 0.45), opacity=0.85)
+            g.add(brush([add(end, (-r * 0.5, -r * 0.1)), add(end, (r * 1.15, -r * 0.25))], 1.5 * s, "taper", n=6),
+                  light(hc, 0.48), opacity=0.65)
+            # Dewclaw hint at back of fetlock
+            g.add(ellipse(add(end, (-r * 0.95, -r * 1.3)), r * 0.32, r * 0.42, 0.4), hc, self.ink, 0.6 * s)
+        elif foot == "pad":  # elephant: wide cushioned circular pad + 4 rounded ivory toenails + knee wrinkles
+            if len(P) >= 3:
+                knee = P[1]
+                kr = Rr[1]
+                for dy in (-0.35, 0.0, 0.38):
+                    g.add(brush([add(knee, (-kr * 0.55, dy * kr * 0.5)), add(knee, (0, dy * kr * 0.5 + 3 * s)), add(knee, (kr * 0.55, dy * kr * 0.5))],
+                                1.8 * s, "taper", n=6), mix(sh_c, self.ink, 0.4), opacity=0.65)
+            pad = smooth([add(end, (-r * 1.06, -r * 0.35)), add(end, (r * 1.10, -r * 0.35)),
+                          (end[0] + r * 1.16, -0.3, "s"), (end[0] - r * 1.08, -0.3, "s")], True)
+            g.add(pad, shade(c, 0.88), self.ink, self.sw * 0.85)
+            for i in range(4):
+                nx = end[0] - r * 0.58 + r * 0.44 * i
+                g.add(ellipse((nx, -r * 0.18), r * 0.17, r * 0.14), vgrad((0, "#fbf5ea"), (1, "#cfc3b2")), self.ink, 0.8)
         return g
 
     # ------------------------------------------------------------- tail
@@ -101,22 +128,32 @@ class Quad:
         P = _P(pts, s)
         g = self.ch.part("tail", "body", P[0], z)
         c = col or self.coat
-        tp = brush(P, w * s, lambda t: 1 - 0.55 * t, n=20)
+        tp = brush(P, w * s, lambda t: 1.0 - 0.58 * t, n=22)
         g.add(tp, c)
-        shade_in(g, tp, halfplane(add(P[0], (2, -10)), add(P[-1], (2, 10))), shade(c))
+        shade_in(g, tp, halfplane(add(P[0], (2, -10)), add(P[-1], (2, 10))), shade(c, 0.82))
         g.ink(tp, self.sw * 0.85, self.ink)
         if tuft:
-            tc = tuft_col or mix(c, "#3a2a2a", 0.35)
+            tc = tuft_col or mix(c, "#2d201c", 0.52)
             e = P[-1]
             d = norm(sub(P[-1], P[-2]))
-            tf = smooth([add(e, mul(perp(d), 5 * s)), add(add(e, mul(d, 14 * s)), mul(perp(d), 6 * s)),
-                         (add(e, mul(d, 30 * s))[0], add(e, mul(d, 30 * s))[1], "s"),
-                         add(add(e, mul(d, 14 * s)), mul(perp(d), -6 * s)), add(e, mul(perp(d), -5 * s))], True)
-            g.add(tf, tc)
-            g.ink(tf, self.sw * 0.8, self.ink)
-            for k in (-2, 0, 2):
-                g.add(brush([add(e, mul(perp(d), k * s)), add(add(e, mul(d, 24 * s)), mul(perp(d), k * 1.2 * s))], 0.8 * s,
-                            "taper", n=5), mix(tc, "#000", 0.3), opacity=0.6)
+            pd = perp(d)
+            tf = smooth([
+                add(e, mul(pd, 5.5 * s)),
+                add(add(e, mul(d, 16 * s)), mul(pd, 9.5 * s)),
+                add(add(e, mul(d, 30 * s)), mul(pd, 4.5 * s)),
+                (add(e, mul(d, 40 * s))[0], add(e, mul(d, 40 * s))[1], "s"),
+                add(add(e, mul(d, 28 * s)), mul(pd, -5.5 * s)),
+                add(add(e, mul(d, 15 * s)), mul(pd, -8.5 * s)),
+                add(e, mul(pd, -5.5 * s)),
+            ], True)
+            g.add(tf, vgrad((0, light(tc, 0.14)), (0.55, tc), (1, shade(tc, 0.72))))
+            g.ink(tf, self.sw * 0.85, self.ink)
+            for k in (-3.2, -1.3, 0.6, 2.5):
+                g.add(brush([add(e, mul(pd, k * 0.9 * s)),
+                             add(add(e, mul(d, 18 * s)), mul(pd, k * 1.6 * s)),
+                             add(add(e, mul(d, 33 * s)), mul(pd, k * 0.8 * s))],
+                            0.9 * s, "taper", n=6),
+                      mix(tc, "#000", 0.32) if k < 0 else mix(tc, "#fff6e6", 0.25), opacity=0.65)
         return g
 
 
@@ -158,157 +195,246 @@ def animal_eye(g, c, w, h, iris=("#2a1a14", "#5a3624", "#a8703c"), state="open",
     g.add(brush([E(-0.4, 0.3), E(0.0, 0.44), E(0.4, 0.2)], 0.04 * h, "taper", n=8), ink, opacity=0.5)
 
 
-# ----------------------------------------------------------------- cows
+# ----------------------------------------------------------------- cows (Gir / Zebu Bos indicus)
 def build_cow(cid, name, s=1.0, coat="#f5f0e6", coat_sh=None, patches=None, horns="cow", hump=True, calf=False,
               iris=("#2a1a14", "#5a3624", "#a8703c"), glow=None, ornaments=False, bell=True, muzzle="#e9c6be",
               ink=INK, demon=False):
-    q = Quad(cid, name, s, coat, coat_sh, ink=ink, ember="#ff7a3a" if demon else None)
+    q = Quad(cid, name, s, coat, coat_sh, ink=ink, ember="#b84a2c" if demon else None, hoof="#3e302b" if not demon else "#24181e")
     S = s
     ch = q.ch
-    hs = 1.25 if calf else 1.0  # calf: bigger head relative
-    # ---------------- body
+    hs = 1.18 if calf else 1.0
+    # ---------------- body: true Gir/Zebu spine, prominent shoulder hump,
+    # curved barrel ribcage, tucked flank, raised hip croup, wavy brisket dewlap
     body = ch.part("body", "", (0, 0), 0)
-    hy_ = -298 if horns == "bull" else -272
-    bpts = [(118, -236), (104, hy_ if hump else -248), (74, hy_ - 4 if hump else -248), (40, -250), (0, -240), (-80, -238),
-            (-140, -248), (-172, -228), (-186, -192), (-178, -150), (-150, -126), (-90, -116), (0, -112), (70, -120),
-            (112, -138), (138, -168), (142, -206)]
     if calf:
-        bpts = [(118, -232), (90, -246), (40, -244), (-40, -240), (-120, -244), (-160, -226), (-172, -196), (-164, -162),
-                (-140, -146), (-80, -138), (0, -132), (70, -138), (110, -152), (134, -174), (140, -206)]
-    bp = smooth(_P(bpts, S), True)
-    _fill(body, bp, coat, q.sh, ellipse_region((10 * S, -40 * S), 230 * S, 120 * S, n=40), ink=ink, sw=q.sw)
-    if demon:
-        dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=5, sw=q.sw, fur_n=40)
-        for pts in ([(60, -246), (30, -200), (44, -150)], [(-120, -232), (-150, -190), (-130, -146)], [(-20, -238), (-30, -200)]):
-            body.add(brush(_P(pts, S), 2.4 * S, "taper"), mix(q.sh, ink, 0.4), opacity=0.7)
+        bpts = [
+            (116, -242), (94, -252), (56, -248), (14, -242), (-44, -240),
+            (-104, -248), (-142, -240), (-166, -214), (-174, -182), (-162, -152),
+            (-132, -138), (-76, -132), (-8, -128), (58, -134), (104, -148),
+            (126, -168), (134, -198),
+        ]
     else:
-        body.rim(bp, 5 * S, "#ffffff", 0.6)
-        body.ink(bp, q.sw, ink)
+        hy = -322 if horns == "bull" else -294
+        hw = 76 if horns == "bull" else 74
+        bpts = [
+            (126, -242),                     # neck crest front
+            (108, hy + 8 if hump else -256), # hump front slope
+            (hw, hy if hump else -258),      # hump crown above withers
+            (40, -264 if hump else -252),    # hump back slope into withers
+            (8, -248),                       # mid-back dip
+            (-56, -246),                     # loin
+            (-116, -260),                    # raised hip / sacrum ridge
+            (-156, -250),                    # sloping croup
+            (-180, -224),                    # pinbone / tailhead
+            (-192, -186),                    # rump round
+            (-176, -146),                    # lower thigh crease
+            (-140, -128),                    # tucked rear flank
+            (-82, -112),                     # rear belly
+            (-10, -104),                     # deep barrel belly
+            (58, -112),                      # ribcage underside
+            (100, -122),                     # brisket / dewlap base
+            (128, -136),                     # wavy front chest
+            (142, -168),                     # upper chest
+            (142, -206),                     # neck join
+        ]
+    bp = smooth(_P(bpts, S), True)
+    _fill(body, bp, coat, q.sh, ellipse_region((0 * S, -34 * S), 240 * S, 118 * S, n=42), ink=ink, sw=q.sw, grad=True)
+    # Soft belly shadow & subtle anatomical muscle shading
+    shade_in(body, bp, ellipse_pts((-12 * S, -96 * S), 148 * S, 42 * S, 28), shade(q.sh, 0.90))
     if patches:
-        for (cx, cy, rx, ry, a) in [(-60, -200, 46, 30, 0.3), (40, -215, 30, 20, -0.2), (-140, -205, 24, 30, 0.2)]:
-            pp = clip(ellipse_pts((cx * S, cy * S), rx * S, ry * S, 24, a), bp.poly(8))
+        # Natural organic Gir-style mottled coat markings (flowing saddle, hip, flank & shoulder blotches)
+        gir_spots = [
+            smooth(_P([(-118, -256), (-42, -254), (-14, -224), (-44, -192), (-96, -196), (-128, -218)], S), True),
+            smooth(_P([(-184, -234), (-150, -248), (-132, -206), (-156, -174), (-186, -194)], S), True),
+            smooth(_P([(18, -258), (66, -246), (82, -212), (48, -188), (16, -210)], S), True),
+            smooth(_P([(-36, -168), (8, -174), (24, -144), (-18, -134)], S), True),
+        ] if not calf else [
+            smooth(_P([(-92, -250), (-30, -246), (-16, -212), (-54, -192), (-102, -212)], S), True),
+            smooth(_P([(-166, -224), (-132, -236), (-120, -196), (-148, -180)], S), True),
+            smooth(_P([(34, -248), (74, -238), (68, -204), (30, -208)], S), True),
+        ]
+        for sp in gir_spots:
+            pp = clip(sp.poly(10), bp.poly(8))
             if len(pp) > 2:
-                body.add(pp, patches, opacity=0.95)
+                body.add(pp, patches, opacity=0.90)
+    elif not demon and not calf:
+        # Subtle warm cream Gir coat variation
+        for (cx, cy, rx, ry, a) in [(-112, -210, 44, 26, 0.2), (62, -226, 38, 28, -0.25)]:
+            pp = clip(ellipse_pts((cx * S, cy * S), rx * S, ry * S, 22, a), bp.poly(8))
+            if len(pp) > 2:
+                body.add(pp, mix(coat, "#dfd0bc", 0.28), opacity=0.45)
+
+    # Flowing pendulous Zebu dewlap hanging between the forelegs
+    if not calf:
+        dw_depth = 74 if horns == "bull" else 64
+        dw = smooth([
+            (136, -196), (144, -154), (132, -118), (118, -dw_depth - 20),
+            (102, -dw_depth - 14), (92, -112), (88, -152),
+        ], True)
+        body.add(dw, vgrad((0, coat), (0.6, q.sh), (1, shade(q.sh, 0.88))))
+        body.add(brush(_P([(126, -182), (124, -134), (112, -dw_depth - 18)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.32), opacity=0.65)
+        body.add(brush(_P([(110, -172), (108, -126)], S), 1.2 * S, "taper"), mix(q.sh, ink, 0.3), opacity=0.45)
+        body.ink(dw, q.sw * 0.9, ink)
+
+    # Delicate cow udder & teats beneath the tucked rear flank (adult female cows only)
+    if not calf and horns != "bull" and not demon:
+        ud = smooth([(-124, -126), (-106, -104), (-84, -102), (-68, -114), (-64, -128)], True)
+        body.add(ud, vgrad((0, "#f5d8d0"), (1, "#e2b8ae")), ink, q.sw * 0.72)
+        for tx in (-104, -91, -79):
+            body.add(brush(_P([(tx, -106), (tx - 1, -93)], S), 3.4 * S, "taper", n=5), "#dfafa4", ink, 0.65 * S)
+
+    if demon:
+        dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=5, sw=q.sw, fur_n=44, light_rim=False)
+        for pts in ([(72, -280), (42, -220), (50, -156)], [(-118, -248), (-148, -196), (-132, -144)],
+                    [(-16, -244), (-26, -190), (-18, -142)], [(102, -296), (92, -246)]):
+            body.add(brush(_P(pts, S), 2.5 * S, "taper"), mix(q.sh, ink, 0.45), opacity=0.72)
+    else:
+        body.rim(bp, 5.5 * S, "#ffffff", 0.68)
         body.ink(bp, q.sw, ink)
-    # belly line / rib hints in a mid tone
-    det = mix(q.sh, ink, 0.35)
-    body.add(brush(_P([(-120, -150), (-60, -140), (20, -136)], S), 1.4 * S, "taper"), det, opacity=0.6)
-    body.add(brush(_P([(60, -226), (40, -190), (46, -160)], S), 1.2 * S, "taper"), det, opacity=0.4)
+
+    # Anatomical contour lines (scapula shoulder, rib hints, hip crease, back rim)
+    det = mix(q.sh, ink, 0.34)
+    body.add(brush(_P([(-118, -146), (-56, -130), (22, -126)], S), 1.4 * S, "taper"), det, opacity=0.55)
+    body.add(brush(_P([(64, -242), (44, -198), (52, -154)], S), 1.3 * S, "taper"), det, opacity=0.45)
+    body.add(brush(_P([(-112, -248), (-138, -214), (-126, -164)], S), 1.2 * S, "taper"), det, opacity=0.42)
+    for rx in (-26, -4, 18):
+        body.add(brush(_P([(rx, -216), (rx - 4, -166)], S), 1.0 * S, "taper"), det, opacity=0.26)
     if hump and not calf:
-        body.add(brush(_P([(100, -262), (76, -266), (56, -246)], S), 3.0 * S, "taper"), mix(coat, "#ffffff", 0.5), opacity=0.7)
+        h_top = -310 if horns == "bull" else -282
+        body.add(brush(_P([(102, h_top), (74, h_top - 6), (48, -252)], S), 3.4 * S, "taper"),
+                 mix(coat, "#ffffff", 0.55), opacity=0.72)
+
     if ornaments:
-        # decorated cloth on the back (jhool) with gold border
-        jp = smooth(_P([(60, -246), (-90, -240), (-100, -180), (-10, -168), (70, -182)], S), True)
-        body.add(jp, vgrad((0, "#c8406a"), (1, "#9a2a50")))
-        body.add(brush(_P([(-100, -180), (-10, -168), (70, -182)], S), 5 * S, "flat"), GOLD, GOLD_INK, 0.6)
-        for i in range(6):
-            x = -90 + i * 30
-            body.add(circle((x * S, (-176 + (i % 2) * 6) * S), 3 * S), GOLD, GOLD_INK, 0.5)
-            body.add(brush([(x * S, -172 * S), (x * S, -160 * S)], 1.4 * S, "taper", n=4), GOLD)
+        # Royal embroidered silk cloth (jhool) draped smoothly over the back with scalloped fringe
+        jp = smooth(_P([(52, -254), (-106, -256), (-122, -182), (-18, -160), (68, -176)], S), True)
+        body.add(jp, vgrad((0, "#d43d67"), (1, "#8e2144")))
+        body.add(brush(_P([(-122, -182), (-18, -160), (68, -176)], S), 6.5 * S, "flat"), GOLD, GOLD_INK, 0.7)
+        # Subtle golden lotus medallions across the silk
+        for mx, my in ((-68, -216), (-20, -210), (24, -214)):
+            body.add(circle((mx * S, my * S), 10 * S), GOLD, GOLD_INK, 0.6)
+            body.add(circle((mx * S, my * S), 4.5 * S), "#ffecec", GOLD_INK, 0.4)
+        for i in range(8):
+            x = -112 + i * 24
+            y = -172 + abs(x + 22) * 0.08
+            body.add(circle((x * S, y * S), 3.2 * S), GOLD, GOLD_INK, 0.5)
+            body.add(brush([(x * S, (y + 3) * S), (x * S, (y + 15) * S)], 1.5 * S, "taper", n=4), GOLD)
         body.ink(jp, q.sw * 0.9, ink)
-    # ---------------- legs (far ones first, darker)
-    L = 1.0 if not calf else 0.92
-    q.leg("leg_fb", [(70, -168), (78, -84 * L), (80, -26 * L), (82, -8)], [18, 9.5, 7.5, 7.5], -2, far=True, top_ink_from=0.0)
-    q.leg("leg_bb", [(-104, -176), (-100, -128), (-124, -74 * L), (-120, -26 * L), (-118, -8)], [24, 16, 9, 7.5, 7.5], -2,
-          far=True, top_ink_from=0.0)
-    q.leg("leg_ff", [(96, -168), (100, -84 * L), (102, -26 * L), (104, -8)], [19, 10, 8, 8], -1, top_ink_from=0.0)
-    q.leg("leg_bf", [(-128, -180), (-122, -128), (-150, -74 * L), (-146, -26 * L), (-144, -8)], [26, 17, 9.5, 8, 8], -1,
-          top_ink_from=0.0)
-    # ---------------- tail
-    q.tail([(-172, -228), (-186, -190), (-188, -150), (-184, -112)], 6.5, z=-1)
-    # ---------------- head (pivot at the neck joint)
-    head = ch.part("head", "body", (128 * S, -214 * S), 2)
-    T = frame((128 * S, -214 * S), S * hs)
+
+    # ---------------- articulated Zebu legs (shoulder -> knee/hock -> cannon -> fetlock -> cloven hoof)
+    L = 1.0 if not calf else 0.98
+    q.leg("leg_fb", [(74, -166), (82, -110 * L), (80, -68 * L), (84, -24 * L), (88, -9)],
+          [21, 13, 8.8, 7.6, 8.2], -2, far=True, top_ink_from=0.0)
+    q.leg("leg_bb", [(-112, -180), (-102, -126), (-136, -78 * L), (-126, -32 * L), (-122, -9)],
+          [28, 17, 10.2, 7.8, 8.2], -2, far=True, top_ink_from=0.0)
+    q.leg("leg_ff", [(98, -168), (104, -110 * L), (100, -68 * L), (106, -24 * L), (110, -9)],
+          [23, 14, 9.4, 8.0, 8.6], -1, top_ink_from=0.0)
+    q.leg("leg_bf", [(-138, -182), (-124, -126), (-160, -78 * L), (-150, -32 * L), (-146, -9)],
+          [30, 18, 10.6, 8.2, 8.6], -1, top_ink_from=0.0)
+
+    # ---------------- graceful curved tail reaching past hock
+    q.tail([(-180, -224), (-196, -182), (-198, -134), (-192, -88)], 7.2, z=-1)
+
+    # ---------------- head & neck (domed Gir forehead, pendulous leaf ears, curved lyre horns)
+    head = ch.part("head", "body", (128 * S, -216 * S), 2)
+    T = frame((128 * S, -216 * S), S * hs)
     hg = Group()
-    hp = [(-30, -40), (10, -66), (40, -84), (60, -92), (80, -94), (96, -80), (114, -48), (128, -20), (134, -4),
-          (130, 10), (110, 14), (88, 4), (70, 8), (52, 26), (34, 50), (12, 64), (-14, 58), (-30, 30)]
     if calf:
-        hp = [(-26, -34), (10, -56), (40, -76), (62, -86), (82, -86), (98, -70), (112, -42), (122, -18), (126, -4),
-              (120, 8), (100, 11), (80, 2), (64, 8), (44, 24), (18, 34), (-10, 34), (-26, 20)]
+        hp = [(-26, -30), (14, -58), (44, -84), (66, -96), (88, -90), (104, -60), (118, -28),
+              (124, -6), (116, 8), (94, 10), (74, 2), (56, 10), (36, 20), (10, 26), (-18, 22), (-30, 12)]
+    else:
+        hp = [(-34, -40), (12, -70), (44, -96), (68, -110), (90, -106), (108, -80), (124, -46),
+              (136, -16), (140, 2), (132, 16), (110, 20), (88, 10), (68, 12), (48, 24),
+              (28, 40), (6, 46), (-18, 40), (-34, 24)]
     head_path = smooth(hp, True)
-    hg.add(head_path, coat)
-    shade_in(hg, head_path, ellipse_pts((40, 64), 64, 46, 30), q.sh)
-    shade_in(hg, head_path, ellipse_pts((112, 30), 30, 26, 24), q.sh)
+    hg.add(head_path, vgrad((0, light(coat, 0.06)), (0.6, coat), (1, q.sh)))
+    shade_in(hg, head_path, ellipse_pts((38, 48), 62, 34, 30), q.sh)
+    shade_in(hg, head_path, ellipse_pts((114, 30), 32, 24, 24), q.sh)
     if patches:
-        pp = clip(ellipse_pts((74, -80), 20, 14, 20, 0.4), head_path.poly(8))
+        pp = clip(ellipse_pts((74, -90), 26, 18, 22, 0.35), head_path.poly(8))
         if len(pp) > 2:
             hg.add(pp, patches)
-    # muzzle
-    mz = smooth([(108, -28), (124, -34), (136, -12), (132, 10), (108, 14), (100, -4)], True)
+    # Soft moist rounded muzzle
+    mz = smooth([(112, -28), (128, -32), (142, -8), (136, 16), (110, 20), (102, 0)], True)
     mzp = clip(mz.poly(8), head_path.poly(8))
     hg.add(mzp, muzzle)
-    # ink: only the visible head/neck contour (not where the neck enters the body)
+    # Visible head contour ink (stops cleanly under the cheek/throat so neck merges into chest)
     poly = head_path.poly(8)
-    i0 = min(range(len(poly)), key=lambda i: dist(poly[i], (10, -66)))
-    i1 = min(range(len(poly)), key=lambda i: dist(poly[i], (12, 64)))
+    i0 = min(range(len(poly)), key=lambda i: dist(poly[i], (12, -70) if not calf else (14, -58)))
+    i1 = min(range(len(poly)), key=lambda i: dist(poly[i], (28, 40) if not calf else (36, 20)))
     if demon:
         from kit import fur as _fur
-        _fur(hg, head_path, mix(q.sh, ink, 0.3), n=16, length=12, w=1.4, ang=2.2, spread=0.4, seed=9, op=0.6)
-        hg.rim(head_path, 5, q.ember, 0.5, side=(0.55, 0.83))
-        # flared, steaming nostrils
+        _fur(hg, head_path, mix(q.sh, ink, 0.35), n=16, length=10, w=1.3, ang=2.2, spread=0.4, seed=9, op=0.55)
+        hg.rim(head_path, 4, q.ember, 0.35, side=(0.55, 0.83))
         for i in range(3):
-            p0 = (136 + i * 8, -8 + i * 5)
-            hg.add(brush([p0, (p0[0] + 16, p0[1] - 10), (p0[0] + 30, p0[1] - 4)], 4 - i, "taper", n=8), "#e8e0e8", opacity=0.55)
+            p0 = (138 + i * 7, -4 + i * 4)
+            hg.add(brush([p0, (p0[0] + 14, p0[1] - 8), (p0[0] + 24, p0[1] - 2)], 3.4 - i * 0.7, "taper", n=8), "#e6dbe6", opacity=0.42)
     else:
-        hg.rim(head_path, 4, "#ffffff", 0.6)
-    hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(70, -30))
-    hg.add(brush([(120, -16), (126, -10), (123, -3)], 2.4, "taper", n=6), mix(muzzle, ink, 0.6))
-    hg.add(brush([(110, 6), (120, 8), (128, 5)], 1.3, "taper", n=6), mix(muzzle, ink, 0.5), opacity=0.8)
-    hg.add(brush([(86, -84), (104, -60), (114, -40)], 2.2, "taper"), mix(coat, "#ffffff", 0.6), opacity=0.8)
-    # dewlap folds
-    hg.add(brush([(48, 22), (34, 44), (16, 58)], 1.3, "taper"), mix(q.sh, ink, 0.3), opacity=0.7)
-    hg.add(brush([(36, 12), (22, 32)], 1.1, "taper"), mix(q.sh, ink, 0.3), opacity=0.5)
-    # ear: big, drooping down and back
-    ear = smooth([(70, -80), (58, -74), (42, -56), (34, -30, "s"), (46, -38), (62, -56), (72, -68)], True)
-    hg.add(ear, coat if not patches else patches)
-    shade_in(hg, ear, ellipse_pts((50, -52), 6, 16, 16, 0.6), "#e8b4ac" if not demon else shade(coat))
+        hg.rim(head_path, 4.5, "#ffffff", 0.65)
+    hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(74, -36))
+    # Moist dark curved nostril & serene mouth line
+    hg.add(smooth([(124, -14), (134, -10), (130, 0), (122, -4)], True), mix(muzzle, ink, 0.75))
+    hg.add(brush([(114, 10), (124, 12), (134, 8)], 1.5, "taper", n=6), mix(muzzle, ink, 0.55), opacity=0.85)
+    hg.add(brush([(88, -96), (108, -70), (120, -44)], 2.4, "taper"), mix(coat, "#ffffff", 0.6), opacity=0.8)
+    # Soft throat dewlap folds
+    if not calf:
+        hg.add(brush([(48, 18), (34, 34), (18, 42)], 1.3, "taper"), mix(q.sh, ink, 0.28), opacity=0.6)
+    # Bovine ears: sweeping leaf-like pendulous Gir ear for adults; perky smaller swept ear for calves
+    ear_c = patches if patches else (shade(coat, 0.94) if not demon else coat)
+    if calf:
+        ear = smooth([(68, -88), (50, -90), (26, -78), (18, -62, "s"), (36, -64), (58, -70), (72, -78)], True)
+        ear_in = ellipse_pts((40, -72), 14, 6, 14, 0.15)
+    else:
+        ear = smooth([(72, -92), (56, -86), (34, -62), (24, -24), (32, -10, "s"), (46, -26), (62, -52), (74, -74)], True)
+        ear_in = ellipse_pts((42, -42), 8, 22, 16, 0.55)
+    hg.add(ear, ear_c)
+    shade_in(hg, ear, ear_in, "#e6b0a6" if not demon else shade(coat, 0.75))
     hg.ink(ear, q.sw * 0.9, ink)
-    # horns
-    hc = "#efe4cc" if not demon else "#d8cdb6"
+    # Graceful curved horns (Gir lyre-swept / massive bull crescents / cute calf buds)
+    hc = "#f0e5cd" if not demon else "#d8cdb6"
     if horns == "cow":
-        for base, mid, tip, w in (((64, -90), (58, -112), (48, -128), 8.0), ((80, -92), (86, -112), (82, -128), 6.5)):
-            hn = brush([base, mid, tip], w, lambda t: 1 - 0.85 * t, n=12)
-            hg.add(hn, vgrad((0, hc), (1, "#9a8a78")))
-            hg.ink(hn, q.sw * 0.8, ink)
+        for base, mid, tip, w in (((64, -104), (44, -124), (42, -158), 9.0), ((82, -106), (92, -126), (104, -154), 7.6)):
+            hn = brush([base, mid, tip], w, lambda t: 1.0 - 0.85 * t, n=16)
+            hg.add(hn, vgrad((0, "#f8efe0"), (0.55, hc), (1, "#706052")))
+            hg.ink(hn, q.sw * 0.85, ink)
     elif horns == "nubs":
-        for c in ((64, -88), (80, -90)):
-            hg.add(ellipse(c, 4, 3), hc, ink, 1.0)
+        for c in ((64, -92), (82, -94)):
+            hg.add(ellipse(c, 5.2, 4.4), hc, ink, 1.0)
     elif horns == "bull":
-        for base, mid, tip, w in (((62, -88), (14, -112), (34, -172), 22), ((84, -90), (122, -114), (108, -166), 18)):
-            hn = brush([base, mid, tip], w, lambda t: 1 - 0.92 * t, n=18)
-            hg.add(hn, vgrad((0, "#f4ead4"), (0.6, hc), (1, "#4a3a34")))
-            for t_ in (0.12, 0.22, 0.32):
-                p_ = lerp(base, mid, t_ * 2)
-                hg.add(brush([add(p_, (-w * 0.4, 0)), add(p_, (w * 0.4, -2))], 1.6, "taper", n=4), "#8a7a68", opacity=0.8)
-            hg.ink(hn, q.sw * 0.9, ink)
-    # forehead tilak / ornaments
+        for base, mid, tip, w in (((60, -102), (8, -124), (32, -196), 24), ((88, -104), (132, -128), (116, -188), 20)):
+            hn = brush([base, mid, tip], w, lambda t: 1.0 - 0.92 * t, n=20)
+            hg.add(hn, vgrad((0, "#f6ebd4"), (0.55, hc), (1, "#3d2f2b")))
+            for t_ in (0.12, 0.22, 0.34, 0.45):
+                p_ = lerp(base, mid, min(t_ * 1.9, 1.0))
+                hg.add(brush([add(p_, (-w * 0.42, 0)), add(p_, (w * 0.42, -2))], 1.6, "taper", n=4), "#7d6d5c", opacity=0.85)
+            hg.ink(hn, q.sw * 0.95, ink)
+    # Forehead tilak / divine Surabhi ornaments
     if ornaments:
-        hg.add(brush([(98, -80), (104, -62)], 4, "taper"), "#e0303a")
-        bead_chain(hg, [(72, -90), (88, -84), (104, -80)], 2.2, GOLD)
-        hg.add(circle((88, -84), 4), RUBY, GOLD_INK, 0.6)
-        for (x, y) in ((50, -126), (82, -126)):
-            hg.add(circle((x, y), 3.4), GOLD, GOLD_INK, 0.6)
+        hg.add(brush([(102, -92), (108, -70)], 4.5, "taper"), "#e0303a")
+        bead_chain(hg, [(70, -104), (90, -96), (110, -90)], 2.4, GOLD)
+        hg.add(circle((90, -96), 4.5), RUBY, GOLD_INK, 0.6)
+        for (x, y) in ((43, -156), (103, -152)):
+            hg.add(circle((x, y), 4.0), GOLD, GOLD_INK, 0.6)
     elif not demon:
-        hg.add(circle((98, -74), 3.2), "#e0303a", ink, 0.5)
-    # bell on a red cord
+        hg.add(circle((102, -84), 3.4), "#d9323c", ink, 0.5)
+    # Brass temple cowbell hanging on braided red cord
     if bell:
-        cord = [(30, -50), (40, -10), (46, 22)]
-        hg.add(brush(cord, 4.2, "flat", n=10), "#c8303a", ink, 0.6)
-        bc = (48, 36)
-        bl = smooth([(bc[0] - 4, bc[1] - 9), (bc[0] + 4, bc[1] - 9), (bc[0] + 9, bc[1] + 6), (bc[0] - 9, bc[1] + 6)], True)
+        cord = [(28, -56), (40, -12), (48, 24)]
+        hg.add(brush(cord, 4.6, "flat", n=10), "#c8303a", ink, 0.6)
+        bc = (50, 38)
+        bl = smooth([(bc[0] - 4.5, bc[1] - 9), (bc[0] + 4.5, bc[1] - 9), (bc[0] + 9.5, bc[1] + 6), (bc[0] - 9.5, bc[1] + 6)], True)
         hg.add(bl, GOLD, GOLD_INK, 0.9)
         shade_in(hg, bl, halfplane((bc[0] + 2, bc[1] - 20), (bc[0] + 4, bc[1] + 20)), GOLD_SH)
         hg.ink(bl, 0.9, GOLD_INK)
-        hg.add(circle((bc[0], bc[1] + 8), 2.6), "#6a4a20", GOLD_INK, 0.5)
+        hg.add(circle((bc[0], bc[1] + 8), 2.8), "#6a4a20", GOLD_INK, 0.5)
         hg.add(brush([(bc[0] - 4, bc[1] - 4), (bc[0] - 5, bc[1] + 3)], 1.5, "taper", n=4), GOLD_HI)
     if ornaments:
-        for i, p in enumerate(curve_pts([(16, -40), (28, -6), (38, 22)], 7)):
-            flower(hg, p, 5.5, ("#fbf3e6", "#eea04a", "#d9506a")[i % 3], "#f2c84a", sw=0.5, ink=GOLD_INK)
+        for i, p in enumerate(curve_pts([(14, -44), (28, -6), (40, 26)], 7)):
+            flower(hg, p, 5.8, ("#fbf3e6", "#eea04a", "#d9506a")[i % 3], "#f2c84a", sw=0.5, ink=GOLD_INK)
     head.extend(hg.mapped(T))
-    # eye layers
-    ec, ew, eh = (90, -60), 28, 17
+    # Gentle expressive eye layers
+    ec, ew, eh = (94, -68), 30, 18
     if calf:
-        ec, ew, eh = (90, -54), 30, 19
+        ec, ew, eh = (90, -58), 32, 20
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
@@ -330,156 +456,184 @@ def cow():
 
 @character("cow_brown")
 def cow_brown():
-    return build_cow("cow_brown", "Brown cow", 0.97, coat="#c08a5e", coat_sh="#9a6a44", patches="#f2e8da",
-                     muzzle="#e8c0b0")
+    return build_cow("cow_brown", "Brown cow", 0.98, coat="#b8764c", coat_sh="#8e5636", patches="#f4ebdc",
+                     muzzle="#e4b8a6")
 
 
 @character("calf")
 def calf():
-    return build_cow("calf", "Calf", 0.62, coat="#f6efe4", horns="nubs", hump=False, calf=True, patches="#d8a878",
+    return build_cow("calf", "Calf", 0.64, coat="#f6efe4", horns="nubs", hump=False, calf=True, patches="#cf9462",
                      bell=True)
 
 
 @character("surabhi")
 def surabhi():
-    return build_cow("surabhi", "Surabhi", 1.1, coat="#fbf6ec", coat_sh="#e6d6c0", ornaments=True,
+    return build_cow("surabhi", "Surabhi", 1.12, coat="#fbf6ec", coat_sh="#e4d2ba", ornaments=True,
                      iris=("#2a1a24", "#5a3a50", "#c08a9a"))
 
 
 @character("vatsasura")
 def vatsasura():
-    return build_cow("vatsasura", "Vatsāsura", 0.66, coat="#5a4a58", coat_sh="#3e3242", horns="nubs", hump=False,
+    return build_cow("vatsasura", "Vatsāsura", 0.68, coat="#5a4a58", coat_sh="#3e3242", horns="nubs", hump=False,
                      calf=True, glow="#e0302a", bell=False, muzzle="#8a6a72", ink="#2a1a22", demon=True)
 
 
 @character("arista")
 def arista():
-    return build_cow("arista", "Ariṣṭāsura", 1.45, coat="#3a3040", coat_sh="#262030", horns="bull", hump=True,
+    return build_cow("arista", "Ariṣṭāsura", 1.48, coat="#3a3040", coat_sh="#241e2d", horns="bull", hump=True,
                      glow="#e8402a", bell=False, muzzle="#6a5258", ink="#1e161c", demon=True)
 
 
-# ----------------------------------------------------------------- equines
+# ----------------------------------------------------------------- equines (realistic horse & donkey)
 def build_equine(cid, name, s=1.0, kind="horse", coat="#4a3a4a", coat_sh=None, mane="#1a1014", mane_tip="#c8302a",
                  glow="#e8402a", belly=None, ink="#1e161c"):
-    q = Quad(cid, name, s, coat, coat_sh, ink=ink, hoof="#2a2224", ember="#ff7a3a")
+    q = Quad(cid, name, s, coat, coat_sh, ink=ink, hoof="#261f22", ember="#a84a32" if kind == "donkey" else "#c8522e")
     S = s
     ch = q.ch
     body = ch.part("body", "", (0, 0), 0)
     if kind == "horse":
-        bpts = [(120, -250), (60, -262), (-20, -252), (-100, -262), (-150, -250), (-170, -222), (-168, -186), (-146, -160),
-                (-80, -150), (0, -146), (70, -150), (112, -166), (138, -196), (140, -232)]
-        legs_y = -170
+        # High withers, deep athletic barrel chest, tucked flank/loin, powerful high rounded croup
+        bpts = [
+            (126, -242), (96, -276), (58, -280), (14, -264), (-48, -258),
+            (-112, -272), (-154, -258), (-178, -226), (-184, -184), (-156, -152),
+            (-110, -142), (-46, -138), (22, -132), (82, -138), (124, -160),
+            (148, -194), (146, -226),
+        ]
+        legs_y = -168
     else:
-        bpts = [(110, -214), (50, -222), (-20, -214), (-100, -220), (-140, -208), (-156, -182), (-152, -150), (-130, -128),
-                (-70, -118), (0, -114), (60, -120), (100, -136), (124, -162), (128, -196)]
+        bpts = [
+            (114, -214), (72, -230), (24, -224), (-40, -218), (-102, -226),
+            (-144, -214), (-162, -186), (-158, -150), (-132, -126), (-74, -116),
+            (-6, -112), (58, -118), (102, -134), (128, -162), (132, -196),
+        ]
         legs_y = -140
     bp = smooth(_P(bpts, S), True)
-    _fill(body, bp, coat, q.sh, ellipse_region((0, -40 * S), 230 * S, 110 * S if kind == "horse" else 85 * S, n=40),
-          ink=ink, sw=q.sw)
+    _fill(body, bp, coat, q.sh, ellipse_region((0, -36 * S), 240 * S, 118 * S if kind == "horse" else 90 * S, n=42),
+          ink=ink, sw=q.sw, grad=True)
     if belly:
-        pp = clip(ellipse_pts((-10 * S, (legs_y + 18) * S), 120 * S, 24 * S, 30), bp.poly(8))
-        body.add(pp, belly, opacity=0.9)
+        pp = clip(ellipse_pts((-8 * S, (legs_y + 18) * S), 124 * S, 26 * S, 30), bp.poly(8))
+        body.add(pp, belly, opacity=0.92)
         body.ink(bp, q.sw, ink)
-    body.add(brush(_P([(80, -240), (60, -200), (70, -168)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.6)
-    body.add(brush(_P([(-120, -248), (-150, -224)], S), 1.4 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.5)
-    for pts in ([(96, -244), (70, -206), (88, -170)], [(-110, -246), (-140, -206), (-120, -170)], [(-30, -250), (-10, -200)]):
-        body.add(brush(_P(pts, S), 2.6 * S, "taper"), mix(q.sh, ink, 0.4), opacity=0.7)
+    # Muscular shoulder, haunch & rib contour lines
+    body.add(brush(_P([(88, -262), (62, -208), (74, -162)], S), 1.6 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.62)
+    body.add(brush(_P([(-118, -260), (-152, -220), (-138, -172)], S), 1.6 * S, "taper"), mix(q.sh, ink, 0.35), opacity=0.55)
+    for pts in ([(96, -248), (72, -206), (88, -168)], [(-112, -252), (-144, -208), (-124, -168)], [(-28, -248), (-10, -194)]):
+        body.add(brush(_P(pts, S), 2.5 * S, "taper"), mix(q.sh, ink, 0.4), opacity=0.68)
     if kind == "donkey":
-        body.add(brush(_P([(70, -216), (30, -212), (-60, -210)], S), 6 * S, "taper"), mane, opacity=0.7)
-        body.add(brush(_P([(60, -214), (64, -180)], S), 5 * S, "taper"), mane, opacity=0.6)
-    dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=8, sw=q.sw, fur_n=34, fur_ang=2.8)
-    ly = 1.0 if kind == "horse" else 0.82
-    q.leg("leg_fb", [(78, legs_y + 4), (86, -96 * ly), (88, -30 * ly), (90, -8)], [17, 9, 7.5, 8], -2, far=True, top_ink_from=0)
-    q.leg("leg_bb", [(-112, legs_y - 6), (-104, -120 * ly), (-128, -70 * ly), (-122, -28 * ly), (-120, -8)],
-          [24, 14, 8.5, 7.5, 8], -2, far=True, top_ink_from=0)
-    q.leg("leg_ff", [(102, legs_y + 2), (106, -96 * ly), (108, -30 * ly), (110, -8)], [18, 9.5, 8, 8.5], -1, top_ink_from=0)
-    q.leg("leg_bf", [(-134, legs_y - 4), (-124, -120 * ly), (-150, -70 * ly), (-144, -28 * ly), (-142, -8)],
-          [26, 15, 9, 8, 8.5], -1, top_ink_from=0)
-    # tail: long hair
-    tail = ch.part("tail", "body", ((-160 if kind == "horse" else -150) * S, (-232 if kind == "horse" else -196) * S), -1)
-    tr = tail and None
-    tp0 = (-160 if kind == "horse" else -150, -232 if kind == "horse" else -196)
+        # Authentic Indian wild-ass/donkey dorsal & shoulder cross stripe
+        body.add(brush(_P([(76, -228), (32, -222), (-74, -220), (-134, -214)], S), 7 * S, "taper"), mane, opacity=0.75)
+        body.add(brush(_P([(62, -226), (66, -176)], S), 5.8 * S, "taper"), mane, opacity=0.68)
+    dress(body, bp, coat, q.sh, ink, S, demon=q.ember, seed=8, sw=q.sw, fur_n=36, fur_ang=2.8, light_rim=False)
+
+    # Articulated equine legs (forearm -> crisp knee -> cannon -> fetlock -> hoof;
+    # hind thigh -> gaskin -> sharp backward hock -> vertical cannon -> pastern)
+    ly = 1.0 if kind == "horse" else 0.84
+    q.leg("leg_fb", [(82, legs_y + 4), (92, -108 * ly), (86, -66 * ly), (92, -24 * ly), (98, -9)],
+          [20, 12.5, 8.2, 7.2, 8.5], -2, far=True, top_ink_from=0)
+    q.leg("leg_bb", [(-118, legs_y - 4), (-104, -124 * ly), (-144, -76 * ly), (-130, -28 * ly), (-124, -9)],
+          [28, 17, 9.6, 7.4, 8.5], -2, far=True, top_ink_from=0)
+    q.leg("leg_ff", [(106, legs_y + 2), (114, -108 * ly), (106, -66 * ly), (112, -24 * ly), (118, -9)],
+          [22, 13.5, 8.8, 7.8, 9.0], -1, top_ink_from=0)
+    q.leg("leg_bf", [(-142, legs_y - 2), (-124, -124 * ly), (-166, -76 * ly), (-152, -28 * ly), (-146, -9)],
+          [30, 18.5, 10.2, 8.0, 9.0], -1, top_ink_from=0)
+
+    # tail: arched flowing fiery warhorse tail / tufted donkey tail
+    tp0 = (-170 if kind == "horse" else -154, -234 if kind == "horse" else -198)
+    tail = ch.part("tail", "body", (tp0[0] * S, tp0[1] * S), -1)
     if kind == "horse":
-        locks = [[tp0, (-196, -214), (-226, -170), (-236, -110), (-220, -70)], [tp0, (-190, -200), (-200, -140), (-188, -84)],
-                 [tp0, (-180, -196), (-176, -140), (-166, -96)], [tp0, (-200, -226), (-246, -206), (-262, -160)],
-                 [tp0, (-186, -210), (-214, -150), (-206, -100)]]
+        locks = [
+            [tp0, (-208, -228), (-244, -182), (-252, -112), (-230, -64)],
+            [tp0, (-200, -214), (-220, -152), (-204, -84)],
+            [tp0, (-192, -206), (-190, -148), (-176, -94)],
+            [tp0, (-214, -238), (-262, -216), (-278, -162)],
+            [tp0, (-196, -218), (-230, -158), (-218, -98)],
+        ]
         for i, L in enumerate(locks):
-            lp = brush(_P(L, S), (18 - i) * S, lambda t: (1 - t ** 1.4) * 0.9 + 0.1, n=22)
-            tail.add(lp, vgrad((0, mane), (0.55, mane), (1, mane_tip)), ink, q.sw * 0.8)
-            tail.add(brush(_P(L[1:-1], S), 2 * S, "taper", n=10), mix(mane, "#ffffff", 0.25), opacity=0.6)
+            lp = brush(_P(L, S), (20 - i * 1.2) * S, lambda t: (1 - t ** 1.4) * 0.92 + 0.08, n=24)
+            tail.add(lp, vgrad((0, mane), (0.52, mane), (1, mane_tip)), ink, q.sw * 0.8)
+            tail.add(brush(_P(L[1:-1], S), 2.2 * S, "taper", n=10), mix(mane, "#ffe6b8", 0.3), opacity=0.6)
     else:
-        tl = brush(_P([tp0, (-164, -170), (-166, -130)], S), 5 * S, "flat", n=12)
+        tl = brush(_P([tp0, (-170, -172), (-172, -128)], S), 5.2 * S, "flat", n=12)
         tail.add(tl, coat, ink, q.sw * 0.8)
-        tf = smooth(_P([(-170, -136), (-160, -136), (-158, -110), (-166, -96, "s"), (-174, -110)], S), True)
+        tf = smooth(_P([(-176, -134), (-166, -134), (-162, -104), (-172, -88, "s"), (-180, -106)], S), True)
         tail.add(tf, mane, ink, q.sw * 0.8)
-    # head + neck
-    pv = (112 * S, (-226 if kind == "horse" else -192) * S)
+
+    # head + noble arched muscular neck crest
+    pv = (118 * S, (-234 if kind == "horse" else -196) * S)
     head = ch.part("head", "body", pv, 2)
     T = frame(pv, S)
     hg = Group()
     if kind == "horse":
-        hp = [(-30, -30), (10, -90), (50, -142), (74, -160), (96, -152), (120, -118), (148, -84), (160, -66), (156, -50),
-              (138, -46), (116, -60), (98, -70), (76, -40), (44, 10), (14, 40), (-20, 30)]
-        ears = [[(72, -156), (70, -186), (84, -160)], [(82, -154), (86, -182), (94, -152)]]
-        ec = (102, -124)
-        mz = [(130, -86), (158, -78), (160, -52), (138, -46), (126, -60)]
+        # Classic proud arched warhorse crest & refined chiseled head/jowl
+        hp = [
+            (-36, -38), (0, -104), (36, -158), (66, -178), (94, -170),
+            (116, -134), (144, -96), (162, -72), (160, -52), (142, -46),
+            (118, -58), (100, -68), (82, -44), (56, -2), (24, 38), (-18, 36),
+        ]
+        ears = [[(66, -174), (66, -210), (82, -176)], [(78, -172), (86, -206), (94, -168)]]
+        ec = (102, -136)
+        mz = [(130, -94), (162, -82), (162, -52), (140, -46), (124, -62)]
     else:
-        hp = [(-26, -24), (12, -64), (46, -100), (70, -112), (90, -104), (114, -74), (138, -46), (146, -28), (140, -14),
-              (122, -12), (104, -24), (88, -30), (66, -10), (36, 20), (10, 34), (-20, 24)]
-        ears = [[(60, -110), (36, -178), (74, -116)], [(72, -110), (62, -176), (86, -108)]]
-        ec = (92, -82)
-        mz = [(116, -48), (142, -42), (146, -20), (124, -12), (110, -26)]
+        hp = [
+            (-28, -26), (10, -70), (44, -106), (70, -118), (92, -108),
+            (116, -78), (140, -48), (150, -30), (144, -14), (124, -10),
+            (104, -22), (88, -28), (66, -10), (36, 22), (10, 36), (-22, 26),
+        ]
+        ears = [[(58, -114), (32, -190), (74, -120)], [(72, -114), (64, -186), (88, -112)]]
+        ec = (94, -84)
+        mz = [(118, -48), (146, -42), (150, -18), (126, -10), (112, -26)]
     hpath = smooth(hp, True)
-    hg.add(hpath, coat)
-    shade_in(hg, hpath, ellipse_pts((40, 40), 70, 50, 30), q.sh)
+    hg.add(hpath, vgrad((0, light(coat, 0.08)), (0.6, coat), (1, q.sh)))
+    shade_in(hg, hpath, ellipse_pts((40, 42), 72, 52, 30), q.sh)
     mzp = clip(smooth(mz, True).poly(8), hpath.poly(8))
     hg.add(mzp, belly or mix(coat, "#000", 0.25))
     poly = hpath.poly(8)
     i0 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[1]))
     i1 = min(range(len(poly)), key=lambda i: dist(poly[i], hp[-2]))
     from kit import fur as _fur
-    _fur(hg, hpath, mix(q.sh, ink, 0.3), n=14, length=12, w=1.4, ang=2.4, spread=0.4, seed=4, op=0.55)
-    hg.rim(hpath, 5, mix(coat, "#fff6e0", 0.5), 0.6)
+    _fur(hg, hpath, mix(q.sh, ink, 0.3), n=16, length=12, w=1.4, ang=2.4, spread=0.4, seed=4, op=0.55)
+    hg.rim(hpath, 5, mix(coat, "#fff6e0", 0.55), 0.62)
     hg.rim(hpath, 5, q.ember, 0.5, side=(0.55, 0.83))
-    hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(80, -60))
-    nost = (mz[1][0] - 6, mz[1][1] + 8)
-    hg.add(ellipse(nost, 4, 2.6, 0.5), mix(coat, "#000", 0.6))
-    hg.add(brush([(mz[3][0] + 4, mz[3][1] - 4), (mz[3][0] - 10, mz[3][1] - 8)], 1.5, "taper"), ink, opacity=0.7)
+    hg.ink(smooth(poly[i0:i1 + 1], False), q.sw, ink, out=(82, -64))
+    nost = (mz[1][0] - 7, mz[1][1] + 9)
+    hg.add(ellipse(nost, 4.8, 3.0, 0.45), mix(coat, "#000", 0.65))
+    hg.add(brush([(mz[3][0] + 4, mz[3][1] - 4), (mz[3][0] - 11, mz[3][1] - 8)], 1.6, "taper"), ink, opacity=0.72)
     for e in ears:
         ep = smooth([(e[0][0], e[0][1]), (e[1][0], e[1][1], "s"), (e[2][0], e[2][1])], True)
         hg.add(ep, coat, ink, q.sw * 0.9)
-        hg.add(brush([lerp(e[0], e[2], 0.5), lerp(lerp(e[0], e[2], 0.5), e[1], 0.7)], 3, "taper", n=6), mix(coat, "#e8a0a0", 0.4))
+        hg.add(brush([lerp(e[0], e[2], 0.5), lerp(lerp(e[0], e[2], 0.5), e[1], 0.72)], 3.4, "taper", n=6),
+               mix(coat, "#e8a0a0", 0.42))
     # mane
-    mane_pts = [(-24, -36), (4, -80), (36, -124), (64, -152)] if kind == "horse" else [(-18, -30), (14, -62), (44, -96), (64, -108)]
+    mane_pts = [(-30, -40), (2, -92), (34, -142), (62, -172)] if kind == "horse" else [(-18, -32), (14, -66), (44, -98), (64, -112)]
     for i, p in enumerate(mane_pts + [lerp(mane_pts[j], mane_pts[j + 1], 0.5) for j in range(len(mane_pts) - 1)]):
         if kind == "horse":
-            for jj, (dx_, dy_, ww) in enumerate(((-84, 18, 34), (-56, 50, 26))):
+            for jj, (dx_, dy_, ww) in enumerate(((-90, 20, 36), (-60, 56, 28))):
                 tip = add(p, (dx_ - 12 * (i % 3), dy_ + 14 * (i % 2)))
-                mid = add(lerp(p, tip, 0.5), (8, -18 if jj == 0 else -6))
-                tip2 = add(tip, (-14, 16))
+                mid = add(lerp(p, tip, 0.5), (10, -20 if jj == 0 else -6))
+                tip2 = add(tip, (-16, 18))
                 lk = brush([p, mid, tip, tip2], ww, lambda t: (1 - t ** 1.3), n=16)
                 hg.add(lk, vgrad((0, mane), (0.5, mane), (1, mane_tip)), ink, q.sw * 0.8)
-                hg.add(brush([lerp(p, mid, 0.4), mid, tip], 2.2, "taper", n=8), mix(mane, "#ffffff", 0.3), opacity=0.55)
+                hg.add(brush([lerp(p, mid, 0.4), mid, tip], 2.2, "taper", n=8), mix(mane, "#ffdfb0", 0.32), opacity=0.55)
         else:
-            tip = add(p, (-14, -18))
-            hg.add(brush([p, tip], 9, "head", n=6), mane, ink, q.sw * 0.6)
+            tip = add(p, (-14, -20))
+            hg.add(brush([p, tip], 9.5, "head", n=6), mane, ink, q.sw * 0.6)
     if kind == "horse":
-        for fl_pts in ([(70, -160), (98, -170), (112, -138)], [(74, -158), (106, -160), (110, -124)]):
-            fl = brush(fl_pts, 16, lambda t: 1 - t, n=10)
+        for fl_pts in ([(68, -176), (100, -184), (114, -150)], [(72, -174), (108, -174), (112, -134)]):
+            fl = brush(fl_pts, 18, lambda t: 1 - t, n=12)
             hg.add(fl, vgrad((0, mane), (1, mane_tip)), ink, q.sw * 0.7)
         for i in range(3):
-            p0 = (166 + i * 6, -60 + i * 6)
-            hg.add(brush([p0, (p0[0] + 18, p0[1] - 8), (p0[0] + 32, p0[1] + 2)], 5 - i, "taper", n=8), "#f0e8f0", opacity=0.5)
+            p0 = (168 + i * 6, -64 + i * 6)
+            hg.add(brush([p0, (p0[0] + 18, p0[1] - 8), (p0[0] + 34, p0[1] + 2)], 5 - i, "taper", n=8), "#f0e8f0", opacity=0.5)
     else:
         for i in range(4):
-            x = 124 + i * 5
-            hg.add(smooth([(x, -15), (x + 4, -15), (x + 2, -7, "s")], True), "#f4ecd8", ink, 0.6)
+            x = 126 + i * 5
+            hg.add(smooth([(x, -14), (x + 4, -14), (x + 2, -6, "s")], True), "#f4ecd8", ink, 0.6)
     head.extend(hg.mapped(T))
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
         stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
-        animal_eye(eg, ec, 24, 15 * (0.6 if st == "half" else 1), state=stt, glow=glow, ang=-0.35, ink=ink, lashes=False)
+        animal_eye(eg, ec, 25, 16 * (0.6 if st == "half" else 1), state=stt, glow=glow, ang=-0.35, ink=ink, lashes=False)
         if glow and stt == "open":
             eg.add(ellipse(ec, 26, 18, -0.35), glow, opacity=0.22)
             eg.add(brush([(ec[0] - 16, ec[1] - 6), (ec[0], ec[1] - 12), (ec[0] + 14, ec[1] - 20)], 4.5, "taper"), ink)
@@ -500,107 +654,120 @@ def dhenuka():
                         mane="#2a2224", mane_tip="#2a2224", belly="#c8beb8", ink="#2a1e22")
 
 
-# ----------------------------------------------------------------- elephant
+# ----------------------------------------------------------------- elephant (Asian/Indian Elephas maximus)
 @character("kuvalayapida")
 def kuvalayapida():
     from kit import scales, fur, tube as _tube
     S = 1.0
-    coat, sh, ink = "#7e7a8c", "#5e5a70", "#22202c"
-    steel, steel_sh = "#8a9ab0", "#5a6a84"
+    coat, sh, ink = "#7e7a8c", "#59556c", "#22202c"
+    steel, steel_sh = "#8a9ab0", "#566782"
     q = Quad("kuvalayapida", "Kuvalayāpīḍa", S, coat, sh, ink=ink, hoof=coat, ember="#ff7a3a")
     ch = q.ch
     ch.precision = 0
     body = ch.part("body", "", (0, 0), 0)
-    bp = smooth([(150, -330), (80, -396), (-40, -404), (-150, -374), (-210, -300), (-214, -220), (-180, -170),
-                 (-60, -150), (60, -156), (140, -190), (170, -260)], True)
-    _fill(body, bp, coat, sh, ellipse_region((0, -60), 260, 150, n=40), ink=ink, sw=3.2)
+    # Distinct arched convex Asian elephant spine & deep massive barrel
+    bp = smooth([
+        (154, -338), (94, -408), (-18, -424), (-128, -398), (-196, -332),
+        (-218, -238), (-188, -172), (-68, -148), (64, -152), (144, -188), (174, -264),
+    ], True)
+    _fill(body, bp, coat, sh, ellipse_region((0, -56), 265, 158, n=42), ink=ink, sw=3.2, grad=True)
+    # Subtle heavy skin fold creases on flank & shoulder
+    for pts in ([(-148, -260), (-154, -196)], [(-124, -252), (-128, -188)], [(110, -258), (118, -194)]):
+        body.add(brush(pts, 2.6, "taper", n=6), mix(sh, ink, 0.35), opacity=0.55)
     dress(body, bp, coat, sh, ink, 1.6, demon="#ff7a3a", seed=13, sw=3.2, fur_n=20)
     # war caparison + scale-mail armour + gold trims and bells
-    cp = smooth([(118, -368), (-130, -380), (-168, -250), (-20, -222), (118, -246)], True)
-    body.add(cp, vgrad((0, "#c02a3e"), (1, "#7a1a2a")))
-    arm = smooth([(100, -360), (-110, -370), (-140, -280), (-20, -262), (100, -276)], True)
+    cp = smooth([(122, -378), (-132, -394), (-172, -252), (-20, -222), (122, -248)], True)
+    body.add(cp, vgrad((0, "#c82d42"), (1, "#7a1828")))
+    arm = smooth([(104, -370), (-112, -382), (-144, -282), (-20, -262), (104, -278)], True)
     body.add(arm, vgrad((0, light(steel, 0.25)), (0.5, steel), (1, steel_sh)))
     scales(body, arm, "#3a4a64", size=22, op=0.55, w=1.8, hi="#e8f0ff")
     body.ink(arm, 2.4, ink)
-    for pts in ([(100, -360), (-110, -370)], [(-140, -280), (-20, -262), (100, -276)]):
+    for pts in ([(104, -370), (-112, -382)], [(-144, -282), (-20, -262), (104, -278)]):
         body.add(brush(pts, 9, "flat"), GOLD, GOLD_INK, 0.8)
-    body.add(brush([(-168, -250), (-20, -222), (118, -246)], 12, "flat"), GOLD, GOLD_INK, 0.9)
+    body.add(brush([(-172, -252), (-20, -222), (122, -248)], 12, "flat"), GOLD, GOLD_INK, 0.9)
     for i in range(10):
-        x = -156 + i * 29
+        x = -158 + i * 30
         y = -238 + abs(x + 20) * 0.08
-        body.add(brush([(x, y), (x, y + 16)], 2, "flat", n=3), GOLD_SH)
-        body.add(circle((x, y + 20), 5), GOLD, GOLD_INK, 0.7)
+        body.add(brush([(x, y), (x, y + 18)], 2.2, "flat", n=3), GOLD_SH)
+        body.add(circle((x, y + 22), 5.2), GOLD, GOLD_INK, 0.7)
     for i in range(4):
-        c = (-70 + i * 50, -316)
-        body.add(circle(c, 11), GOLD, GOLD_INK, 0.8)
-        body.add(circle(c, 5), RUBY)
+        c = (-70 + i * 50, -322)
+        body.add(circle(c, 11.5), GOLD, GOLD_INK, 0.8)
+        body.add(circle(c, 5.2), RUBY)
     body.ink(cp, 3.0, ink)
-    for nm, pts, z, far in (("leg_fb", [(70, -200), (74, -90), (76, -2)], -2, True), ("leg_bb", [(-130, -200), (-126, -90), (-124, -2)], -2, True),
-                            ("leg_ff", [(110, -200), (112, -90), (114, -2)], -1, False), ("leg_bf", [(-170, -200), (-164, -90), (-162, -2)], -1, False)):
-        lg = q.leg(nm, pts, [44, 38, 36], z, far=far, foot="pad", top_ink_from=0)
+    for nm, pts, z, far in (("leg_fb", [(70, -206), (76, -102), (78, -2)], -2, True),
+                            ("leg_bb", [(-132, -206), (-126, -102), (-124, -2)], -2, True),
+                            ("leg_ff", [(110, -206), (114, -102), (116, -2)], -1, False),
+                            ("leg_bf", [(-172, -206), (-164, -102), (-162, -2)], -1, False)):
+        lg = q.leg(nm, pts, [46, 39, 38], z, far=far, foot="pad", top_ink_from=0)
         x = pts[1][0]
         mc = steel if not far else q.back(steel)
-        # greave plate + gold anklet with bells
-        gp = smooth([(x - 32, -150), (x + 32, -150), (x + 30, -80), (x, -66, "s"), (x - 30, -80)], True)
+        gp = smooth([(x - 34, -156), (x + 34, -156), (x + 32, -82), (x, -66, "s"), (x - 32, -82)], True)
         lg.add(gp, vgrad((0, light(mc, 0.2)), (1, shade(mc, 0.8))), ink, 2.2)
-        lg.add(brush([(x - 32, -148), (x + 32, -148)], 6, "flat"), GOLD, GOLD_INK, 0.6)
-        lg.add(circle((x, -112), 6), GOLD, GOLD_INK, 0.6)
-        lg.add(brush([(x - 38, -34), (x + 38, -30)], 8, "flat"), GOLD, GOLD_INK, 0.7)
+        lg.add(brush([(x - 34, -154), (x + 34, -154)], 6, "flat"), GOLD, GOLD_INK, 0.6)
+        lg.add(circle((x, -114), 6.2), GOLD, GOLD_INK, 0.6)
+        lg.add(brush([(x - 40, -36), (x + 40, -32)], 8.5, "flat"), GOLD, GOLD_INK, 0.7)
         for j in range(5):
-            lg.add(circle((x - 28 + j * 14, -20), 4), GOLD, GOLD_INK, 0.6)
-    q.tail([(-208, -300), (-226, -250), (-228, -200)], 6, z=-1)
-    pv = (150, -290)
+            lg.add(circle((x - 28 + j * 14, -20), 4.2), GOLD, GOLD_INK, 0.6)
+    q.tail([(-214, -310), (-232, -254), (-234, -198)], 6.5, z=-1)
+    pv = (154, -296)
     head = ch.part("head", "body", pv, 2)
     T = frame(pv, 1.0)
     hg = Group()
-    hp = smooth([(-40, -100), (30, -146), (100, -118), (136, -60), (140, 10), (110, 60), (60, 70), (10, 56), (-40, 30)], True)
-    hg.add(hp, vgrad((0, light(coat, 0.12)), (1, coat)))
+    # Twin-domed crown iconic to Asian elephants
+    hp = smooth([
+        (-42, -106), (12, -162), (56, -164), (104, -128),
+        (140, -64), (144, 12), (112, 64), (62, 74), (10, 58), (-42, 32),
+    ], True)
+    hg.add(hp, vgrad((0, light(coat, 0.14)), (1, coat)))
     shade_in(hg, hp, halfplane((150, 200), (120, -200)), sh)
     fur(hg, hp, mix(sh, ink, 0.3), n=12, length=16, w=1.6, ang=2.0, seed=2, op=0.55)
-    hg.rim(hp, 6, "#c8c4d8", 0.6)
+    hg.rim(hp, 6.5, "#cbc6dc", 0.65)
     hg.ink(hp, 3.2, ink)
-    # trunk
-    tr = _tube([(112, 10), (134, 100), (142, 190), (150, 252), (180, 276), (198, 256)], [44, 34, 26, 18, 12, 7])
+    # Graceful deeply wrinkled S-curved prehensile trunk with finger-tip curl
+    tr = _tube([(112, 8), (138, 92), (144, 178), (154, 246), (188, 276), (214, 250)], [46, 35, 27, 19, 13, 7.5])
     hg.add(tr["path"], vgrad((0, coat), (1, sh)))
     shade_in(hg, tr["path"], halfplane((150, -50), (170, 300)), sh)
-    for i in range(3, len(tr["left"]) - 4, 2):
-        hg.add(brush([tr["left"][i], tr["center"][i], tr["right"][i]], 1.8, "taper", n=5), mix(sh, ink, 0.4), opacity=0.7)
-    hg.rim(tr["path"], 5, "#c8c4d8", 0.5)
+    for i in range(2, len(tr["left"]) - 3, 2):
+        hg.add(brush([tr["left"][i], tr["center"][i], tr["right"][i]], 2.1, "taper", n=5), mix(sh, ink, 0.45), opacity=0.75)
+    hg.rim(tr["path"], 5, "#cbc6dc", 0.52)
     hg.ink(tr["path"], 3.0, ink)
     for t_ in (0.35, 0.55):
         i = int(len(tr["center"]) * t_)
-        band(hg, tr["left"][i], tr["right"][i], 8, GOLD, sag=0.15)
-    # tusk with gold rings and a steel blade cap
-    tk = brush([(80, 50), (130, 96), (190, 96), (222, 62)], 18, lambda t: 1 - 0.75 * t, n=18)
-    hg.add(tk, vgrad((0, "#fffaee"), (1, "#d8ccb0")), ink, 2.6)
-    for p_ in ((128, 94), (160, 100)):
-        hg.add(ellipse(p_, 6, 11, 0.3), GOLD, GOLD_INK, 0.8)
-    hg.add(smooth([(204, 80), (232, 52), (240, 30, "s"), (216, 64)], True), "#d8e0ec", ink, 2)
-    # ear
-    ear = smooth([(10, -96), (-60, -118), (-110, -50), (-96, 60), (-44, 86), (12, 40)], True)
+        band(hg, tr["left"][i], tr["right"][i], 8.5, GOLD, sag=0.15)
+    # Ivory tusk with gold bands and steel battle cap
+    tk = brush([(80, 50), (132, 98), (196, 98), (232, 58)], 19, lambda t: 1 - 0.76 * t, n=20)
+    hg.add(tk, vgrad((0, "#fffaee"), (1, "#d6c8ac")), ink, 2.6)
+    for p_ in ((128, 96), (164, 102)):
+        hg.add(ellipse(p_, 6.5, 11.5, 0.3), GOLD, GOLD_INK, 0.8)
+    hg.add(smooth([(210, 78), (242, 46), (248, 24, "s"), (224, 62)], True), "#d8e0ec", ink, 2)
+    # Larger scalloped Asian elephant fan ear with authentic subtle depigmentation speckles
+    ear = smooth([(12, -104), (-64, -128), (-124, -56), (-106, 68), (-46, 98), (14, 44)], True)
     hg.add(ear, vgrad((0, coat), (1, sh)))
-    shade_in(hg, ear, ellipse_region((-50, 0), 40, 60), "#b08a9a")
+    shade_in(hg, ear, ellipse_region((-54, 4), 46, 68), "#b68e9c")
+    for sx, sy, sr in ((-92, -32, 7), (-98, 20, 8.5), (-82, 56, 6.5), (-66, 78, 5.5)):
+        hg.add(ellipse((sx, sy), sr, sr * 0.7, 0.3), "#d4b0ac", opacity=0.45)
     hg.ink(ear, 3.0, ink)
-    hg.add(brush([(-104, -48), (-92, 58), (-44, 84)], 6, "flat", n=12), GOLD, GOLD_INK, 0.6)
-    hg.add(brush([(-20, -80), (-70, -40), (-60, 30)], 2.4, "taper"), mix(sh, ink, 0.4), opacity=0.7)
-    # armoured head plate with spike and plume
-    pl = smooth([(20, -140), (100, -116), (132, -62), (138, 20), (126, 70), (112, 20), (96, -50), (40, -96)], True)
+    hg.add(brush([(-116, -52), (-100, 64), (-46, 94)], 6.5, "flat", n=14), GOLD, GOLD_INK, 0.6)
+    hg.add(brush([(-22, -84), (-76, -42), (-64, 34)], 2.6, "taper"), mix(sh, ink, 0.4), opacity=0.72)
+    # Armoured forehead plate (nethipattam) with spike and crimson plume
+    pl = smooth([(20, -152), (104, -124), (136, -64), (140, 22), (126, 72), (112, 22), (96, -52), (40, -102)], True)
     hg.add(pl, vgrad((0, light(steel, 0.3)), (0.5, steel), (1, steel_sh)))
     hg.ink(pl, 2.6, ink)
-    hg.add(brush([(20, -140), (100, -116), (132, -62), (138, 20), (126, 70)], 7, "flat", n=20), GOLD, GOLD_INK, 0.7)
-    for p_ in ((60, -110), (100, -80), (118, -30), (124, 20)):
-        hg.add(circle(p_, 5), GOLD, GOLD_INK, 0.6)
-    hg.add(ellipse((96, -70), 12, 15), RUBY, GOLD_INK, 0.8)
-    sp = smooth([(36, -136), (52, -140), (40, -200, "s")], True)
+    hg.add(brush([(20, -152), (104, -124), (136, -64), (140, 22), (126, 72)], 7.5, "flat", n=20), GOLD, GOLD_INK, 0.7)
+    for p_ in ((60, -118), (102, -84), (120, -32), (124, 22)):
+        hg.add(circle(p_, 5.2), GOLD, GOLD_INK, 0.6)
+    hg.add(ellipse((96, -74), 12.5, 15.5), RUBY, GOLD_INK, 0.8)
+    sp = smooth([(36, -152), (54, -156), (40, -216, "s")], True)
     hg.add(sp, "#d8e0ec", ink, 2)
-    for tip in ((-10, -230), (10, -240), (-30, -210)):
-        hg.add(lock((40, -150), tip, 18, 0.2, curl=0.4), vgrad((0, "#e04a3a"), (1, "#8a1a2a")), ink, 1.6)
+    for tip in ((-12, -242), (12, -256), (-34, -222)):
+        hg.add(lock((40, -162), tip, 20, 0.2, curl=0.4), vgrad((0, "#e04a3a"), (1, "#8a1a2a")), ink, 1.6)
     head.extend(hg.mapped(T))
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
         stt = {"half": "open", "wide": "open", "happy": "closed"}.get(st, st)
-        animal_eye(eg, (70, -30), 20, 11 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ink=ink, lashes=False)
+        animal_eye(eg, (70, -30), 21, 12 * (0.6 if st == "half" else 1), state=stt, glow="#e8402a", ink=ink, lashes=False)
         if stt == "open":
             eg.add(ellipse((70, -30), 26, 18), "#ff5a2a", opacity=0.2)
             eg.add(brush([(50, -46), (72, -40), (92, -50)], 5, "taper"), ink)
@@ -609,70 +776,115 @@ def kuvalayapida():
     return ch
 
 
-# ----------------------------------------------------------------- creatures
+# ----------------------------------------------------------------- creatures (Indian Peafowl Pavo cristatus)
 @character("peacock")
 def peacock():
     ch = Character("peacock", "Peacock", "creature")
-    ink = "#1e2a3a"
-    blue, blue_sh = "#2a5ab8", "#1e3e8a"
+    ink = "#162436"
+    blue, blue_hi, blue_sh = "#1f56b8", "#3a88e0", "#133578"
+    emerald, em_hi, em_sh = "#1f7d58", "#48b87a", "#144d38"
+
+    # Plump sculpted breast flowing cleanly into lower saddle back
     body = ch.part("body", "", (0, 0), 0)
-    bp = smooth([(40, -110), (20, -128), (-20, -120), (-50, -96), (-56, -70), (-30, -56), (10, -58), (36, -76)], True)
-    body.add(bp, vgrad((0, "#3a7ad0"), (1, blue)))
-    shade_in(body, bp, ellipse_region((10, -40), 60, 30), blue_sh)
-    body.ink(bp, 1.8, ink)
-    # wing (brown-barred)
-    wg = ch.part("wing_f", "body", (10, -100), 1)
-    wp = smooth([(14, -104), (-10, -110), (-52, -94), (-70, -76), (-40, -70), (0, -78)], True)
-    wg.add(wp, "#c8a870")
-    for i in range(4):
-        wg.add(brush([(-6 - i * 14, -104 + i * 2), (-14 - i * 14, -76)], 2.2, "taper", n=6), "#5a4a3a", opacity=0.7)
-    shade_in(wg, wp, halfplane((-80, -78), (40, -86)), "#a08050")
-    wg.ink(wp, 1.6, ink)
-    # train (tail) trailing behind on the ground
-    tail = ch.part("tail", "body", (-46, -84), -1)
-    tr = smooth([(-40, -96), (-120, -90), (-210, -60), (-250, -22), (-236, -6), (-150, -16), (-60, -56)], True)
-    tail.add(tr, vgrad((0, "#3a8a5a"), (1, "#2a6a48"), x1=1, y1=0, x2=0, y2=0))
-    shade_in(tail, tr, halfplane((-260, -14), (0, -60)), "#245a3e")
-    tail.ink(tr, 1.8, ink)
-    for i in range(14):
-        t = i / 13
-        x = -70 - 170 * t + (8 if i % 2 else -6)
-        y = -78 + 64 * t - (6 if i % 2 else 0)
+    bp = smooth([
+        (46, -126), (26, -142), (-14, -130), (-48, -104),
+        (-62, -74), (-38, -56), (12, -56), (42, -78), (50, -104),
+    ], True)
+    body.add(bp, vgrad((0, blue_hi), (0.55, blue), (1, blue_sh)))
+    shade_in(body, bp, ellipse_region((12, -38), 64, 34), blue_sh)
+    # Overlapping iridescent feather sheen arcs on chest
+    for ry, rx0 in ((-108, 18), (-92, 12), (-76, 6)):
+        for k in range(3):
+            cx = rx0 - k * 14
+            body.add(brush([(cx - 5, ry), (cx, ry + 5), (cx + 5, ry)], 1.2, "taper", n=4), "#6cb8ff", opacity=0.45)
+    body.rim(bp, 3.2, "#78b8ff", 0.55)
+    body.ink(bp, 1.9, ink)
+
+    # Lush layered cascading train of iridescent covert plumes with bronze/teal/sapphire ocelli
+    tail = ch.part("tail", "body", (-46, -86), -1)
+    tr = smooth([
+        (-36, -102), (-118, -98), (-206, -74), (-276, -34),
+        (-284, -8), (-254, -2), (-188, -10), (-114, -30), (-50, -64),
+    ], True)
+    tail.add(tr, vgrad((0, em_hi), (0.45, emerald), (1, em_sh), x1=1, y1=0, x2=0, y2=0))
+    shade_in(tail, tr, halfplane((-290, -10), (0, -68)), em_sh)
+    # Individual flowing feathery plumes & lacy green filaments
+    for i in range(18):
+        t = i / 17.0
+        bx = -50 - i * 4
+        by = -94 + (i % 3) * 6
+        tx = -102 - 178 * t + (8 if i % 2 else -6)
+        ty = -84 + 78 * t + (6 if i % 3 == 0 else -5)
+        tail.add(brush([(bx, by), (lerp((bx, by), (tx, ty), 0.5)[0], by + 16), (tx, ty)],
+                       1.5, "taper", n=8), "#9ad458" if i % 2 == 0 else "#4ea87a", opacity=0.72)
+    # Multi-ringed shimmering ocelli eyespots arranged in organic cascading rows
+    spots = [
+        (-86, -84), (-112, -78), (-136, -70), (-162, -62), (-186, -54), (-212, -44), (-238, -32), (-264, -18),
+        (-104, -60), (-130, -52), (-158, -42), (-186, -32), (-214, -24), (-244, -14),
+        (-126, -38), (-154, -28), (-182, -18), (-212, -12),
+    ]
+    for idx, (x, y) in enumerate(spots):
+        sc = 0.92 + 0.16 * (idx % 3)
         c = (x, y)
-        tail.add(ellipse(c, 7, 5.5, 0.4), "#c8a040")
-        tail.add(ellipse(c, 5.2, 4.2, 0.4), "#2fae9a")
-        tail.add(ellipse(add(c, (0.5, 0)), 3.4, 2.8, 0.4), "#1d4fb0")
-        tail.add(ellipse(add(c, (0.8, 0)), 1.8, 1.6, 0.4), "#122a66")
-    for i in range(10):
-        a = (-50 - i * 18, -86 + i * 5)
-        tail.add(brush([a, add(a, (-24, 8))], 1.2, "taper", n=4), "#9bc94a", opacity=0.7)
-    # legs
-    for nm, x, z, col in (("leg_b", 0, -1, "#8a7a6a"), ("leg_f", 14, 1, "#a8988a")):
+        tail.add(ellipse(c, 8.2 * sc, 6.2 * sc, 0.32), "#d6a43e")
+        tail.add(ellipse(c, 6.2 * sc, 4.8 * sc, 0.32), "#22b89a")
+        tail.add(ellipse(add(c, (0.6, 0)), 4.0 * sc, 3.2 * sc, 0.32), "#1f4ec8")
+        tail.add(ellipse(add(c, (1.0, 0)), 2.1 * sc, 1.8 * sc, 0.32), "#0f2050")
+    tail.ink(tr, 1.8, ink)
+
+    # Barred cinnamon & cream scalloped folded wing
+    wg = ch.part("wing_f", "body", (12, -104), 1)
+    wp = smooth([(20, -110), (-10, -116), (-56, -96), (-78, -74), (-44, -66), (4, -76)], True)
+    wg.add(wp, vgrad((0, "#e2c48c"), (1, "#b48a54")))
+    for i in range(6):
+        wx = -4 - i * 11
+        wg.add(brush([(wx, -108 + i * 2), (wx - 10, -74)], 2.3, "taper", n=6), "#4f3b2b", opacity=0.72)
+    shade_in(wg, wp, halfplane((-84, -78), (40, -88)), "#967042")
+    wg.ink(wp, 1.7, ink)
+
+    # Articulated avian legs with reversed ankle bend, tarsal spur & 3+1 gripping toes
+    for nm, x, z, col in (("leg_b", -4, -1, "#857364"), ("leg_f", 14, 1, "#a69280")):
         lg = ch.part(nm, "body", (x, -64), z)
-        lg.add(brush([(x, -64), (x + 2, -30), (x - 2, -4)], 4, "flat", n=6), col, ink, 1.2)
-        lg.add(brush([(x - 2, -3), (x + 12, -2)], 2.4, "flat", n=4), col, ink, 0.9)
-        lg.add(brush([(x - 2, -3), (x - 10, -1)], 2, "flat", n=4), col, ink, 0.9)
-    # neck + head
-    head = ch.part("head", "body", (24, -112), 2)
-    nk = smooth([(14, -110), (22, -150), (28, -176), (40, -186), (52, -180), (48, -168), (40, -150), (40, -116)], True)
-    head.add(nk, vgrad((0, "#3a7ad0"), (1, blue)))
-    shade_in(head, nk, halfplane((40, -200), (46, -100)), blue_sh)
+        lg.add(brush([(x, -64), (x - 5, -34), (x + 2, -4)], 4.4, "flat", n=8), col, ink, 1.2)
+        # Tarsal spur on back of leg
+        lg.add(brush([(x - 2, -18), (x - 9, -15)], 2.0, "taper", n=4), "#d8ccb8", ink, 0.6)
+        # Gripping toes
+        for tx, ty in ((14, -1), (9, -3), (-11, -1)):
+            lg.add(brush([(x + 2, -3), (x + tx, ty)], 2.4, "flat", n=4), col, ink, 0.9)
+
+    # Graceful S-curved royal blue neck, authentic white cheek eye-patch & 11-feather crest fan
+    head = ch.part("head", "body", (24, -118), 2)
+    nk = smooth([
+        (12, -116), (22, -148), (18, -172), (28, -196),
+        (46, -200), (58, -190), (50, -174), (42, -148), (44, -118),
+    ], True)
+    head.add(nk, vgrad((0, blue_hi), (0.5, blue), (1, blue_sh)))
+    shade_in(head, nk, halfplane((40, -210), (48, -100)), blue_sh)
     head.ink(nk, 1.8, ink)
-    head.add(smooth([(50, -180), (62, -176, "s"), (50, -172)], True), "#d8c8a8", ink, 1.0)
-    head.add(brush([(30, -180), (44, -178)], 1.4, "taper", n=4), "#ffffff")
-    for i in range(5):
-        base = (36 + i * 2, -184)
-        tip = (28 + i * 5, -208)
-        head.add(brush([base, tip], 0.9, "flat", n=3), "#2a5ab8")
-        head.add(ellipse(tip, 2.2, 1.8), "#2fae9a", ink, 0.5)
+    # Delicate slightly curved horn beak
+    head.add(smooth([(55, -192), (72, -186, "s"), (54, -180)], True), vgrad((0, "#e6d8ba"), (1, "#b8a484")), ink, 1.0)
+    # Signature white facial cheek patch flanking the eye (real Indian peafowl)
+    head.add(ellipse((43, -188), 9.0, 5.2, -0.15), "#fbf7ef", ink, 0.6)
+    head.add(brush([(36, -195), (48, -193)], 1.2, "taper", n=4), "#162436", opacity=0.7)
+    # Fan of 11 delicate spatula-tipped royal crest feathers
+    for i in range(11):
+        ang = math.radians(-58 + i * 11.5)
+        bx = 36 + i * 0.9
+        by = -197
+        flen = 28 + 4 * math.sin(i * 0.9)
+        tip = (bx + math.sin(ang) * flen, by - math.cos(ang) * flen)
+        head.add(brush([(bx, by), tip], 0.9, "flat", n=4), "#2a64c8")
+        head.add(ellipse(tip, 2.3, 2.8, ang), "#22b89a", ink, 0.55)
+        head.add(circle(tip, 0.9), "#162436")
+
     layers = {"eyes": {}}
     for st in ("open", "half", "closed", "wide", "happy"):
         eg = Group()
         if st in ("closed", "happy"):
-            eg.add(brush([(38, -178), (44, -176)], 1.4, "taper", n=4), ink)
+            eg.add(brush([(39, -188), (46, -187)], 1.4, "taper", n=4), ink)
         else:
-            eg.add(circle((41, -178), 2.4 if st != "half" else 1.6), "#1a1414")
-            eg.add(circle((40.3, -178.8), 0.8), "#ffffff")
+            eg.add(circle((43, -188), 2.6 if st != "half" else 1.7), "#161214")
+            eg.add(circle((42.2, -189.0), 0.9), "#ffffff")
         layers["eyes"][st] = eg
     ch.set_layers(layers)
     return ch
@@ -737,16 +949,16 @@ def bakasura():
         lead = [P(50, -560), P(0, -700), P(-90, -800), P(-230, -850), P(-360, -840)]
         trail = [P(-380, -800), P(-330, -740), P(-300, -680), P(-250, -620), P(-180, -570), P(-90, -520)]
         for i, (fx, fy) in enumerate(trail[:-1]):
-            ang = 2.0 + i * 0.12
-            c0 = (fx - 10, fy + 14)
-            fe = ellipse(c0, 70, 22, ang)
-            wg.add(fe, vgrad((0, col), (1, shade(col, 0.85))))
-            tipc = add(c0, (math.cos(ang) * 44, math.sin(ang) * 44))
-            tp_ = clip(ellipse_pts(tipc, 32, 18, 20, ang), fe.poly(8))
+            ang = 2.05 + i * 0.11
+            c0 = (fx - 12, fy + 16)
+            fe = ellipse(c0, 74, 18, ang)
+            wg.add(fe, vgrad((0, col), (0.55, shade(col, 0.86)), (1, dark)))
+            tipc = add(c0, (math.cos(ang) * 40, math.sin(ang) * 40))
+            tp_ = clip(ellipse_pts(tipc, 36, 15, 20, ang), fe.poly(8))
             if len(tp_) > 2:
-                wg.add(tp_, dark)
-            wg.add(brush([c0, tipc], 1.6, "taper", n=4), edge, opacity=0.8)
-            wg.ink(fe, 2.2, ink)
+                wg.add(tp_, dark, opacity=0.92)
+            wg.add(brush([c0, add(c0, (math.cos(ang) * 58, math.sin(ang) * 58))], 1.6, "taper", n=4), edge, opacity=0.75)
+            wg.ink(fe, 2.0, ink)
         wp = smooth(lead + trail, True)
         wg.add(wp, vgrad((0, light(col, 0.1)), (1, col)))
         shade_in(wg, wp, halfplane(P(-420, -700), P(80, -520)), shade(col, 0.84))
