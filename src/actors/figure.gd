@@ -247,6 +247,7 @@ func _process(delta: float) -> void:
 			var d := to / maxf(dist, 0.0001)
 			var np := global_position + d * step
 			if stage and options.get("collide", false):
+				np = stage.push_apart(np, self, collision_radius(), 0.42)
 				np = stage.constrain(np, collision_radius())
 			elif stage:
 				np.y = stage.ground_height(np.x, np.z)
@@ -269,15 +270,16 @@ func _process(delta: float) -> void:
 							arrived.emit()
 						else:
 							_target = _path.pop_front()
-	# footstep dust puffs & gentle stride SFX for walking figures
+	# footstep dust puffs (or water splash ripples in streams) & gentle stride SFX
 	if state in MOVE_STATES and not Game.fast() and stage:
 		_step_cd -= delta
 		if _step_cd <= 0.0:
 			_step_cd = 0.22 if state in ["run", "gallop"] else (0.28 if state == "trot" else 0.36)
+			var wet := stage.in_water(global_position)
 			if rig_id.begins_with("player"):
-				var snd := "step_dirt" if stage.location in ["mathura", "arena", "prison", "hall"] else "step_grass"
-				Audio.sfx(snd, 0.22, randf_range(0.88, 1.16))
-			stage.fx("dust", global_position + Vector3(0, 0.05, 0), {"amount": 4})
+				var snd := "splash" if wet else ("step_dirt" if stage.location in ["mathura", "arena", "prison", "hall"] else "step_grass")
+				Audio.sfx(snd, 0.20, randf_range(0.88, 1.16))
+			stage.fx("splash" if wet else "dust", global_position + Vector3(0, 0.06, 0), {"amount": 5 if wet else 4})
 	else:
 		_step_cd = 0.12
 	# playful squash-and-stretch bounce decay
@@ -315,6 +317,15 @@ func _update_pose(_delta: float) -> void:
 	var off: Vector2 = p.off
 	_root_joint.position = Vector3(off.x, -off.y, 0) * UNIT * size
 	_root_joint.rotation.z = -float(p.root_rot)
+	# Dynamic shadow responds to vertical lift (hops, flight, rearing, resting)
+	if _shadow and is_instance_valid(_shadow):
+		var lift := maxf(0.0, -off.y)
+		var rest := maxf(0.0, off.y)
+		var s_fac := clampf(1.0 - lift * 0.0055 + rest * 0.0012, 0.55, 1.18)
+		_shadow.scale = Vector3(s_fac, 1.0, s_fac)
+		var sm := _shadow.material_override as StandardMaterial3D
+		if sm:
+			sm.albedo_color.a = clampf(0.38 - lift * 0.0032 + rest * 0.001, 0.14, 0.48)
 
 
 # --------------------------------------------------------------------------
