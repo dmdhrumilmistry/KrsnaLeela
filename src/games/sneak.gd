@@ -89,8 +89,9 @@ func _play() -> Dictionary:
 			if caught < MAX_CAUGHT:
 				leela.ui.toast("question", "Spotted! Back to the start (%d/%d)" % [caught, MAX_CAUGHT])
 				await get_tree().create_timer(0.35).timeout
-				player.stop()
-				player.teleport(start)
+				if is_instance_valid(player):
+					player.stop()
+					player.teleport(start)
 				c.clear_target()
 	c.used.disconnect(_on_used)
 	c.set_active(false)

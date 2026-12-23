@@ -37,7 +37,9 @@ var _shake := 0.0
 var _ambient: Array[Node] = []
 var _mat_cache := {}
 var water_mats: Array[ShaderMaterial] = []
+var water_zones: Array[Rect2] = []
 var _window_mats: Array[ShaderMaterial] = []
+var _cam_lead := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -110,9 +112,11 @@ func clear() -> void:
 	interactables.clear()
 	_ambient.clear()
 	water_mats.clear()
+	water_zones.clear()
 	_window_mats.clear()
 	cam_target = null
 	cam_offset = Vector3(0, 1.3, 0)
+	_cam_lead = Vector3.ZERO
 
 
 func build(loc: String, opts := {}) -> void:
@@ -434,7 +438,17 @@ func add_water(center: Vector3, size: Vector2, opts := {}) -> MeshInstance3D:
 	mi.position = center
 	props.add_child(mi)
 	water_mats.append(m)
+	water_zones.append(Rect2(center.x - size.x * 0.5, center.z - size.y * 0.5, size.x, size.y))
 	return mi
+
+
+## True when `p` sits over or right along a water surface (for splash ripples).
+func in_water(p: Vector3, pad := 0.25) -> bool:
+	var pt := Vector2(p.x, p.z)
+	for wz in water_zones:
+		if wz.grow(pad).has_point(pt):
+			return true
+	return false
 
 
 func add_obstacle(pos: Vector3, r: float) -> void:
@@ -449,10 +463,14 @@ func add_obstacle(pos: Vector3, r: float) -> void:
 
 ## Register an axis-aligned rectangular solid collider on the XZ floor.
 func add_box_obstacle(center: Vector3, size_xz: Vector2) -> void:
-	if size_xz.x <= 0.0 or size_xz.y <= 0.0 or is_nan(center.x) or is_nan(center.z):
+	if size_xz.x <= 0.0 or size_xz.y <= 0.0 or is_nan(center.x) or is_nan(center.z) or is_inf(center.x) or is_inf(center.z):
 		return
 	var half := size_xz * 0.5
-	box_obstacles.append(Rect2(center.x - half.x, center.z - half.y, size_xz.x, size_xz.y))
+	var rect := Rect2(center.x - half.x, center.z - half.y, size_xz.x, size_xz.y)
+	for existing in box_obstacles:
+		if existing.position.distance_to(rect.position) < 0.08 and existing.size.distance_to(rect.size) < 0.08:
+			return
+	box_obstacles.append(rect)
 
 
 func mark(name: String) -> Vector3:
@@ -602,11 +620,75 @@ func line_clear(a: Vector3, b: Vector3, pad := 0.1) -> bool:
 		var ex := rect.grow(-pad)
 		if ex.size.x <= 0.0 or ex.size.y <= 0.0:
 			ex = rect
-		for s in range(1, 8):
-			var pt := p0.lerp(p1, float(s) / 8.0)
-			if ex.has_point(pt):
-				return false
+		if _seg_hits_rect(p0, p1, ex):
+			return false
 	return true
+
+
+## Exact 2D slab segment vs axis-aligned rectangle intersection test.
+func _seg_hits_rect(p0: Vector2, p1: Vector2, r: Rect2) -> bool:
+	var d := p1 - p0
+	var tmin := 0.0
+	var tmax := 1.0
+	if absf(d.x) < 1e-6:
+		if p0.x < r.position.x or p0.x > r.end.x:
+			return false
+	else:
+		var inv_x := 1.0 / d.x
+		var tx1 := (r.position.x - p0.x) * inv_x
+		var tx2 := (r.end.x - p0.x) * inv_x
+		if tx1 > tx2:
+			var tmp := tx1
+			tx1 = tx2
+			tx2 = tmp
+		tmin = maxf(tmin, tx1)
+		tmax = minf(tmax, tx2)
+		if tmin > tmax:
+			return false
+	if absf(d.y) < 1e-6:
+		if p0.y < r.position.y or p0.y > r.end.y:
+			return false
+	else:
+		var inv_y := 1.0 / d.y
+		var ty1 := (r.position.y - p0.y) * inv_y
+		var ty2 := (r.end.y - p0.y) * inv_y
+		if ty1 > ty2:
+			var tmp := ty1
+			ty1 = ty2
+			ty2 = tmp
+		tmin = maxf(tmin, ty1)
+		tmax = minf(tmax, ty2)
+		if tmin > tmax:
+			return false
+	return true
+
+
+## Soft elastic separation keeping walkers from stacking inside each other.
+func push_apart(p: Vector3, self_node: Node3D, radius: float, strength := 0.45) -> Vector3:
+	if actors == null or strength <= 0.0:
+		return p
+	var push := Vector2.ZERO
+	for ch in actors.get_children():
+		if not (ch is Figure) or ch == self_node or not is_instance_valid(ch):
+			continue
+		var other: Figure = ch
+		if not other.visible:
+			continue
+		var dx := p.x - other.global_position.x
+		var dz := p.z - other.global_position.z
+		var min_d := (radius + other.collision_radius()) * 0.88
+		var dsq := dx * dx + dz * dz
+		if dsq < min_d * min_d:
+			var d := sqrt(dsq)
+			var nx := dx / d if d > 0.001 else 1.0
+			var nz := dz / d if d > 0.001 else 0.0
+			var overlap := min_d - d
+			push.x += nx * overlap * strength
+			push.y += nz * overlap * strength
+	if push.length_squared() < 1e-6:
+		return p
+	push = push.limit_length(0.28)
+	return Vector3(p.x + push.x, p.y, p.z + push.y)
 
 
 # --------------------------------------------------------------------------
@@ -751,7 +833,12 @@ func shake(amount := 0.3) -> void:
 
 func _process(delta: float) -> void:
 	if cam_target and is_instance_valid(cam_target):
-		cam_point = cam_point.lerp(cam_target.global_position + Vector3(0, 0.8, 0), 1.0 - exp(-delta * 4.0))
+		var vel: Vector3 = cam_target.get_meta("move_vel", Vector3.ZERO)
+		var want_lead := Vector3(clampf(vel.x * 0.28, -1.35, 1.35), 0.0, clampf(vel.z * 0.14, -0.5, 0.5))
+		_cam_lead = _cam_lead.lerp(want_lead, 1.0 - exp(-delta * 3.0))
+		cam_point = cam_point.lerp(cam_target.global_position + Vector3(0, 0.8, 0) + _cam_lead, 1.0 - exp(-delta * 4.5))
+	else:
+		_cam_lead = _cam_lead.lerp(Vector3.ZERO, 1.0 - exp(-delta * 3.0))
 	var want := cam_point + cam_offset + Vector3(sin(cam_yaw), 0, cos(cam_yaw)) * cos(-cam_pitch) * cam_dist + Vector3(0, sin(-cam_pitch) * cam_dist, 0)
 	if _cam_pos == Vector3.INF:
 		_cam_pos = want
@@ -779,7 +866,10 @@ func add_interactable(id: String, at, label := "", radius := 1.4, icon := "hand"
 	it.label = label
 	it.radius = radius
 	it.icon = icon
-	it.position = resolve(at)
+	var p := resolve(at)
+	if not (at is Vector3 and absf(p.y) > 0.001):
+		p.y = ground_height(p.x, p.z)
+	it.position = p
 	props.add_child(it)
 	interactables[id] = it
 	return it

@@ -21,7 +21,8 @@ var _ripple_mat: StandardMaterial3D
 var _ripple_t := 0.0
 var _stuck_t := 0.0
 var _last_tap_dist := INF
-var _vel_scale := 0.0
+var _vel := Vector3.ZERO
+var _knock := Vector3.ZERO
 
 
 func clear_target() -> void:
@@ -31,12 +32,19 @@ func clear_target() -> void:
 	_last_tap_dist = INF
 
 
+## Apply a brief horizontal knockback impulse (used by hazards like falling rocks).
+func impulse(vec: Vector3) -> void:
+	_knock += Vector3(vec.x, 0.0, vec.z)
+
+
 func _process(delta: float) -> void:
 	if not active or figure == null or not is_instance_valid(figure):
 		return
 	var dt := minf(delta, 0.05)
 	if ui and ui.busy:
-		_vel_scale = 0.0
+		_vel = Vector3.ZERO
+		_knock = Vector3.ZERO
+		figure.set_meta("move_vel", Vector3.ZERO)
 		figure.stop()
 		return
 	# animate click/tap ripple
@@ -80,24 +88,34 @@ func _process(delta: float) -> void:
 					clear_target()
 					dir = Vector3.ZERO
 					using_tap = false
-	if dir.length() > 0.1:
-		if v.length() > 0.1:
-			clear_target()
-		_vel_scale = move_toward(_vel_scale, 1.0, dt * 8.5)
-		var move_mag := minf(dir.length(), 1.0) * _vel_scale
-		var np := figure.global_position + dir.normalized() * speed * move_mag * dt
+	var sprinting := Input.is_key_pressed(KEY_SHIFT) and dir.length() > 0.1
+	var target_speed := speed * (1.42 if sprinting else 1.0)
+	var desired_vel := dir.normalized() * target_speed * minf(dir.length(), 1.0) if dir.length() > 0.1 else Vector3.ZERO
+	if v.length() > 0.1:
+		clear_target()
+	# Smooth momentum curve: snappy accel, crisp damping on release
+	var accel := 14.0 if desired_vel.length_squared() > 0.01 else 18.0
+	_vel = _vel.lerp(desired_vel, 1.0 - exp(-dt * accel))
+	_knock = _knock.lerp(Vector3.ZERO, 1.0 - exp(-dt * 9.0))
+	var step_vel := _vel + _knock
+	var speed_now := Vector2(_vel.x, _vel.z).length()
+	if step_vel.length_squared() > 0.002:
+		var np := figure.global_position + step_vel * dt
+		np = stage.push_apart(np, figure, figure.collision_radius(), 0.35)
 		figure.global_position = stage.constrain(np, figure.collision_radius())
-		figure._face_dir(dir)
-		figure.state = "walk"
+		if speed_now > 0.18:
+			figure._face_dir(_vel)
+			figure.state = "run" if sprinting else "walk"
 		# Track moving interactables if auto-walking to one
 		if using_tap and _pending_use != "" and stage.interactables.has(_pending_use):
 			var pit: Interactable = stage.interactables[_pending_use]
 			if pit and is_instance_valid(pit) and pit.follow and is_instance_valid(pit.follow):
 				_tap_target = pit.follow.global_position
 	else:
-		_vel_scale = move_toward(_vel_scale, 0.0, dt * 12.0)
-		if figure.state == "walk":
+		_vel = Vector3.ZERO
+		if figure.state in ["walk", "run"]:
 			figure.state = "idle"
+	figure.set_meta("move_vel", _vel)
 
 	# Subtle living NPCs: idle villagers turn to greet the player as you walk close
 	if stage and stage.actors:
@@ -220,10 +238,13 @@ func _use() -> void:
 func set_active(on: bool) -> void:
 	active = on
 	if not on:
-		if figure and is_instance_valid(figure) and figure.state == "walk":
-			figure.state = "idle"
+		if figure and is_instance_valid(figure):
+			if figure.state in ["walk", "run"]:
+				figure.state = "idle"
+			figure.set_meta("move_vel", Vector3.ZERO)
 		clear_target()
-		_vel_scale = 0.0
+		_vel = Vector3.ZERO
+		_knock = Vector3.ZERO
 		if _ripple and is_instance_valid(_ripple):
 			_ripple.queue_free()
 			_ripple = null
