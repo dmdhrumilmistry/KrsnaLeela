@@ -1,0 +1,31 @@
+name: Check
+
+# Builds the game and runs every story script headless on pull requests and
+# on pushes to main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Run every chapter and vignette headless
+        run: |
+          if [ -f tools/story-test.mjs ]; then node tools/story-test.mjs; else echo "no story test yet"; fi
+      - name: No em or en dashes in the game's text
+        run: |
+          if grep -rnP '[\x{2013}\x{2014}]' src web index.html README.md INSTALL.md; then
+            echo "::error::Use hyphens instead of em/en dashes."; exit 1
+          fi
+      - run: du -sh dist && ls dist

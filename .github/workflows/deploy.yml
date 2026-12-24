@@ -1,9 +1,9 @@
 name: Deploy web build
 
 # Publishes the website to GitHub Pages: the download page (web/) at the root
-# and the playable web export under /play/. Runs only for main (and by hand),
-# so pull requests never show a skipped deploy job. Requires Settings → Pages →
-# Source: "GitHub Actions".
+# and the game (the Vite build) under /play/. Runs only for main (and by
+# hand), so pull requests never show a skipped deploy job. Requires Settings →
+# Pages → Source: "GitHub Actions".
 on:
   push:
     branches: [main]
@@ -18,9 +18,6 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
-env:
-  GODOT_VERSION: 4.7.2
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -29,27 +26,30 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install Godot and export templates
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Assemble the site
         run: |
-          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
-          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
-      - run: godot --headless --path . --import
-      - name: Export web build
-        run: |
-          mkdir -p site/play
-          godot --headless --path . --export-release "Web" site/play/index.html
-          test -f site/play/index.pck
-      - name: Add the download page
-        run: |
+          mkdir -p site
+          cp -r dist site/play
           cp -r web/index.html web/img site/
           mkdir -p site/fonts
-          cp assets/fonts/EBGaramond.ttf assets/fonts/EBGaramond-Italic.ttf assets/fonts/TiroDevanagariSanskrit-Regular.ttf site/fonts/
+          cp public/fonts/EBGaramond.ttf public/fonts/EBGaramond-Italic.ttf public/fonts/TiroDevanagariSanskrit-Regular.ttf site/fonts/
           touch site/.nojekyll
-          ls -la site
+          du -sh site site/play
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
-      - id: deployment
+      # Pages sometimes answers "Deployment failed, try again later" for a
+      # moment; one retry after a pause gets past it.
+      - id: first
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 60
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+      - id: deployment
+        run: echo "page_url=${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}" >> "$GITHUB_OUTPUT"

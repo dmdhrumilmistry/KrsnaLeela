@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Package the web build (dist/) as an Android app with Capacitor and sign it.
+#
+# With RELEASE_KEYSTORE (path to a keystore file) and RELEASE_KEYSTORE_PASSWORD
+# set, the APK is signed with that key, so a new version installs over the old
+# one. RELEASE_KEY_ALIAS defaults to "krsnaleela". Without them a throwaway key
+# is made and the APK can't update an installed copy.
+#
+# Needs: Node, JDK 21, ANDROID_HOME with build-tools. Run `npm run build` first.
+# usage: tools/android_apk.sh <version, e.g. 0.2.0> <out.apk>
+set -euo pipefail
+ver="${1#v}"
+mkdir -p "$(dirname "$2")"
+out="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+test -f dist/index.html || { echo "dist/ is missing: run npm run build first" >&2; exit 1; }
+
+# versionCode from the version: 0.2.0 -> 200 (the Godot builds used 1-3).
+IFS=. read -r ma mi pa _ <<< "${ver%%-*}"
+code=$((10#${ma:-0} * 10000 + 10#${mi:-0} * 100 + 10#${pa:-0}))
+[ "$code" -gt 3 ] || code=4
+
+check_keystore() {
+  local ks="$1" pass="$2" alias="$3" list aliases
+  if ! list="$(keytool -list -keystore "$ks" -storepass "$pass" 2>&1)"; then
+    echo "::error::Can't open the release keystore: $(printf '%s\n' "$list" | grep -m1 -i 'error' | sed 's/^keytool error: //')"
+    echo "::error::Check that ANDROID_KEYSTORE_PASSWORD is the keystore's password and that ANDROID_KEYSTORE_BASE64 holds the whole keystore file in base64."
+    exit 1
+  fi
+  aliases="$(printf '%s\n' "$list" | sed -n 's/^\([^,]*\), .*PrivateKeyEntry.*/\1/p')"
+  if ! printf '%s\n' "$aliases" | grep -qxF "$alias"; then
+    echo "::error::The keystore has no key named '$alias'. Keys in it: $(printf '%s' "$aliases" | paste -sd, -). Set the ANDROID_KEY_ALIAS secret to the right one."
+    exit 1
+  fi
+  if ! keytool -certreq -keystore "$ks" -storepass "$pass" -alias "$alias" -keypass "$pass" -file /dev/null >/dev/null 2>&1; then
+    echo "::error::The key '$alias' has its own password, different from the keystore's. Run 'keytool -keypasswd -keystore <file> -alias $alias' to set it to the keystore password, then update ANDROID_KEYSTORE_BASE64."
+    exit 1
+  fi
+  echo "Release keystore OK: key '$alias'"
+}
+
+work="$(mktemp -d)"
+if [ -n "${RELEASE_KEYSTORE:-}" ]; then
+  ks="$RELEASE_KEYSTORE"
+  alias="$(printf '%s' "${RELEASE_KEY_ALIAS:-krsnaleela}" | tr -d '\r\n')"
+  # Pasted secrets often end in a newline; a password never should.
+  KS_PASS="$(printf '%s' "${RELEASE_KEYSTORE_PASSWORD:?RELEASE_KEYSTORE_PASSWORD is not set}" | tr -d '\r\n')"
+  check_keystore "$ks" "$KS_PASS" "$alias"
+else
+  echo "::warning::No release keystore given: the APK is signed with a throwaway key and can't update an installed copy. Set the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets (see README)."
+  ks="$work/throwaway.keystore"; alias=throwaway; KS_PASS=throwaway-pass
+  keytool -genkeypair -keyalg RSA -keysize 2048 -validity 9999 -alias "$alias" -keystore "$ks" \
+    -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Throwaway,O=Krsna Leela" >/dev/null
+fi
+export KS_PASS
+
+npm install --no-save --no-audit --no-fund @capacitor/cli@8 @capacitor/core@8 @capacitor/android@8 @capacitor/assets@3 >/dev/null
+rm -rf android
+npx cap add android
+if [ -f resources/icon.png ]; then
+  npx @capacitor/assets generate --android --assetPath resources \
+    --iconBackgroundColor '#140d12' --iconBackgroundColorDark '#140d12' \
+    --splashBackgroundColor '#140d12' --splashBackgroundColorDark '#140d12' || echo "::warning::icon generation failed; using the default icon"
+fi
+npx cap sync android
+
+# Version, landscape, keep the screen on while playing, full screen.
+sed -i -E "s/versionCode [0-9]+/versionCode $code/; s/versionName \"[^\"]*\"/versionName \"$ver\"/" android/app/build.gradle
+sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+grep -q 'screenOrientation' android/app/src/main/AndroidManifest.xml
+main_java="$(find android/app/src/main/java -name MainActivity.java | head -1)"
+cat > "$main_java" <<JAVA
+package org.krsnaleela.game;
+
+import android.os.Bundle;
+import android.view.WindowManager;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        c.hide(WindowInsetsCompat.Type.systemBars());
+        c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    }
+}
+JAVA
+
+(cd android && ./gradlew --no-daemon -q assembleRelease)
+unsigned="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+test -s "$unsigned"
+bt="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+"${bt}zipalign" -f -p 4 "$unsigned" "$work/aligned.apk"
+"${bt}apksigner" sign --ks "$ks" --ks-key-alias "$alias" --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "$out" "$work/aligned.apk"
+"${bt}apksigner" verify --print-certs "$out" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u
+rm -rf "$work"
+echo "APK $out (version $ver, code $code)"
+ls -la "$out"
