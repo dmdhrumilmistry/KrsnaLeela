@@ -78,16 +78,22 @@ const FRAG_ALBEDO = /* glsl */ `
 const FRAG_LIGHT = /* glsl */ `
 {
   vec3 n = normalize(vWNorm);
+  if (!gl_FrontFacing && uKind > 1.5 && uKind < 2.5) n = -n;
   vec3 v = normalize(cameraPosition - vWPos);
 
   // Gentle shadow tint (keeps darks chromatic instead of muddy grey).
   float ndl = dot(n, uKeyDir);
   float shadowLift = smoothstep(0.25, -0.45, ndl);
-  outgoingLight += diffuseColor.rgb * uShadowTint * shadowLift * 0.24;
+  float isLeaf = step(1.5, uKind) * step(uKind, 2.5);
+  outgoingLight += diffuseColor.rgb * uShadowTint * shadowLift * mix(0.24, 0.10, isLeaf);
 
-  // Soft painterly rim light on silhouettes.
+  // Soft warm backlit sun translucency through Kadamba leaves.
+  float trans = pow(clamp(dot(v, -uKeyDir), 0.0, 1.0), 2.5) * isLeaf;
+  outgoingLight += diffuseColor.rgb * vec3(0.45, 0.50, 0.12) * trans * (1.0 - uNight);
+
+  // Soft painterly rim light on silhouettes (gentle on double-sided leaves so cards never wash grey).
   float rim = pow(1.0 - max(dot(n, v), 0.0), 3.2);
-  outgoingLight += mix(uSkyHorizon, uSkyGlow, 0.35) * rim * uRimAmt * (1.0 - uNight * 0.45);
+  outgoingLight += mix(uSkyHorizon, uSkyGlow, 0.35) * rim * uRimAmt * (1.0 - uNight * 0.45) * (1.0 - isLeaf * 0.72);
 
   // Subtle distance + low-lying river mist fog matching the sky.
   float dist = length(vWPos - cameraPosition);
@@ -109,6 +115,10 @@ export function makePainted(opts = {}) {
     side = THREE.FrontSide,
     emissive = 0x000000,
     emissiveIntensity = 0,
+    map = null,
+    normalMap = null,
+    normalScale = 1.0,
+    alphaTest = 0,
   } = opts;
 
   const mat = new THREE.MeshStandardMaterial({
@@ -119,6 +129,10 @@ export function makePainted(opts = {}) {
     side,
     emissive,
     emissiveIntensity,
+    map,
+    normalMap,
+    normalScale: new THREE.Vector2(normalScale, normalScale),
+    alphaTest,
   });
 
   mat.onBeforeCompile = (shader) => {
@@ -145,7 +159,7 @@ export function makePainted(opts = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_ALBEDO}`)
       .replace('#include <opaque_fragment>', `${FRAG_LIGHT}\n#include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `vraja_paint_${kind}_${sway > 0 ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `vraja_paint_${kind}_${sway > 0 ? 1 : 0}_${alphaTest > 0 ? 1 : 0}`;
   return mat;
 }
 
@@ -157,65 +171,60 @@ export function paintGLB(root, { isCharacter = false, sway = 0, nightGlow = null
     obj.receiveShadow = true;
     const old = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const name = (old?.name || obj.name || '').toLowerCase();
+    const objName = (obj.name || '').toLowerCase();
     const hasVCol = Boolean(obj.geometry?.attributes?.color);
+    const hasMap = Boolean(old?.map);
+    const hasNormal = Boolean(old?.normalMap);
     const col = old?.color ? old.color.clone() : new THREE.Color(1, 1, 1);
 
     let kind = KIND.solid;
     let rough = old?.roughness ?? 0.78;
     let metal = old?.metalness ?? 0.04;
-    let rim = isCharacter ? 0.28 : 0.12;
+    let rim = isCharacter ? 0.24 : 0.11;
     let localSway = 0;
     let em = 0x000000;
     let emI = 0;
+    let side = THREE.FrontSide;
+    let alphaTest = 0;
+    let normalScale = hasNormal ? 0.92 : 1.0;
 
-    if (name.includes('leaf') || name.includes('foliage') || name.includes('canopy')) {
+    if (name.includes('foliage') || objName.includes('foliage')) {
+      kind = KIND.leaf;
+      rough = 0.80;
+      localSway = sway || 0.065;
+      side = THREE.DoubleSide;
+      alphaTest = 0.42;
+      rim = 0.03;
+      col.setRGB(0.68, 0.98, 0.44);
+    } else if (name.includes('leaf') || name.includes('canopy')) {
       kind = KIND.leaf;
       rough = 0.86;
       localSway = sway || 0.055;
       col.multiplyScalar(0.95);
-    } else if (name.includes('thatch')) {
-      kind = KIND.wall;
-      rough = 0.94;
-      col.multiply(new THREE.Color(0xcfa04f));
-    } else if (name.includes('mud')) {
-      kind = KIND.wall;
-      rough = 0.92;
-      col.multiply(new THREE.Color(0xdba878));
-    } else if (name.includes('wall_band')) {
-      kind = KIND.wall;
-      rough = 0.88;
-      col.multiply(new THREE.Color(0x9e3f2d));
-    } else if (name === 'wood') {
-      kind = KIND.wall;
-      rough = 0.92;
-      col.multiply(new THREE.Color(0x6b4528));
-    } else if (name.includes('stone')) {
-      kind = KIND.wall;
-      rough = 0.90;
-      col.multiply(new THREE.Color(0xc4ac8c));
+    } else if (hasMap) {
+      // Preserve embedded Blender-baked textures with crisp PBR normal detail.
+      kind = name.includes('thatch') || name.includes('mud') || name.includes('bark') || name.includes('stone')
+        ? KIND.wall
+        : KIND.solid;
+      rough = Math.max(0.72, rough);
+      col.setRGB(1.0, 1.0, 1.0);
+      if (name.includes('bark')) col.setRGB(0.88, 0.84, 0.80);
     } else if (name.includes('gold') || name.includes('ornament') || name.includes('bell') || name.includes('crown')) {
       kind = KIND.gold;
-      rough = Math.min(rough, 0.36);
-      metal = Math.max(metal, 0.58);
+      rough = Math.min(rough, 0.34);
+      metal = Math.max(metal, 0.62);
       rim = 0.22;
     } else if (name.includes('emissive') || name.includes('flame') || name.includes('window')) {
       em = name.includes('window') ? 0xffb24c : 0xffaa38;
-      emI = name.includes('window') ? 1.1 : 2.1;
+      emI = name.includes('window') ? 1.15 : 2.1;
       if (nightGlow) nightGlow.push({ kind: name.includes('window') ? 'window' : 'flame', mat: null });
-    }
-
-    // Clamp overly bright white vertex colors / albedos so sunlight never blows out.
-    if (!hasVCol && col.r > 0.85 && col.g > 0.85 && col.b > 0.85) {
-      col.multiplyScalar(0.84);
-    }
-
-    // Also add subtle warmth to Kadamba tree foliage / boulders exported with generic 'toon' slot.
-    const objName = (obj.name || '').toLowerCase();
-    if (name === 'toon' && objName.includes('rock')) {
-      col.multiply(new THREE.Color(0x99846d));
-    } else if (name === 'toon' && objName.includes('cloud')) {
+    } else if (name.includes('cloud')) {
       col.multiply(new THREE.Color(0xf6ebd8));
       rim = 0.04;
+    }
+
+    if (!hasMap && !hasVCol && col.r > 0.86 && col.g > 0.86 && col.b > 0.86) {
+      col.multiplyScalar(0.86);
     }
 
     const mat = makePainted({
@@ -226,9 +235,21 @@ export function paintGLB(root, { isCharacter = false, sway = 0, nightGlow = null
       kind,
       sway: localSway,
       rim,
+      side,
       emissive: em,
       emissiveIntensity: emI,
+      map: old?.map || null,
+      normalMap: old?.normalMap || null,
+      normalScale,
+      alphaTest,
     });
+    if (old?.map) {
+      old.map.anisotropy = 4;
+      old.map.needsUpdate = true;
+    }
+    if (old?.normalMap) {
+      old.normalMap.anisotropy = 4;
+    }
     if (name.includes('emissive') || name.includes('flame') || name.includes('window')) {
       if (nightGlow && nightGlow.length) nightGlow[nightGlow.length - 1].mat = mat;
     }

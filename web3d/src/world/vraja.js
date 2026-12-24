@@ -72,13 +72,13 @@ export async function buildVrajaWorld(scene, collider) {
   paintGLB(raw.cloud_puff);
 
   const A = {
-    hut: normalizeAsset(raw.hut_vraja, 4.4),
-    tree: normalizeAsset(raw.tree_kadamba, 9.2),
-    rock: normalizeAsset(raw.rock_boulder, 2.2),
+    hut: normalizeAsset(raw.hut_vraja, 5.2),
+    tree: normalizeAsset(raw.tree_kadamba, 10.4),
+    rock: normalizeAsset(raw.rock_boulder, 2.3),
     lamp: normalizeAsset(raw.lamp_dipa, 1.3),
     fire: normalizeAsset(raw.fire_pit, 0.9),
-    lotus: normalizeAsset(raw.lotus_platform, 1.9),
-    gate: normalizeAsset(raw.gate_arch, 6.2),
+    lotus: normalizeAsset(raw.lotus_platform, 2.1),
+    gate: normalizeAsset(raw.gate_arch, 6.8),
     pillar: normalizeAsset(raw.pillar_lotus, 5.2),
     brazier: normalizeAsset(raw.torch_brazier, 2.2),
     cloud: normalizeAsset(raw.cloud_puff, 8.5),
