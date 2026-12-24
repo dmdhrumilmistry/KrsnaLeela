@@ -1,0 +1,18 @@
+{
+  "name": "krsna-leela-web3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Krsna Leela 3D - Vraja vertical slice built with Three.js, Vite, and Blender.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
