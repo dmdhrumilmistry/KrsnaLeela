@@ -16,7 +16,7 @@ icon=()
 [ -f ../resources/icon.ico ] && [ "$platform" = win32 ] && icon=(--icon=../resources/icon.ico)
 npx @electron/packager . "Krsna Leela" --platform="$platform" --arch="$arch" --out=build --overwrite \
   --app-version="$ver" --app-bundle-id=org.krsnaleela.game --asar --prune=true \
-  --ignore='^/build' "${icon[@]}"
+  --ignore='^/build' ${icon[@]+"${icon[@]}"}
 dir="$(ls -d build/*/ | head -1)"
 cp "$root/INSTALL.md" "$root/LICENSE" "$dir" 2>/dev/null || true
 rm -f "$out"
