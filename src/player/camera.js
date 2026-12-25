@@ -68,7 +68,8 @@ export class ChaseCam {
 
   update(dt, look, zoom, m) {
     const flying = m.mode === 'fly';
-    if (Math.abs(look.x) + Math.abs(look.y) > 1e-5) this.rest = 0; else this.rest += dt;
+    // (A thumb resting on the look pad holds the view where it is, as much as one moving.)
+    if (look.hold || Math.abs(look.x) + Math.abs(look.y) > 1e-5) this.rest = 0; else this.rest += dt;
     this.yaw -= look.x;
     this.pitch = clamp(this.pitch + look.y, -1.0, 1.25);
     this.zoom = clamp(this.zoom + zoom * 0.5, 2, 11);

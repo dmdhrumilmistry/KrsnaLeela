@@ -113,12 +113,13 @@ export class Body {
     const under = (b, dz) => { const v = b.getWorldPosition(new THREE.Vector3()); return b.worldToLocal(v.set(v.x, y0, v.z + dz)); };
     for (const l of this.legs) l.sole = [[l.foot, under(l.foot, -0.075)], ...(l.toe ? [[l.toe, under(l.toe, 0)], [l.toe, under(l.toe, 0.08)]] : [])];
     this.air = 0;       // how far the clip holds the lower foot off the ground
+    this.puff = 0; this.breath = Math.random() * 6; // how hard he breathes (0 at rest .. 1 spent), and where in the breath
     const rest = (b) => b && b.getWorldQuaternion(new THREE.Quaternion()).invert();
     this.headRest = rest(B.Head); this.chestRest = rest(B.Spine2);
   }
 
   /** The body takes a blow from below: 0 a step, 1 a hard landing. */
-  land(k) { this.squatV -= 1.3 * k; }
+  land(k) { this.squatV -= 0.35 + 1.6 * k; this.pitchV += 1.6 * k; } // the knees give, and the trunk pitches over them
 
   /** Weight: he leans into what drives him and out of what stops him. */
   weigh(dt, pos, yaw, scale, on) {
@@ -183,7 +184,8 @@ export class Body {
     for (const l of this.legs) for (const [b, p] of l.sole) off = Math.min(off, _t.copy(p).applyMatrix4(b.matrixWorld).y - y0);
     const w = this.char.weights, bears = on * (seated ? 0 : 1) * (1 - clamp((w.run ?? 0) * 2, 0, 1));
     this.air = damp(this.air, Number.isFinite(off) ? clamp(off, -0.2 * scale, 0.5 * scale) * bears : 0, 25, dt);
-    const settle = leant ? 0 : this.air;
+    // (Leaning too: a landing pitches the trunk while the legs still hold the leap's tuck.)
+    const settle = this.air;
     if (settle) for (const l of this.legs) l.at.y -= settle;
     // Gathering for the leap: the hips go down, the feet stay put.
     const deep = 0.40 * scale * crouch * on;
@@ -231,6 +233,29 @@ export class Body {
       lay(B[side + 'Foot'], B[side + 'ToeBase'], _k.copy(up).addScaledVector(n, -0.55).addScaledVector(right, k * 0.5));
       lay(B[side + 'Hand'], B[side + 'HandMiddle1'] ?? B[side + 'HandIndex1'], _k.copy(up).addScaledVector(n, -0.12));
     }
+  }
+
+  /**
+   * Breath: the chest lifts and the shoulders with it, slow and shallow at
+   * rest, quick and deep after a run, settling again over half a minute.
+   * right: his right in the world.
+   */
+  breathe(dt, scale, right) {
+    const B = this.char.bones;
+    if (!B.Spine2 || dt <= 0) return;
+    const pace = Math.hypot(this.vel.x, this.vel.z) / Math.max(0.2, scale);
+    const want = clamp((pace - 2.2) / 3.5, 0, 1);
+    // Winded quickly, slow to recover.
+    this.puff += (want - this.puff) * (1 - Math.exp(-(want > this.puff ? 0.35 : 0.07) * dt));
+    const rate = 0.24 + 0.5 * this.puff; // breaths a second
+    this.breath += dt * rate * Math.PI * 2;
+    // In quicker than out.
+    const ph = this.breath + 0.45 * Math.sin(this.breath), s = Math.sin(ph);
+    const amp = 0.010 + 0.034 * this.puff;
+    turnWorld(B.Spine2, _q.setFromAxisAngle(right, amp * s)); // (about his right: the chest opens back)
+    if (B.Spine1) turnWorld(B.Spine1, _q.setFromAxisAngle(right, amp * 0.4 * s));
+    const lift = (0.0018 + 0.006 * this.puff) * this.char.height * scale * (s * 0.5 + 0.5);
+    for (const n of ['LeftShoulder', 'RightShoulder']) if (B[n]) shift(B[n], _br.set(0, lift, 0));
   }
 
   /** Eyes first, then the head, toward a point in the world (or null). */
@@ -283,4 +308,4 @@ export class Body {
   }
 }
 
-const _e = new THREE.Euler();
+const _e = new THREE.Euler(), _br = new THREE.Vector3();

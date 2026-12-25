@@ -14,8 +14,9 @@ import { FACE } from '../player/acting.js';
 import { layDown } from '../player/pain.js';
 import { Props } from '../player/props.js';
 import { ground } from '../core/ground.js';
-import { clamp, damp, angleDelta } from '../core/math.js';
+import { clamp, damp, angleDelta, smoothstep } from '../core/math.js';
 import { Herd, loadCreatures } from '../world/creatures.js';
+import { gaitFor, hipOf } from '../game/pastures.js';
 
 const beastMods = import.meta.glob('../beasts/index.js');
 const loadBeastMod = Object.values(beastMods)[0];
@@ -191,8 +192,8 @@ function ownMaterials(root) {
   return out;
 }
 
-const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3();
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _b = new THREE.Vector3();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler();
 const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- bodies
@@ -223,17 +224,20 @@ class PersonBody {
     c.climbed = m.tree ? m.swayed * 7 : null;
     c.held = null;
     switch (m.mode) {
-      case 'ground':
-        if (hs < 0.4) W[F._state !== 'idle' && c.clipFor(F._state) ? c.clipFor(F._state) : F.talking && c.actions.talk ? 'talk' : 'idle'] = 1;
-        else if (hs < 2.6) W.walk = 1;
-        else W.run = 1;
+      case 'ground': {
+        // Standing, walking and running by how fast the body really goes, so the feet keep to the ground.
+        const go = smoothstep(0.12, 0.7, hs), run = c.actions.run ? smoothstep(2.45, 2.75, hs) : 0;
+        W[F._state !== 'idle' && c.clipFor(F._state) ? c.clipFor(F._state) : F.talking && c.actions.talk ? 'talk' : 'idle'] = 1 - go;
+        W.walk = go * (1 - run);
+        if (run) W.run = go * run;
         break;
+      }
       case 'air': W[m.vel.y > 2 && c.actions.jump ? 'jump' : c.actions.air ? 'air' : 'fall'] = 1; break;
       case 'climb': W[c.actions.hang ? 'hang' : 'idle'] = 1; break;
       case 'swim': W[c.actions.swim ? 'swim' : 'idle'] = m.prone; W[c.actions.tread ? 'tread' : 'idle'] = (W.idle || 0) + 1 - m.prone; break;
     }
     if (c.actions.run) c.actions.run.timeScale = clamp(hs / (c.gait.run || 3.5), 0.7, 1.8);
-    if (c.actions.walk) c.actions.walk.timeScale = clamp(hs / (c.gait.walk || 1.3), 0.6, 1.9);
+    if (c.actions.walk) c.actions.walk.timeScale = clamp(hs / (c.gait.walk || 1.3), 0.4, 1.9);
     if (c.actions.swim) c.actions.swim.timeScale = clamp(0.75 + hs / 6, 0.75, 1.6);
     c.setWeights(W, dt, 10);
     c.act.flash = m.mode === 'climb' ? 'effort' : m.mode === 'air' && m.vel.y > 3 ? 'happy' : null;
@@ -268,8 +272,11 @@ class PersonBody {
     const W = {};
     c.held = null;
     if (F.moving) {
-      W[F._state === 'carry' && c.actions.carry_walk ? 'carry_walk' : F.running && c.actions.run ? 'run' : 'walk'] = 1;
       const sp = F.speedNow / Math.max(0.3, F.size);
+      // Turning on the spot, or the first step: the legs only begin to go as the body does.
+      const go = smoothstep(0.06, 0.5, sp);
+      W[F._state === 'carry' && c.actions.carry_walk ? 'carry_walk' : F.running && c.actions.run ? 'run' : 'walk'] = go;
+      W[F._state === 'carry' && c.actions.carry ? 'carry' : 'idle'] = 1 - go;
       if (c.actions.walk) c.actions.walk.timeScale = clamp(sp / (c.gait.walk || 1.3), 0.6, 1.8);
       if (c.actions.run) c.actions.run.timeScale = clamp(sp / (c.gait.run || 3.5), 0.7, 1.7);
     } else if (lying) W.idle = 1;
@@ -362,7 +369,21 @@ class AnimalBody {
   }
   update(dt, F) {
     this.t += dt;
-    if (F.moving) this.phase += (F.speedNow * dt) / Math.max(0.3, 1.2 * this.scale);
+    // Legs that swing as far and as fast as the pace needs (see pastures.js).
+    if (this.H) {
+      const tall = this.H.height * this.scale * F.size, hip = tall * hipOf(this.H.herd), v = F.moving ? F.speedNow : 0;
+      const g = gaitFor(v, hip, F.running ? 1 : 0);
+      this.phase += (v * dt) / g.cycle;
+      this.stride = damp(this.stride ?? 0, g.stride, 8, dt);
+      // Along the slope: the hooves front and back on the ground.
+      if (!F.options.free && (F.moving || (this.chk = (this.chk ?? 0) - dt) <= 0)) {
+        this.chk = 1;
+        const l = tall * 0.55, fx = Math.sin(F.yaw) * l, fz = Math.cos(F.yaw) * l, p = F.root.position;
+        const a = ground.floor(p.x + fx, p.z + fz, p.y + 0.5), b = ground.floor(p.x - fx, p.z - fz, p.y + 0.5);
+        this.slope = Math.abs(a - b) < 0.8 * l ? clamp(Math.atan2(a - b, 2 * l), -0.35, 0.35) : 0;
+      }
+      this.pitch = damp(this.pitch ?? 0, -(this.slope ?? 0) * (1 - (this.lie ?? 0)), 5, dt);
+    }
     const graze = !F.moving && (F._state === 'graze' || F._state === 'eat');
     this.neck = damp(this.neck, graze ? 1 : 0, 3, dt);
     this.lie = damp(this.lie ?? 0, !F.moving && /^(lie|sleep|sit|defeated)$/.test(F._state) ? 1 : 0, 3, dt);
@@ -372,11 +393,11 @@ class AnimalBody {
     const F = this.fig;
     if (!this.H || !F.root.visible || F.alpha < 0.05) return;
     const s = this.scale * F.size;
-    _m.compose(F.root.position, _q.setFromAxisAngle(UP, F.yaw), _s.set(s, s, s));
+    _m.compose(F.root.position, _q.setFromEuler(_e.set(this.pitch ?? 0, F.yaw, 0, 'YXZ')), _s.set(s, s, s));
     _c.copy(this.tint).multiplyScalar(F.alpha);
     if (F.flashK > 0) _c.lerp(_c.set(1, 1, 0.9), F.flashK);
     const run = F.moving && F.running ? 1 : 0;
-    this.H.herd.put(_m, _c, [this.phase, F.moving ? 1 : 0, this.neck, this.neck * 0.6], [Math.sin(this.t * 0.3) * 0.3 * (1 - this.neck), run, this.young, this.lie ?? 0], [this.t, 0, F._state === 'fly' ? 1 : 0, 0]);
+    this.H.herd.put(_m, _c, [this.phase, this.stride ?? 0, this.neck, this.neck * 0.6], [Math.sin(this.t * 0.3) * 0.3 * (1 - this.neck), run, this.young, this.lie ?? 0], [this.t, 0, F._state === 'fly' ? 1 : 0, 0]);
   }
   head(out) { const F = this.fig; return out.copy(F.root.position).add(_w.set(Math.sin(F.yaw), 0, Math.cos(F.yaw)).multiplyScalar(this.height * 0.6 * F.size)).setY(F.root.position.y + this.height * F.size * (1 - this.neck * 0.5)); }
   setExpr() {}
@@ -446,6 +467,9 @@ class ShapeBody {
   dispose() { this.g.traverse((o) => o.geometry?.dispose()); }
 }
 
+// Held states in which the head is part of the pose and is not turned to look.
+const HEAD_HELD = new Set(['flute', 'lift', 'bow', 'bow_down', 'pray', 'namaste', 'cry', 'laugh', 'dance', 'dance_on', 'crawl', 'sleep', 'lie', 'defeated', 'die', 'fall', 'fly', 'sway', 'swim']);
+
 // ---------------------------------------------------------------- the Figure
 let nextId = 1;
 export class Figure {
@@ -471,6 +495,7 @@ export class Figure {
     this.moving = false;
     this.running = false;
     this.speedNow = 0;
+    this.vNow = 0;
     this.target = null;
     this.waiters = [];
     this.body = null;
@@ -636,7 +661,9 @@ export class Figure {
     if (this.freed) return;
     const p = this.root.position;
     this.speedNow = 0;
+    this.lookAbout(dt);
     if (this.motor) {
+      this.shoulder(this.motor, dt);
       if (this.body?.drive) { this.body.update(dt, this, camPos); return; }
       p.copy(this.motor.pos); this.yaw = this.motor.heading; this.root.rotation.y = this.yaw; return;
     }
@@ -646,20 +673,31 @@ export class Figure {
       const sp = (this.running ? 3.4 : 1.35) * this.speed * Math.max(0.6, Math.sqrt(this.size)) * (this.info.kind === 'animal' ? 0.85 : 1);
       if (d < 0.12) { this.moving = false; this.target = null; this.arrive(); }
       else {
-        const want = Math.atan2(_v.x, _v.z);
-        this.yaw += angleDelta(this.yaw, want) * Math.min(1, dt * 7);
-        const step = Math.min(d, sp * dt);
-        const before = p.clone();
+        const want = Math.atan2(_v.x, _v.z), err = angleDelta(this.yaw, want);
+        // A body has weight: it turns quicker standing than going, and does
+        // not walk sideways or backward: turned away, it mostly turns.
+        const slow = 1 - clamp(this.vNow / sp, 0, 1);
+        this.yaw += err * Math.min(1, dt * (7 + 6 * slow));
+        const facing = clamp((Math.cos(err) + 0.25) / 1.25, 0.1, 1);
+        // Into its pace over a step or two, and out of it before the mark.
+        const acc = (this.running ? 6 : 3) * this.speed, brake = (this.running ? 5 : 2.6) * this.speed;
+        const goal = Math.min(sp * facing, Math.max(Math.sqrt(2 * brake * Math.max(0, d - 0.08)), sp * 0.2));
+        this.vNow = this.vNow < goal ? Math.min(goal, this.vNow + acc * dt) : Math.max(goal, this.vNow - brake * 2 * dt);
+        const step = Math.min(d, this.vNow * dt);
+        const before = _b.copy(p);
         p.x += (_v.x / d) * step; p.z += (_v.z / d) * step;
+        // Others in the way are stepped round (not near the mark, which may be beside them).
+        if (!this.options.free) this.giveWay(p, dt, smoothstep(0.35, 1.3, d));
         // Walls turn a walker aside; one blocked a long while gets there anyway.
         if (!this.options.free && ground.collider?.resolveSphere) {
           _w.set(p.x, p.y + 0.9, p.z);
           ground.collider.resolveSphere(_w, 0.3 * this.size);
           p.x = _w.x; p.z = _w.z;
         }
-        this.speedNow = before.distanceTo(p) / Math.max(dt, 1e-4);
+        const moved = before.distanceTo(p);
+        this.speedNow = moved / Math.max(dt, 1e-4);
         this.walkT = (this.walkT ?? 0) + dt;
-        if (this.speedNow < sp * 0.2) this.stuck += dt;
+        if (moved < Math.max(step, sp * 0.25 * dt) * 0.2) this.stuck += dt;
         if (this.stuck > 2.5 || this.walkT > (this.walkMax ?? 60)) {
           // There at once, unless that would be inside a wall: then as near as the walls let them come.
           const T = this.target, C = ground.collider;
@@ -668,6 +706,7 @@ export class Figure {
         }
       }
     }
+    if (!this.moving) this.vNow = 0;
     if (!this.options.free) p.y = damp(p.y, this.groundY(p.x, p.z, p.y), 14, dt);
     if (this.flashK > 0) {
       this.flashK = Math.max(0, this.flashK - dt / (this.flashDur || 0.6));
@@ -676,6 +715,82 @@ export class Figure {
     if (this.glowFx) this.glowFx.pos.copy(p);
     if (this.body) this.body.update(dt, this, camPos);
     else this.root.rotation.y = this.yaw;
+  }
+
+  /**
+   * Where the eyes go when the story does not say: to whoever speaks, to a
+   * child who comes up close, to someone passing; now and then nowhere. A
+   * look is held a second or two before it moves on, and nothing behind the
+   * shoulder is looked round at. (Poses that hold the head, the flute or a
+   * bow, keep it.)
+   */
+  lookAbout(dt) {
+    if (this.info.kind !== 'person' || !this.body?.char || this.freed) return;
+    if (HEAD_HELD.has(this._state) || (this.motor && this.motor.mode !== 'ground')) { this.gazeAt = null; this.lookFig = null; return; }
+    this.lookT = (this.lookT ?? Math.random()) - dt;
+    if (this.lookT <= 0) {
+      this.lookT = 0.9 + Math.random() * 1.8;
+      const p = this.root.position, yaw = this.motor ? this.motor.heading : this.yaw;
+      let best = null, top = Math.random() < 0.15 && !this.talking ? 1e9 : -1.3;
+      for (const o of this.stage.figures) {
+        if (o === this || o.freed || !o.root.visible || o.alpha < 0.5 || o.info.kind === 'beast') continue;
+        const q = o.root.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+        if (d > 9 || d < 0.2) continue;
+        const rel = Math.abs(angleDelta(yaw, Math.atan2(dx, dz)));
+        if (rel > 1.75) continue;
+        const score = (o.talking ? 3 : 0) + (o.motor ? 1.1 : 0) + (o.moving ? 0.5 : 0) + (o.info.kind === 'animal' ? -0.8 : 0)
+          + (o === this.lookFig ? 0.35 : 0) - d * 0.28 - rel * 0.45 + Math.random() * 0.3;
+        if (score > top) { top = score; best = o; }
+      }
+      this.lookFig = best;
+    }
+    const o = this.lookFig;
+    if (!o || o.freed || !o.root.visible) { this.gazeAt = null; return; }
+    this.gazeAt = o.body ? o.body.head(this._gaze ??= new THREE.Vector3()) : (this._gaze ??= new THREE.Vector3()).copy(o.root.position).setY(o.root.position.y + o.height_m() * 0.9);
+  }
+
+  /** How much room the body takes on the ground: a person's shoulders, an animal's flank. */
+  girth() {
+    const k = this.info.kind;
+    return (k === 'animal' ? (this.info.young ? 0.32 : 0.5) : k === 'person' ? 0.26 : 0) * this.size;
+  }
+
+  /** Who stands here: people and animals that take room, not the player. */
+  *others() {
+    for (const o of this.stage.figures) {
+      if (o === this || o.freed || o.motor || o.options.free || !o.root.visible || o.alpha < 0.5) continue;
+      const r = o.girth();
+      if (r > 0) yield [o, r];
+    }
+  }
+
+  /** A walker steps round whoever stands or walks in the way. k: 0..1, how much. */
+  giveWay(p, dt, k) {
+    const me = this.girth();
+    if (k <= 0 || me <= 0) return;
+    for (const [o, r] of this.others()) {
+      const q = o.root.position, dx = p.x - q.x, dz = p.z - q.z, R = me + r + 0.08, dd = dx * dx + dz * dz;
+      if (dd >= R * R || Math.abs(p.y - q.y) > 1.5) continue;
+      const l = Math.sqrt(dd) || 1e-3, push = (R - l) * k * Math.min(1, dt * 10);
+      // Round them to the side already nearer, not straight back.
+      const sx = -_v.z, sz = _v.x, side = (dx * sx + dz * sz) >= 0 ? 1 : -1, sl = Math.hypot(sx, sz) || 1;
+      p.x += ((dx / l) * 0.5 + (sx / sl) * side * 0.5) * push;
+      p.z += ((dz / l) * 0.5 + (sz / sl) * side * 0.5) * push;
+    }
+  }
+
+  /** The player cannot walk through people; an animal gives a little, and is shouldered past. */
+  shoulder(m, dt) {
+    if (m.locked || m.mode === 'climb') return;
+    const me = m.radius * 0.9, v = m.vel;
+    for (const [o, r] of this.others()) {
+      const q = o.root.position, dx = m.pos.x - q.x, dz = m.pos.z - q.z, R = me + r, dd = dx * dx + dz * dz;
+      if (dd >= R * R || m.pos.y > q.y + o.height_m() * 0.8 || m.pos.y + m.height < q.y) continue;
+      const l = Math.sqrt(dd) || 1e-3, nx = dx / l, nz = dz / l, firm = o.info.kind === 'person' ? 1 : Math.min(1, dt * 14);
+      m.pos.x += nx * (R - l) * firm; m.pos.z += nz * (R - l) * firm;
+      const vn = v.x * nx + v.z * nz;
+      if (vn < 0) { v.x -= nx * vn * firm; v.z -= nz * vn * firm; }
+    }
   }
 
   dispose() {

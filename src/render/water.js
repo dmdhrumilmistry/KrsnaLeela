@@ -11,7 +11,7 @@ import { WATER } from './post.js';
 import { NOISE_GLSL } from './sky.js';
 import { clamp, smoothstep } from '../core/math.js';
 import { heightAt } from '../world/terrain.js';
-import { WORLD } from '../world/layout.js';
+import { WORLD, YAMUNA, riverX, riverHalf, riverDir } from '../world/layout.js';
 
 const X0 = WORLD.cx - WORLD.size / 2, Z0 = WORLD.cz - WORLD.size / 2;
 const NEAR = 0.1; // how much finer the net is at its middle
@@ -73,6 +73,41 @@ float bedAt(vec2 p){
 }
 `;
 
+// The Yamunā as the water sees it: along z, every four metres, the middle of
+// the stream, the way it runs (x, z) and half its width. Inland water is a
+// river, not a sea: it runs downstream, faster in mid-stream, and the wind
+// raises only a short chop on it.
+const RIVER_STEP = 4, RIVER_Z0 = YAMUNA.z0 - 100, RIVER_N = Math.ceil((YAMUNA.z1 - YAMUNA.z0 + 200) / RIVER_STEP);
+let riverTex = null;
+export function riverTexture() {
+  if (riverTex) return riverTex;
+  const d = new Float32Array(RIVER_N * 4);
+  for (let i = 0; i < RIVER_N; i++) {
+    const z = RIVER_Z0 + i * RIVER_STEP, [dx, dz] = riverDir(z);
+    d.set([riverX(z), dx, dz, riverHalf(z)], i * 4);
+  }
+  riverTex = new THREE.DataTexture(d, RIVER_N, 1, THREE.RGBAFormat, THREE.FloatType);
+  riverTex.magFilter = riverTex.minFilter = THREE.NearestFilter;
+  riverTex.needsUpdate = true;
+  return riverTex;
+}
+const RIVER = /* glsl */ `
+uniform sampler2D tRiver; uniform vec2 uRiverZ;
+// How inland (calm) the water is here, 0 out at sea.
+float inland(vec2 p){ return 1. - smoothstep(3300., 3900., max(abs(p.x), abs(p.y))); }
+// The stream's current at p, metres a second (zero off the river and at sea).
+vec2 current(vec2 p){
+  float u = (p.y - uRiverZ.x) / uRiverZ.y;
+  int n = textureSize(tRiver, 0).x;
+  if (u < 0. || u > float(n - 1)) return vec2(0.);
+  ivec2 i = ivec2(int(u), 0); float f = fract(u);
+  vec4 r = mix(texelFetch(tRiver, i, 0), texelFetch(tRiver, min(i + ivec2(1, 0), ivec2(n - 1, 0)), 0), f);
+  vec2 dir = normalize(r.yz);
+  float side = (p.x - r.x) * dir.y / r.w;
+  return dir * .85 * sqrt(clamp(1. - side * side, 0., 1.)) * inland(p);
+}
+`;
+
 let ripples = null;
 /** Wind ripples: many small waves of whole periods, as slopes in one tile. */
 export function rippleSheet() {
@@ -118,6 +153,8 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
     tHeight: { value: heightTex },
     tRipple: { value: rippleSheet() },
     uWorld: { value: new THREE.Vector4(X0, Z0, WORLD.size, 0) },
+    tRiver: { value: riverTexture() },
+    uRiverZ: { value: new THREE.Vector2(RIVER_Z0, RIVER_STEP) },
     uHole: { value: hole },
     uDark: WATER_DARK,
     uCell: { value: (size / seg) * NEAR },
@@ -132,17 +169,18 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       uniform float uTime, uLevel, uAmp, uCell, uWarp;
-      varying vec3 vW; varying vec3 vN; varying float vCrest; varying float vDepth; varying float vAmp; varying vec2 vP;
+      varying vec3 vW; varying vec3 vN; varying float vCrest; varying float vDepth; varying float vAmp; varying vec2 vP; varying float vInland;
       #ifdef STILL
       attribute float bed;
       #else
       ${BED}
+      ${RIVER}
       #endif
       ${WAVES}
       void main(){
         vec4 wp = modelMatrix * vec4(position, 1.);
         #ifdef STILL
-          vDepth = bed; vCrest = 0.; vN = vec3(0., 1., 0.); vAmp = 0.; vP = wp.xz;
+          vDepth = bed; vCrest = 0.; vN = vec3(0., 1., 0.); vAmp = 0.; vP = wp.xz; vInland = 1.;
           wp.y = uLevel;
         #else
           vec2 p = wp.xz;
@@ -150,12 +188,15 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
           // Waves lie down as the bottom rises, and far off toward the horizon.
           float off = distance(p, cameraPosition.xz);
           float amp = uAmp * (.12 + .88 * smoothstep(1., 16., vDepth)) * (.05 + .95 * smoothstep(-3800., -3350., p.y)) * sets(p, uTime) * (1. - smoothstep(1100., 1700., off));
-          vAmp = amp; vP = p;
+          // On the river only a short chop: the long swell is the sea's.
+          float calm = inland(p);
+          amp *= 1. - .62 * calm;
+          vAmp = amp; vP = p; vInland = calm;
           // The net widens outward; a wave finer than its mesh is left to the shading.
           float mesh = uCell * (1. + uWarp * off * off);
           vec3 tang = vec3(1., 0., 0.), bin = vec3(0., 0., 1.);
           vec3 o = vec3(0.);
-          ${SWELL.map((w) => `o += gerstner(${vec4(w)}, p, uTime, amp * smoothstep(.42, .22, mesh / ${w[3].toFixed(1)}), tang, bin);`).join('\n          ')}
+          ${SWELL.map((w) => `o += gerstner(${vec4(w)}, p, uTime, amp * smoothstep(.42, .22, mesh / ${w[3].toFixed(1)}) * (1. - calm * ${w[3] > 20 ? '1.' : '0.'}), tang, bin);`).join('\n          ')}
           wp.xyz += o;
           wp.y = uLevel + o.y;
           vN = normalize(cross(bin, tang));
@@ -170,9 +211,12 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
       uniform vec4 uWake, uWakeDir;
       uniform sampler2D tRipple, uBehind;
       uniform mat4 uProj; uniform float uMirror;
-      varying vec3 vW; varying vec3 vN; varying float vCrest; varying float vDepth; varying float vAmp; varying vec2 vP;
+      varying vec3 vW; varying vec3 vN; varying float vCrest; varying float vDepth; varying float vAmp; varying vec2 vP; varying float vInland;
       ${NOISE_GLSL}
       ${WAVES}
+      #ifndef STILL
+      ${RIVER}
+      #endif
       float far(vec2 uv){ ivec2 s = textureSize(uBehind, 0); return texelFetch(uBehind, clamp(ivec2(uv * vec2(s)), ivec2(0), s - 1), 0).a; }
       // The same between its pixels (it is half the size of the screen), but
       // never across an edge.
@@ -236,12 +280,31 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
         #else
           const float S = .052, K = .85;
         #endif
-        vec3 r1 = texture2D(tRipple, vW.xz * S + uTime * vec2(.013, .021)).xyz;
-        vec3 r2 = texture2D(tRipple, vW.zx * S * 2.7 + uTime * vec2(-.031, .024)).xyz;
+        // On the river the ripples ride the current downstream: two layers
+        // carried along and laid over each other in turn, so that neither is
+        // drawn out too far before it starts again.
+        #ifdef STILL
+          vec2 flow = vec2(0.);
+        #else
+          vec2 flow = current(vW.xz);
+        #endif
+        vec3 r1, r2;
+        float flowing = 0.;
+        if (dot(flow, flow) > 1e-4) {
+          const float T = 3.;
+          float ph = fract(uTime / T), w0 = 1. - abs(2. * ph - 1.);
+          vec2 p0 = vW.xz - flow * ph * T, p1 = vW.xz - flow * fract(ph + .5) * T + vec2(.37, .61) / S;
+          r1 = mix(texture2D(tRipple, p1 * S + uTime * vec2(.006, .009)).xyz, texture2D(tRipple, p0 * S + uTime * vec2(.006, .009)).xyz, w0);
+          r2 = mix(texture2D(tRipple, p1.yx * S * 2.7 + uTime * vec2(-.012, .010)).xyz, texture2D(tRipple, p0.yx * S * 2.7 + uTime * vec2(-.012, .010)).xyz, w0);
+          flowing = length(flow);
+        } else {
+          r1 = texture2D(tRipple, vW.xz * S + uTime * vec2(.013, .021)).xyz;
+          r2 = texture2D(tRipple, vW.zx * S * 2.7 + uTime * vec2(-.031, .024)).xyz;
+        }
         float calm = 1. / (1. + dist * .004);
         // A third, broad and turned, so that no tile is ever seen to repeat.
         vec2 broad = texture2D(tRipple, mat2(.8, .6, -.6, .8) * vW.xz * S * .21 + uTime * vec2(.006, -.004)).xy - .5;
-        vec2 slope = ((r1.xy - .5) + (r2.yx - .5) * .7 + broad * .8) * K * calm;
+        vec2 slope = ((r1.xy - .5) + (r2.yx - .5) * .7 + broad * .8) * K * calm * (1. - .55 * vInland);
 
         // Rings spreading from whoever is in the water, and the wake behind.
         float froth = 0.;
@@ -268,7 +331,7 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
           // The same waves again, pixel by pixel; those too fine to see fade.
           float px = dist * .0016 / max(V.y, .08);
           vec3 tang = vec3(1., 0., 0.), bin = vec3(0., 0., 1.), o = vec3(0.);
-          ${SWELL.map((w) => `o += gerstner(${vec4(w)}, vP, uTime, vAmp * smoothstep(.5, .12, px / ${w[3].toFixed(1)}), tang, bin);`).join('\n          ')}
+          ${SWELL.map((w) => `o += gerstner(${vec4(w)}, vP, uTime, vAmp * smoothstep(.5, .12, px / ${w[3].toFixed(1)}) * (1. - vInland * ${w[3] > 20 ? '1.' : '0.'}), tang, bin);`).join('\n          ')}
           Nw = normalize(cross(bin, tang));
           crest = o.y;
           pinch = 1. - (tang.x * bin.z - tang.z * bin.x); // the surface drawn together at a crest
@@ -284,8 +347,11 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
           vec3 deep = vec3(.014, .040, .030) * light, shallow = vec3(.050, .105, .070) * light;
           const vec3 TAKE = vec3(.62, .30, .42);
         #else
-          vec3 deep = vec3(.004, .028, .045) * light, shallow = vec3(.018, .150, .160) * light;
-          const vec3 TAKE = vec3(.36, .075, .060);
+          // The sea is clear and blue-green; the Yamunā carries silt from the
+          // plain: dark blue-black where it is deep, olive by the banks, and
+          // it takes the light out sooner.
+          vec3 deep = mix(vec3(.004, .028, .045), vec3(.006, .017, .024), vInland) * light, shallow = mix(vec3(.018, .150, .160), vec3(.040, .082, .066), vInland) * light;
+          vec3 TAKE = mix(vec3(.36, .075, .060), vec3(.52, .24, .20), vInland);
         #endif
 
         if (!gl_FrontFacing) {
@@ -379,6 +445,11 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
           float foam = .62 * smoothstep(.0, .42, shore * (.12 + .80 * bands * bands) - 1.7 * (.99 - fine) + .12);
           // White horses: only where a crest pinches, torn into lace.
           foam += smoothstep(.30, .52, pinch + lace * .16 - .09) * smoothstep(.35, .75, lace) * .55 * smoothstep(700., 150., dist);
+          // A river breaks on nothing: a thin rim of scum along the bank, and
+          // a few flecks of froth carried down the current.
+          float fleck = smoothstep(.78, .95, lace * .9) * smoothstep(.15, .6, flowing) * .22 * smoothstep(140., 20., dist);
+          float scum = smoothstep(.45, .0, bedd) * smoothstep(.45, .85, fine) * .38;
+          foam = mix(foam, fleck + scum, vInland);
         #else
           float foam = 0.;
         #endif
@@ -401,8 +472,12 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
         // Far out it takes the very colour the sky has there, so that the two
         // meet in haze and not along a ruled line.
         float sdh = max(dot(normalize(vec3(-V.x, 0., -V.z)), uSunDir), 0.);
-        vec3 brink = uSkyHorizon + uSkyGlow * (pow(sdh, 6.) * .9 + pow(sdh, 2.) * .25 * exp(-abs(uSunDir.y) * 3.));
-        col = mix(col, mix(uFogColor, brink, smoothstep(.55, .97, f)), f);
+        // (Cool away from the sun, as the sky and the haze on the land are.)
+        float away = .55 * (1. - uNight) * smoothstep(-.1, .25, uSunDir.y) * (1. - smoothstep(-.35, .85, dot(normalize(-V.xz + 1e-5), normalize(uSunDir.xz + 1e-5))));
+        vec3 hz = mix(uSkyHorizon, vec3(dot(uSkyHorizon, vec3(.3, .59, .11))) * vec3(.90, .98, 1.10), away);
+        vec3 fz = mix(uFogColor, vec3(dot(uFogColor, vec3(.3, .59, .11))) * vec3(.90, .98, 1.10), away);
+        vec3 brink = hz + uSkyGlow * (pow(sdh, 6.) * .9 + pow(sdh, 2.) * .25 * exp(-abs(uSunDir.y) * 3.));
+        col = mix(col, mix(fz, brink, smoothstep(.55, .97, f)), f);
         // At the edge of a sliver the values handed over can run far past
         // their ends; one such pixel would blaze across the whole picture.
         if (!(dot(col, col) < 1e5)) col = brink; else col = max(col, 0.);

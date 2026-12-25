@@ -9,14 +9,22 @@
 
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
+import { U } from '../render/look.js';
 
 const STEP = 1 / 60;
+/** On the lowest tier cloth and hair are stepped half as often, and checked against the body once a step. */
+export const SOFT = { low: false };
 const _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _toModel = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _before = new THREE.Vector3();
 
-/** The breeze: slow gusts, shared by everyone. */
-export const wind = new THREE.Vector3(0.6, 0, 0.35);
+/** The breeze: the same air that runs over the grass (render/paint.js), so a sash lifts as the gust that bends the grass reaches it. */
+export const wind = new THREE.Vector3(0.56, 0, 0.42);
+/** How strong the grass's gust is over (x, z) at time t: 0 calm .. 1 full. */
+export function gustAt(x, z, t) {
+  const g = Math.sin(x * 0.16 + z * 0.11 - t * 1.9) * 0.5 + 0.5;
+  return g * g;
+}
 
 /** Limbs that cloth must stay outside of: [from, to, radius]. */
 const LIMBS = [
@@ -181,7 +189,7 @@ export class Soft {
     if (!full || !this.live || before.distanceTo(this.chains[0].T[0]) > 6 * Math.max(1, scale)) this.settle();
     if (full && dt > 0) {
       // Slow frames are cut into even steps, the body moving on evenly between.
-      const all = Math.min(dt, STEP * 4), steps = Math.ceil(all / STEP - 0.05), h = all / steps;
+      const st = SOFT.low ? STEP * 2 : STEP, all = Math.min(dt, st * 4), steps = Math.ceil(all / st - 0.05), h = all / steps;
       for (let s = 0; s < steps; s++) { this.step(h, (s + 1) / steps, before, scale, floor); this.h = h; }
     }
     this.pose();
@@ -190,10 +198,11 @@ export class Soft {
   step(h, t, before, scale, floor) {
     this.time += h;
     const G = 9.8 * Math.sqrt(scale);
-    const gust = 0.75 + 0.45 * Math.sin(this.time * 0.9) + 0.3 * Math.sin(this.time * 2.3 + 1);
-    const wx = wind.x * gust, wz = wind.z * gust;
     // How far the whole body still has to go this frame.
     const T0 = this.chains[0].T[0];
+    // The gust that runs over the grass, and a flutter of its own.
+    const gust = 0.35 + 1.1 * gustAt(T0.x, T0.z, U.uTime.value) + 0.18 * Math.sin(this.time * 2.3 + 1);
+    const wx = wind.x * gust, wz = wind.z * gust;
     // Swift air makes cloth and hair ripple: a wave runs down from the root.
     const F = this.flow, speed = F.length() / Math.sqrt(scale), flap = Math.min(1, speed / 26) * (1 - 0.6 * this.wet);
     const lag = 1 - t, lx = (T0.x - before.x) * lag, ly = (T0.y - before.y) * lag, lz = (T0.z - before.z) * lag;
@@ -226,7 +235,7 @@ export class Soft {
         }
       }
     }
-    for (let it = 0; it < 2; it++) {
+    for (let it = 0, its = SOFT.low ? 1 : 2; it < its; it++) {
       // A skirt goes over the legs between its folds as well as at them.
       for (const [a, b, k] of this.pairs) {
         if (!a.round) continue;

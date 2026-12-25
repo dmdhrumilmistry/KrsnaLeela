@@ -1,7 +1,7 @@
 """The cast: what each of them looks like and wears."""
 
 import numpy as np
-from core import Surface, unit, lerp, smooth, srgb, mix, noise
+from core import Surface, unit, lerp, smooth, srgb, mix, noise, to_srgb
 from groom import strand_sheet, fur_sheet, whisker_sheet, MASS, BREAK, THIN, STRAY
 from jewel import GOLD, RUBY, EMERALD, SAPPHIRE, PEARL, matte, petal
 import regalia as rg
@@ -190,10 +190,20 @@ def grow(f, *a, segs=5, **k):
 HAIR, FUR, WHISK = (0.0, 0.25, 1.0, 0.75), (0.5, 0.0, 0.5, 0.25), (0.0, 0.0, 0.25, 0.25)
 
 
+def sunlit(tip):
+    """Black hair is not black where the sun goes through its ends: a dark
+    tip is lifted toward warm brown, so a lock shows its length."""
+    c = srgb(tip)
+    if c @ np.array([0.3, 0.55, 0.15]) > 0.035:
+        return tip
+    c = c * 1.7 + np.array([0.006, 0.0042, 0.003])
+    return '#%02x%02x%02x' % tuple(int(round(255 * v)) for v in to_srgb(c))
+
+
 def sheets(f, root, tip, fur_root, fur_tip, whisk=None, down=None, grey=0.0):
     k = f.hk
     a, b = whisk or (root, tip)
-    f.hair_sheet[256 * k:, :] = strand_sheet((768 * k, 1024 * k), root, tip, seed=2, k=k, grey=grey)
+    f.hair_sheet[256 * k:, :] = strand_sheet((768 * k, 1024 * k), root, sunlit(tip), seed=2, k=k, grey=grey)
     f.hair_sheet[:256 * k, 512 * k:] = fur_sheet((256 * k, 512 * k), fur_root, fur_tip, seed=4, k=k, grey=grey)
     f.hair_sheet[:256 * k, :256 * k] = whisker_sheet((256 * k, 256 * k), a, b, seed=6, k=k, grey=grey, down=down)
     f.hair_mean = srgb(root) * 0.5 + srgb(tip) * 0.5
@@ -612,8 +622,14 @@ def combed(f, count=760, front=0.058, width=0.0150, seed=0, zlow=-0.055, gather=
         d = d + np.stack([side * 1.5 * brow, 0.8 * brow, 1.5 * brow], 1)
         return d - n * (d * n).sum(1, keepdims=True)
     near = np.linalg.norm(B.rel(P) - g, axis=1)
-    grow(f, P, N, flow, np.minimum(length, near * 1.05), width, HAIR, segs=7, lift=0.05, gravity=0.0, gap=0.0025, curl=0.015, layer=layer, jitter=0.04, taper=0.3,
-         center=B.h(0, 0.08, 0.0), tuck=0.001, hug=True, strips=8, pick=MASS + BREAK, clump=(60, 0.4), spread=0.6)
+    # Not a shell: the locks stand a little off one another and swing gently.
+    grow(f, P, N, flow, np.minimum(length, near * 1.05), width, HAIR, segs=7, lift=0.05, gravity=0.0, gap=0.0030, curl=0.018, layer=layer * 1.25, jitter=0.04, taper=0.3,
+         center=B.h(0, 0.08, 0.0), tuck=0.001, hug=True, strips=8, pick=MASS + BREAK, clump=(60, 0.4), spread=0.6, wave=(0.0020, 0.05))
+    # A few loose hairs over the top, lifted off the rest, catch the light.
+    P2, N2, _ = f.groom.roots(max(20, count // 14), region)
+    near2 = np.linalg.norm(B.rel(P2) - g, axis=1)
+    grow(f, P2, N2, flow, np.minimum(length, near2 * 1.05), width * 0.8, HAIR, segs=6, lift=0.10, gravity=0.0, gap=0.0055, curl=0.04, layer=layer * 1.5, jitter=0.07, taper=0.4,
+         center=B.h(0, 0.08, 0.0), tuck=0.001, hug=True, strips=8, pick=THIN + STRAY)
     # Fine short locks along the brow and temples, so that the edge is hair.
     if fine:
         P, N, _ = f.groom.roots(fine, lambda P, N: (np.abs(line(B.rel(P)) - 0.002) < 0.007) * (B.rel(P)[:, 1] < 0.075) * (B.rel(P)[:, 2] > e[2] + 0.012))

@@ -448,6 +448,14 @@ class Figure:
         mats = dict(
             skin=self.material('Skin', make_image('skin_color', to_srgb(col)), make_image('skin_normal', nrm * 0.5 + 0.5, False),
                        make_image('skin_orm', np.dstack([np.ones_like(rough), rough, np.zeros_like(rough)]), False)))
+        # What the game needs to finish the skin (src/render/skin.js), as extras.
+        look = self.role['look']
+        mats['skin']['syama'] = 1 if look.get('syama') else 0
+        for k in ('scatter', 'glow', 'sheen'):
+            if k in look:
+                mats['skin'][k] = [float(v) for v in look[k]]
+        if 'pores' in look:
+            mats['skin']['pores'] = float(look['pores'])
         zcut = self.J['Neck'][2] + 0.035
         headF = B.V[F][:, :, 2].min(1) > zcut
         meshes = []
@@ -462,7 +470,7 @@ class Figure:
             meshes.append(self.cloth_mesh())
             mats['cloth'] = self.material('Cloth', *self.atlas.images('cloth'))
         if self.smith.pieces:
-            mats['gold'] = self.material('Gold', vcol=True, rough=0.26, metal=1.0)
+            mats['gold'] = self.material('Gold', vcol=True, rough=0.22, metal=1.0)
             for grp in self.smith.groups():
                 g = self.smith.mesh(nb, grp)
                 g.update(mat='gold', name=grp or 'Gold')
@@ -597,6 +605,27 @@ class Figure:
                 F, U = self.thin(F, U, 0.05 if m == 'Teeth' else 0.35)
             d = self.split(F, np.clip(U, 0.002, 0.998) * w / n + np.array([x, y]) / n)
             N = vertex_normals(B.V, F)
+            if m == 'Eyes':
+                # The wet front of the eye is a smooth dome (the scan's is
+                # lumpy, the iris flat): each eye's normals are made those of
+                # a ball round a point behind its front, on the line it looks
+                # along, so a light's spark on it is one small round point.
+                lum = tex.mean(-1)
+                hh, ww = lum.shape
+                U0 = B.uvs[m] % 1.0
+                dark = np.zeros(len(B.V))
+                hits = np.zeros(len(B.V))
+                np.add.at(dark, F.ravel(), lum[np.clip((U0[..., 1] * hh).astype(int), 0, hh - 1), np.clip((U0[..., 0] * ww).astype(int), 0, ww - 1)].ravel())
+                np.add.at(hits, F.ravel(), 1)
+                for side in (1, -1):
+                    c, r = B.eyes[side]
+                    vs = np.unique(F)
+                    vs = vs[(B.V[vs, 0] - B.O[0]) * side > 0]
+                    lv = dark[vs] / np.maximum(hits[vs], 1)
+                    iris = vs[lv < np.percentile(lv, 25)]   # the dark of the iris and pupil
+                    axis = unit(B.V[iris].mean(0) - c)
+                    apex = B.V[vs][np.argmax((B.V[vs] - c) @ axis)]
+                    N[vs] = unit(B.V[vs] - (apex - 0.8 * r * axis))
             out['V'].append(B.V[d['src']]); out['UV'].append(d['UV']); out['F'].append(d['F'] + o)
             out['W'].append(B.W[d['src']]); out['N'].append(N[d['src']]); out['src'].append(d['src'])
             o += len(d['src'])
@@ -617,12 +646,23 @@ class Figure:
         dark = smooth_(0.62, 0.40, lum)
         ringed = dark * (lum > 0.045)
         t = to_srgb(core.srgb(c))
-        tint = t[None, None] * (lum / 0.22)[..., None]
         del sat, h, w
+        # Keep the scan's fibres: tint them, with more contrast than the
+        # blurred sheet has left them. A dark ring at the rim (the limbus),
+        # the fibres lighter and warmer round the pupil (the collarette).
+        iris = ringed > 0.5
+        mean = lum[iris].mean() if iris.any() else 0.22
+        fib = np.clip(lum / max(mean, 1e-3), 0.45, 1.35) ** 1.6
+        rim = ndimage.distance_transform_edt(ringed > 0.3)
+        pupil = ndimage.distance_transform_edt(lum > 0.06)
+        width = max(np.percentile(rim[iris], 95), 1.0) if iris.any() else 8.0
+        limbus = 0.45 + 0.55 * smooth_(0.0, 0.28 * width, rim)
+        collar = 1 + 0.55 * np.exp(-((pupil - 0.30 * width) / (0.22 * width)) ** 2)
+        tint = t[None, None] * (fib * limbus)[..., None] * collar[..., None] * np.array([1.08, 1.0, 0.86])
         # The white of the eye is not white: warm, a little grey, never bright.
         white = smooth_(0.45, 0.75, lum)[..., None]
         im = im * (1 - white) + im * np.array([0.90, 0.83, 0.78]) * self.role['look'].get('sclera', 1.0) * white
-        return im * (1 - ringed[..., None] * 0.85) + np.clip(tint, 0, 1) * ringed[..., None] * 0.85
+        return im * (1 - ringed[..., None] * 0.92) + np.clip(tint, 0, 1) * ringed[..., None] * 0.92
 
     def thin(self, F, U, ratio):
         """Cut a dense part down, keeping original vertices so shapes still apply."""

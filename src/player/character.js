@@ -14,6 +14,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { paint } from '../render/paint.js';
+import { realize } from '../render/skin.js';
 import { clamp, damp, smoothstep, lerp } from '../core/math.js';
 import { lendFigure } from '../render/lean.js';
 import { Acting } from './acting.js';
@@ -158,7 +159,7 @@ function finish(root) {
       if (m.name === 'Eyes') { nm.roughness = 0.08; nm.envMapIntensity = 2.2; }
       if (m.name === 'Gold') nm.envMapIntensity = 2.4;
       for (const t of [nm.map, nm.normalMap]) if (t) t.anisotropy = 4;
-      PAINTED.set(m, paint(nm, { figure: true, ...FINISH[m.name] }));
+      PAINTED.set(m, realize(nm, m.name, (x) => paint(x, { figure: true, ...FINISH[m.name] })));
     }
     o.material = PAINTED.get(m);
   });
@@ -633,6 +634,7 @@ export class Character {
     if (this.lodLevel < 2 && !ctx.asleep) {
       this.body.stand(dt, scale, ctx.planted ?? 0, ctx.ground, ctx.seated || this.sitting, Math.max(this.pose.crouch, this.crouch ?? 0));
       if (ctx.cling) this.body.cling(this.pose.climb, scale, ctx.cling);
+      if (near && ctx.right) this.body.breathe(dt, scale, ctx.right);
       this.body.look(dt, ctx.gaze ?? null, near);
       this.act.head(dt);
     }

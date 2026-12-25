@@ -43,7 +43,7 @@ export const U = {
 // Colours are linear-ish RGB chosen by eye, painted rather than physical.
 const KEYS = [
   { t: -0.6, elev: 1.05, sun: [2.0, 1.88, 1.66], top: [0.13, 0.31, 0.68], hor: [0.62, 0.73, 0.82], glow: [0.85, 0.78, 0.62], fog: [0.60, 0.67, 0.72], amb: 0.60, shadow: [0.30, 0.38, 0.55], stars: 0 },
-  { t: 0.0, elev: 0.55, sun: [1.9, 1.6, 1.2], top: [0.18, 0.34, 0.62], hor: [0.78, 0.74, 0.66], glow: [1.0, 0.75, 0.45], fog: [0.62, 0.62, 0.6], amb: 0.55, shadow: [0.32, 0.36, 0.55], stars: 0 },
+  { t: 0.0, elev: 0.55, sun: [1.9, 1.6, 1.2], top: [0.15, 0.32, 0.64], hor: [0.72, 0.74, 0.74], glow: [1.0, 0.75, 0.45], fog: [0.61, 0.63, 0.64], amb: 0.55, shadow: [0.32, 0.36, 0.55], stars: 0 },
   { t: 0.3, elev: 0.22, sun: [2.2, 1.35, 0.7], top: [0.16, 0.24, 0.5], hor: [0.95, 0.62, 0.38], glow: [1.4, 0.7, 0.3], fog: [0.75, 0.52, 0.4], amb: 0.45, shadow: [0.34, 0.26, 0.5], stars: 0 },
   { t: 0.5, elev: 0.04, sun: [2.1, 0.75, 0.35], top: [0.11, 0.17, 0.36], hor: [0.86, 0.50, 0.34], glow: [1.45, 0.58, 0.24], fog: [0.52, 0.38, 0.35], amb: 0.36, shadow: [0.3, 0.18, 0.42], stars: 0.1 },
   { t: 0.7, elev: -0.08, sun: [0.9, 0.35, 0.3], top: [0.035, 0.055, 0.15], hor: [0.34, 0.22, 0.27], glow: [0.7, 0.30, 0.22], fog: [0.19, 0.155, 0.21], amb: 0.26, shadow: [0.12, 0.1, 0.26], stars: 0.6 },
@@ -53,6 +53,7 @@ const KEYS = [
 const mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 const _c = new THREE.Color();
+const EARTH = new THREE.Color(0.30, 0.27, 0.17); // the plain's own colour, grass and earth together
 export const lighting = {
   hour: 0.3,
   ambient: 0.4,
@@ -140,7 +141,10 @@ function paint(hour, morning = 0) {
   lighting.keyColor.setRGB(...sun).multiplyScalar(lerp(1, 0.55, night));
   lighting.ambient = lerp(a.amb, b.amb, t);
   lighting.hemiSky.setRGB(...top).lerp(_c.setRGB(...hor), 0.5).multiplyScalar(1.4);
-  lighting.hemiGround.setRGB(...sh).multiplyScalar(0.8);
+  // Light thrown back up from the land: by day the colour of sunlit earth and
+  // grass, not of the sky's shade (so the undersides of eaves, chins and
+  // bellies are warm, as they are out of doors); by night the shade's own.
+  lighting.hemiGround.setRGB(...sh).multiplyScalar(0.8).lerp(_c.setRGB(...sun).multiply(EARTH).multiplyScalar(0.55), 0.6 * (1 - night));
   return lerp(a.elev, b.elev, t);
 }
 

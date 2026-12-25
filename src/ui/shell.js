@@ -204,7 +204,7 @@ export class Shell {
 
   pause() {
     const p = this.open(`<h2>Paused</h2><div class="sub">${rich(Game.player_name())} · Day ${Game.day}</div>
-      <div class="row" style="flex-direction:column;align-items:center">
+      <div class="row pause-items" style="flex-direction:column;align-items:center">
         <button class="btn primary" data-a="resume">Resume</button>
         <button class="btn" data-a="book">Leela Book</button>
         <button class="btn" data-a="chapters">Chapters</button>

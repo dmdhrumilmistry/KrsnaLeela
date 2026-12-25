@@ -5,7 +5,9 @@ pieces; each keeps the bone it hangs from, a colour and its metalness."""
 import numpy as np
 from core import unit, lerp, smooth, srgb, vertex_normals
 
-GOLD = srgb('#f0b254')
+# Gold mirrors far more green than paint would: pale and warm, not orange
+# (polished gold reflects about 1.0, 0.77, 0.34 in linear light).
+GOLD = srgb('#f2cc80')
 RUBY, EMERALD, SAPPHIRE, PEARL = srgb('#d4102c'), srgb('#0a9a50'), srgb('#1540d8'), srgb('#f4ece0')
 
 

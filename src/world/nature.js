@@ -154,8 +154,9 @@ export function plantTrees(list, mats, collider, anchors) {
     im.receiveShadow = true;
     items.forEach((t, k) => {
       im.setMatrixAt(k, matrixOf(t));
-      const v = 0.85 + ((t.i * 0.618) % 1) * 0.3;
-      im.setColorAt(k, tint.setRGB(v, v, v));
+      // No two trees alike: lighter and darker, and some a little yellower or bluer.
+      const v = 0.85 + ((t.i * 0.618) % 1) * 0.3, h = ((t.i * 0.381 + 0.17) % 1) * 2 - 1;
+      im.setColorAt(k, tint.setRGB(v * (1 + 0.07 * h), v * (1 + 0.015 * h), v * (1 - 0.10 * h)));
     });
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere();

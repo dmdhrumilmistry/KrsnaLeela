@@ -80,9 +80,15 @@ export function makeSky() {
         // Painted gradient: horizon wash fading into the zenith in soft bands.
         float band = pow(up, .45);
         band += (fbm2(vec2(atan(d.z, d.x) * 3., h * 14.)) - .5) * .06;
-        vec3 col = mix(uSkyHorizon, uSkyTop, clamp(band, 0., 1.));
+        // The horizon is warm only on the sun's side: away from it the air
+        // scatters the blue, and the low sky there stays pale and cool.
+        vec2 az = length(d.xz) > 1e-4 ? normalize(d.xz) : vec2(0.), saz = length(uSunDir.xz) > 1e-4 ? normalize(uSunDir.xz) : vec2(0.);
+        float sunSide = smoothstep(-.35, .85, dot(az, saz));
+        vec3 cool = vec3(dot(uSkyHorizon, vec3(.3, .59, .11))) * vec3(.90, .98, 1.10);
+        vec3 hor = mix(mix(uSkyHorizon, cool, .55 * (1. - uNight) * smoothstep(-.1, .25, uSunDir.y)), uSkyHorizon, sunSide);
+        vec3 col = mix(hor, uSkyTop, clamp(band, 0., 1.));
         // Below the horizon the sea haze holds the horizon colour.
-        col = mix(col, uSkyHorizon * .7, smoothstep(0., -.15, h));
+        col = mix(col, hor * .7, smoothstep(0., -.15, h));
 
         // Sun glow bleeding into the horizon.
         float sd = max(dot(d, uSunDir), 0.);

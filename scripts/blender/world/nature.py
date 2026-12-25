@@ -5,7 +5,7 @@ sheet with their normals; the trees are then built from real trunks and
 branches carrying hundreds of those sprays, each lit as part of a round crown.
 Every tree also has a light far version.
 
-    python nature.py out_dir [sheet|models]
+    python nature.py out_dir [sheet|models|flats [tile ...]]
 
 Writes nature_color.png (alpha = leaf shape), nature_normal.png (blue = how
 far light passes through) and nature.glb.
@@ -216,6 +216,25 @@ def bark(w, h, seed=1, col='#7a5a42', dark='#3a2a1e', moss=0.15):
     return relief(H, c, 3.2)
 
 
+def flaky(w, h, seed=21):
+    """Smooth pale bark that sheds in plates (arjuna): cream and grey in broad
+    patches, pink and green where it is fresh, and fine pores across the stem."""
+    n1 = noise((h, w), (90, 60), seed, 4)
+    n2 = noise((h, w), (50, 40), seed + 1, 3)
+    n3 = noise((h, w), (60, 45), seed + 3, 3)
+    c = lerp(srgb('#8f887c'), srgb('#d2ccbf'), smooth(-0.45, 0.55, n1)[..., None])
+    c = lerp(c, srgb('#c3a393'), (0.40 * smooth(0.15, 0.6, n2))[..., None])
+    c = lerp(c, srgb('#a5a88c'), (0.30 * smooth(0.25, 0.7, n3))[..., None])
+    # The edges of the plates: a thin darker rim where one lifts over the next.
+    edge = np.exp(-(n1 * 7.0) ** 2) * smooth(0.0, 0.4, noise((h, w), (30, 30), seed + 6, 2))
+    c = c * (1 - 0.22 * edge)[..., None]
+    pores = smooth(0.55, 0.8, noise((h, w), (3, 26), seed + 4, 2)) * smooth(0.0, 0.5, noise((h, w), (40, 40), seed + 5, 2))
+    c = c * (1 - 0.14 * pores)[..., None]
+    c = c * (1 + 0.06 * noise((h, w), 6, seed + 7, 2))[..., None]
+    H = smooth(-0.45, 0.55, n1) * 0.5 - edge * 0.6 - pores * 0.4
+    return relief(H, c, 2.0)
+
+
 def photo(name, w, h, tint=(1, 1, 1), depth=1.0, bright=1.0, sat=1.0):
     """A photographed surface (Poly Haven, CC0; see scripts/photos.mjs)."""
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '.cache', 'world', 'photo')
@@ -245,7 +264,7 @@ CARDS = {
 }
 FLATS = {
     'bark': (2 * T, 2 * T, T, T, lambda w, h: photo('bark_brown_02', w, h, depth=1.2)), 'palmbark': (3 * T, 2 * T, T, T, lambda w, h: photo('palm_tree_bark', w, h, depth=1.2)),
-    'rock': (0, 3 * T, T, T, lambda w, h: photo('rock_face_03', w, h, (0.92, 1.04, 1.22), 1.2, 1.45, 0.6)), 'silverbark': (T, 3 * T, T, T, lambda w, h: bark(w, h, 21, '#c9cbd2', '#7a7c86', 0.0)),
+    'rock': (0, 3 * T, T, T, lambda w, h: photo('rock_face_03', w, h, (0.92, 1.04, 1.22), 1.2, 1.45, 0.6)), 'silverbark': (T, 3 * T, T, T, lambda w, h: flaky(w, h, 21)),
     'canopy': (2 * T, 3 * T, T, T, None), 'needles': (3 * T, 3 * T, T, T, None), 'white': (512, 2 * T + 256, 128, 128, None),
 }
 RECT = {k: v[:4] for k, v in {**CARDS, **FLATS}.items()}
@@ -486,17 +505,32 @@ def curve(a, b, sag=0.0, n=6, wob=0.0):
 
 
 def crown(t, clusters, tile, size, C, density=1.5, blossoms=0, centre=None, core=(0.50, 0.78, 0.42), droop=0.2):
-    """Leaf sprays round each cluster; a leafy lump inside hides the gaps."""
+    """Leaf sprays round each cluster; a leafy lump inside hides the gaps.
+
+    Each place a spray grows carries two smaller ones (so a leaf is its true
+    size), and the crown shades itself: sprays deep inside it, or under it,
+    get less of the sky than those on its outside."""
     cs = np.array([c[:3] for c in clusters], float)
     mid = cs.mean(0) - [0, 0, 1.0] if centre is None else np.asarray(centre)
     top, low = max(c[2] + c[3] for c in clusters), min(c[2] - c[3] for c in clusters)
+    lo = np.min([c[:3] - np.array([c[3], c[3], c[3] * 0.78]) for c in clusters], 0)
+    hi = np.max([c[:3] + np.array([c[3], c[3], c[3] * 0.78]) for c in clusters], 0)
+    ctr, half = (lo + hi) / 2, np.maximum((hi - lo) / 2, 0.1)
+
+    def sky(q):
+        """How much sky reaches a point of the crown: from its depth and height."""
+        e = np.linalg.norm((np.asarray(q) - ctr) / half, axis=-1)
+        h = np.clip((np.asarray(q)[..., 2] - lo[2]) / (hi[2] - lo[2]), 0, 1)
+        return lerp(0.64, 1.0, np.clip((e - 0.30) / 0.68, 0, 1) ** 0.8) * lerp(0.86, 1.0, np.clip(h * 1.6, 0, 1))
+
+    own = np.random.default_rng(int(abs(ctr[0] * 131 + ctr[2] * 17 + size * 1000)) + len(clusters))
     I = ico(2)
     C = np.asarray(C, float)
     for ci, (x, y, z, r) in enumerate(clusters):
         c = np.array([x, y, z], float)
         sq = np.array([1, 1, 0.78])
         V = lump(I[0], ci) * r * 0.56 * sq + c
-        t.hull(V, I[1], I[0], 'canopy', np.r_[np.array(core), 0], 4.0)
+        t.hull(V, I[1], I[0], 'canopy', np.c_[np.array(core)[None] * sky(V)[:, None] * 0.85, np.zeros(len(V))], 4.0)
         n = int(4 * PI * r * r / size ** 2 * density)
         k = np.arange(n) + 0.5
         ph, th = np.arccos(1 - 2 * k / n), PI * (1 + 5 ** 0.5) * k
@@ -514,7 +548,16 @@ def crown(t, clusters, tile, size, C, density=1.5, blossoms=0, centre=None, core
             hgt = (p[2] - low) / (top - low)
             sh = lerp(0.62, 1.08, np.clip(hgt * 0.7 + 0.3 * (d[2] * 0.5 + 0.5), 0, 1)) * rng.uniform(0.86, 1.12)
             bl = blossoms and rng.random() < blossoms and d[2] > -0.5
-            t.card(p, up, face, size * rng.uniform(0.85, 1.2) * (0.8 if bl else 1), 'blossom' if bl else tile, N, np.r_[(np.ones(3) if bl else C[:3]) * sh, 0 if bl else C[3]], droop)
+            sz = size * rng.uniform(0.85, 1.2) * (0.8 if bl else 1)
+            if bl:
+                t.card(p, up, face, sz, 'blossom', N, np.r_[np.ones(3) * sh, 0], droop)
+                continue
+            side = unit(np.cross(up, face))
+            for s in (-1, 1):
+                q = p + side * s * sz * own.uniform(0.18, 0.30) + d * own.uniform(-0.12, 0.12) * sz
+                u2 = unit(up + side * s * own.uniform(0.1, 0.45) + own.normal(0, 0.15, 3))
+                f2 = unit(face + own.normal(0, 0.2, 3))
+                t.card(q, u2, f2, sz * own.uniform(0.62, 0.74), tile, N, np.r_[C[:3] * sh * sky(q) * own.uniform(0.92, 1.06), C[3]], droop)
 
 
 def far_crown(t, clusters, C, faces, S=6.0, tile='canopy', spots=None):
@@ -604,7 +647,7 @@ def balls(colour=(1.0, 0.72, 0.14), per=44):
             for _ in range(per):
                 d = unit(rng.normal(size=3) + [0, 0, 0.45])
                 p = np.array([x, y, z]) + d * r * np.array([1, 1, 0.78]) * rng.uniform(0.9, 1.04)
-                s = rng.uniform(0.13, 0.19)
+                s = rng.uniform(0.13, 0.19) * 0.6      # a kadamba flower is a ball a hand across
                 sh = rng.uniform(0.85, 1.1)
                 t.hull(I[0] * s + p, I[1], I[0], 'white', (colour[0] * sh, colour[1] * sh, colour[2] * sh, 0), 1)
     return fn
@@ -1034,3 +1077,17 @@ if __name__ == '__main__':
         build_sheet(sys.argv[1])
     if what in ('all', 'models'):
         build_models(sys.argv[1])
+    if what == 'flats':
+        # Only the photographed and painted surfaces (bark, rock), laid into the
+        # sheet already made (nature_color.png, nature_normal.png in out_dir).
+        col = np.asarray(Image.open(os.path.join(sys.argv[1], 'nature_color.png')).convert('RGBA')).astype(float) / 255
+        nor = np.asarray(Image.open(os.path.join(sys.argv[1], 'nature_normal.png')).convert('RGB')).astype(float) / 255
+        names = sys.argv[3:] or [k for k, v in FLATS.items() if v[4] is not None]
+        for name in names:
+            x, y, w, h, fn = FLATS[name]
+            C, N = fn(w, h)
+            col[y:y + h, x:x + w] = np.dstack([to_srgb(C), np.ones((h, w))])[::-1]
+            nor[y:y + h, x:x + w] = np.dstack([N[..., 0] * 0.5 + 0.5, N[..., 1] * 0.5 + 0.5, np.zeros((h, w))])[::-1]
+            print(f'  {name}', flush=True)
+        Image.fromarray((np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(sys.argv[1], 'nature_color.png'))
+        Image.fromarray((np.clip(nor, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(sys.argv[1], 'nature_normal.png'))

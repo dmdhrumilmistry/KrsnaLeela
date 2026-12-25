@@ -106,12 +106,23 @@ const HIDE = /* glsl */ `
       float r = length(f), w = fwidth(r) + .03;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .78, .66), (1. - smoothstep(.20 - w, .20 + w, r)) * spot);
     }
+    // A living hide: dust and dried mud up the legs from the hooves, the
+    // belly and the inside of the legs out of the sky's reach, and short hair
+    // that is never glossy (a little drier on the back, where the sun bleaches it).
+    // (Even the whitest cow is not paper-white: hair keeps some of the light.)
+    diffuseColor.rgb *= 1. - .24 * smoothstep(.50, .95, dot(diffuseColor.rgb, vec3(.3, .59, .11))) * jHide;
+    float leg = clamp(vRest.y / max(jFront.y, .05), 0., 1.);
+    diffuseColor.rgb *= mix(mix(vec3(.30, .26, .22), vec3(.72, .62, .50), smoothstep(.02, .10, leg)), vec3(1.), smoothstep(.12, .42, leg));
+    float under = smoothstep(.25, -.75, normalize(vWNorm).y) * smoothstep(.95, .45, leg);
+    diffuseColor.rgb *= 1. - .38 * under * (1. - eye);
+    float back = smoothstep(.55, .95, normalize(vWNorm).y) * (1. - jBig);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, 1.03, .97) + .015, back * .5);
     vPatternGlow = vec3(0.);
-    vRough = eye > .5 ? .06 : -1.;
+    vRough = eye > .5 ? .06 : jHide > .5 ? mix(.74, .88, hair(vRest * 37.)) + .06 * smoothstep(.12, .02, leg) : -1.;
   }
 `;
 const HAIR = /* glsl */ `
-varying vec3 vRest; varying float vMask; uniform float jBig;
+varying vec3 vRest; varying float vMask; uniform float jBig, jHide; uniform vec3 jFront;
 float hash3(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float hair(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
@@ -165,6 +176,7 @@ export class Herd {
       jLegs: { value: R.legs ?? 4 }, jBig: { value: name === 'elephant' ? 1 : 0 },
     };
     const sheen = { peacock: 0.35, swan: 0.6, bird: 0.7, elephant: 0.85 }[name] ?? 0.68;
+    own.jHide = { value: name === 'peacock' || name === 'swan' ? 0 : 1 }; // hair and hide, not feathers
     const mat = paint(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: sheen, metalness: name === 'peacock' ? 0.35 : 0, side: name === 'peacock' ? THREE.DoubleSide : THREE.FrontSide }), { surface: 'beast' });
     const inner = mat.onBeforeCompile, key = mat.customProgramCacheKey;
     mat.onBeforeCompile = (sh) => {

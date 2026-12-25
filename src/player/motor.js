@@ -144,9 +144,16 @@ export class Motor {
       this.vel.x += gn.x * G * 0.6 * dt; this.vel.z += gn.z * G * 0.6 * dt;
     }
     top *= 1 - 0.62 * smoothstep(0.1, 0.62, this.wade);
+    // A hard landing takes the legs a moment to recover from.
+    this.recover = Math.max(0, (this.recover ?? 0) - dt);
+    top *= 1 - 0.55 * smoothstep(0, 0.35, this.recover);
     const want = _a.set(W.x, 0, W.z).multiplyScalar(top * (W.len > 0.05 ? W.len ** 0.6 : 0));
-    const hv = _b.set(this.vel.x, 0, this.vel.z);
-    const accel = (W.len > 0.05 ? (sprint ? 22 : 18) : 26) * dt;
+    const hv = _b.set(this.vel.x, 0, this.vel.z), hs0 = hv.length();
+    // Weight: a sprint takes a few strides to pull up, and water drags at the legs.
+    let accel = W.len > 0.05 ? (sprint ? 22 : 18) : 26 - 11 * smoothstep(4.5, 7.2, hs0);
+    // Turning hard at speed: the feet are planted and the body brakes before it goes the new way.
+    if (W.len > 0.05 && hs0 > 3) accel *= 1 + 0.6 * clamp(-(hv.x * want.x + hv.z * want.z) / (hs0 * (want.length() || 1)), 0, 1);
+    accel *= (1 - 0.5 * smoothstep(0.1, 0.6, this.wade)) * dt;
     _c.copy(want).sub(hv);
     const l = _c.length();
     if (l > accel) _c.multiplyScalar(accel / l);
@@ -375,6 +382,7 @@ export class Motor {
     this.clearance = this.pos.y - this.groundAt(this.pos.x + v.x * 0.3, this.pos.z + v.z * 0.3, this.pos.y);
     if (onGround && this.mode === 'air' && this.age > 0.05) {
       this.impact = impactV;
+      this.recover = clamp((impactV - 7) / 14, 0, 1) * 0.35;
       this.emit('land', clamp(impactV / 14, 0, 1));
       this.setMode('ground');
       this.airTime = 0;
@@ -384,11 +392,19 @@ export class Motor {
     C.skip = null;
 
     // A trunk is taken hold of by going at it.
+    // On foot it takes a moment of pushing at it (brushing past a trunk, or a
+    // thumb drifting on the stick, should not start a climb); a jump at it takes hold at once.
     const tree = wallHit?.box?.tree;
+    let pushing = false;
     if (tree && !this.tree && this.recatch <= 0 && (this.mode === 'ground' || this.mode === 'air') && I.wish) {
       const into = -(I.wish.x * wallHit.nx + I.wish.z * wallHit.nz);
-      if (into > (this.mode === 'ground' ? 0.6 : 0.3) * Math.max(0.3, I.wish.len) && this.pos.y < tree.y + tree.h - 1) { this.grabTree(tree); return; }
+      if (into > (this.mode === 'ground' ? 0.6 : 0.3) * Math.max(0.3, I.wish.len) && this.pos.y < tree.y + tree.h - 1) {
+        pushing = true;
+        this.pushTree = (this.pushTree ?? 0) + dt;
+        if (this.mode === 'air' || this.pushTree > 0.4) { this.pushTree = 0; this.grabTree(tree); return; }
+      }
     }
+    if (!pushing) this.pushTree = 0;
     // A low wall or ledge run at is vaulted.
     if (wallHit && !tree && (this.mode === 'ground' || this.mode === 'air') && I.wish) {
       const into = -(I.wish.x * wallHit.nx + I.wish.z * wallHit.nz);
