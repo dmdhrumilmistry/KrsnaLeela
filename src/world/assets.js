@@ -110,6 +110,7 @@ export async function loadAssets(base, { half = false } = {}) {
     texture(u('nature_color.webp'), true, half), texture(u('nature_normal.webp'), false, half),
     layers(u('ground_color.webp'), true, half), half ? null : layers(u('ground_normal.webp'), false, half),
     texture(u('village_color.webp'), true, half), texture(u('village_normal.webp'), false, half), texture(u('village_surface.webp'), false, half),
+    texture(u('impostor_color.webp'), true, half).then((t) => { assets.impostor = t; }),
     meshes(u('parts.glb'), assets.parts), meshes(u('nature.glb'), assets.nature), meshes(u('village.glb'), assets.villageParts),
   ]);
   assets.sheet = { color, normal, surface };

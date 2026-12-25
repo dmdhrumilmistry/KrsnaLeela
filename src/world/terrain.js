@@ -12,7 +12,7 @@
 import { FAR } from '../render/farshade.js';
 import * as THREE from 'three';
 import { makeNoise2, fbm, smoothstep, clamp, lerp } from '../core/math.js';
-import { WORLD, EARTH, SANDS, KALIYA, HILLS, GOVARDHANA, TALAVANA, FOREST, MATHURA, COAST_X, DVARAKA, KURUKSHETRA, BATTLEFIELD,
+import { kaliyaDist, WORLD, EARTH, SANDS, KALIYA, HILLS, GOVARDHANA, TALAVANA, FOREST, MATHURA, COAST_X, DVARAKA, KURUKSHETRA, BATTLEFIELD,
   CAVE, HALL, PADS, riverSide, riverHalf } from './layout.js';
 import { PLACES } from './places.js';
 import { pathAt } from './paths.js';
@@ -81,7 +81,7 @@ const cone = (d, r, h, sharp = 1.6) => (d >= r ? 0 : h * Math.pow(1 - d / r, sha
  * nor anywhere built on. */
 export function wearAt(x, z) {
   const e = Math.abs(riverSide(x, z)) - riverHalf(z);
-  let k = smoothstep(30, 140, e) * smoothstep(KALIYA.r + 20, KALIYA.r + 90, Math.hypot(x - KALIYA.x, z - KALIYA.z));
+  let k = smoothstep(30, 140, e) * smoothstep(KALIYA.r + 20, KALIYA.r + 90, kaliyaDist(x, z));
   for (const p of PADS) {
     const d = Math.hypot(x - p.x, z - p.z);
     if (d < p.r + p.edge + 80) k *= smoothstep(p.r + p.edge * 0.5, p.r + p.edge + 80, d);
@@ -188,14 +188,21 @@ function river(x, z, h, side, hw, e) {
     }
     if (e < 0 || g < h) h = g;
   }
-  // Kāliya's pool: deep and dark, steep-sided, fed by the stream.
-  const dk = Math.hypot(x - KALIYA.x, z - KALIYA.z);
-  if (dk < KALIYA.r + 30) {
-    const rr = KALIYA.r + 3 * n2(x * 0.05, z * 0.05);
-    let g;
-    if (dk < rr) g = -0.6 - KALIYA.depth * Math.pow(smoothstep(rr, rr * 0.25, dk), 0.6);
-    else g = lerp(-0.3, h, Math.pow(smoothstep(rr, rr + 9, dk), 0.7));
-    h = Math.min(h, g);
+  // Kāliya's pool: a broad, deep bend of the river, its banks cut steep
+  // (earth falling sheer to the water), its far side open to the stream.
+  const dk = kaliyaDist(x, z);
+  if (dk < KALIYA.r + 40) {
+    // The bank runs true under the kadamba, so its limb hangs over deep water.
+    const K = PLACES.kaliya?.origin, calm = K ? smoothstep(8, 40, Math.hypot(x - K.x, z - K.z)) : 1;
+    const rr = KALIYA.r + calm * (5 * n2(x * 0.03, z * 0.03) + 2 * n3(x * 0.12, z * 0.12));
+    if (dk < rr) h = Math.min(h, -0.8 - KALIYA.depth * Math.pow(smoothstep(rr, rr * 0.35, dk), 0.55));
+    else {
+      // A bluff a little above the plain, then a sheer drop of crumbling earth;
+      // none where the pool opens into the stream.
+      const lip = h + 1.2 * smoothstep(rr + 40, rr + 6, dk);
+      const g = lerp(-0.6, lip, smoothstep(rr, rr + 2.6, dk) ** 0.45);
+      h = lerp(Math.min(h, g), g, smoothstep(0, 40, e));
+    }
   }
   return h;
 }
@@ -340,6 +347,12 @@ function cover(x, z, h, grad, col, lay, k) {
     if (d < S.r * 1.3) earth = Math.max(earth, (1 - smoothstep(S.r * 0.5, S.r * 1.3, d)) * smoothstep(0.3, 0.7, v + (S === BATTLEFIELD ? 0.35 : 0)));
   }
   if (Math.hypot(x - CAVE.x, z - CAVE.z) < 30) earth = 1;
+  // Round Kāliya's water the poison has burnt the grass to straw and bare earth.
+  const blight = smoothstep(KALIYA.r + 55, KALIYA.r + 6, kaliyaDist(x, z));
+  if (blight > 0) {
+    earth = Math.max(earth, blight * smoothstep(0.35, 0.7, v + 0.25 * n3(x * 0.2, z * 0.2)) * 0.7);
+    sand = Math.max(sand, blight * 0.35);
+  }
   // Inside the cities the ground is trodden dust between the paving.
   const inM = Math.max(Math.abs(x - MATHURA.x) - MATHURA.w / 2, Math.abs(z - MATHURA.z) - MATHURA.d / 2);
   if (inM < 6) earth = Math.max(earth, smoothstep(6, -4, inM) * (0.75 + 0.25 * v));
@@ -354,11 +367,15 @@ function cover(x, z, h, grad, col, lay, k) {
   mixT(1.10, 1.00, 0.80, smoothstep(0.30, 0.10, W.wet) * 0.45 * smoothstep(9, 16, h));
   mixT(1.12, 1.02, 0.78, smoothstep(TALAVANA.r * 1.6, TALAVANA.r * 0.6, Math.hypot(x - TALAVANA.x, z - TALAVANA.z)) * 0.5);
   mixT(1.08, 0.96, 0.82, Math.max(0, Math.hypot(x - BATTLEFIELD.x, z - BATTLEFIELD.z) < BATTLEFIELD.r * 1.4 ? 0.7 : 0));
+  if (blight > 0) mixT(1.02, 0.98, 0.84, blight * 0.9);
   // Red-grey rock of Govardhana's kind.
   if (rock > 0.05) mixT(1.16, 0.96, 0.86, 0.5);
   // The forest floor is dark and damp.
   const fo = 1 - smoothstep(FOREST.r * 0.4, FOREST.r * 1.2, Math.hypot(x - FOREST.x, z - FOREST.z));
   if (fo > 0) { mixT(0.78, 0.92, 0.74, fo * 0.6); W.sky *= 1 - fo * 0.35; }
+  // The rāsa sands: fine and white, to shine under the moon.
+  const rs = padAt(x, z, 'sand');
+  if (rs > 0) { mixT(1.5, 1.48, 1.5, rs * 0.92); earth *= 1 - rs; sand = Math.max(sand, rs); }
   const u = (n) => clamp(Math.round(n * 255), 0, 255);
   // Tints run to 1.5, so they are stored at two thirds.
   col[k * 4] = u(T.r / 1.5); col[k * 4 + 1] = u(T.g / 1.5); col[k * 4 + 2] = u(T.b / 1.5); col[k * 4 + 3] = paved * 255;
@@ -469,7 +486,7 @@ export function fineTiles() {
   const out = [];
   const near = (p, size, step) => out.push({ cx: p.origin.x, cz: p.origin.z, size, step });
   near(PLACES.vrindavan, 300, 1.5); near(PLACES.gokula, 300, 1.5);
-  near(PLACES.yamuna, 150, 1.25); near(PLACES.kaliya, 190, 1.5); near(PLACES.rasa, 170, 1.5); near(PLACES.pasture, 170, 1.75);
+  near(PLACES.yamuna, 150, 1.25); near(PLACES.kaliya, 240, 1.5); near(PLACES.rasa, 170, 1.5); near(PLACES.pasture, 170, 1.75);
   near(PLACES.govardhana, 260, 2); near(PLACES.talavana, 200, 2); near(PLACES.forest, 200, 2);
   out.push({ cx: MATHURA.x, cz: MATHURA.z, size: 460, step: 2 });
   out.push({ cx: DVARAKA.x, cz: DVARAKA.z, size: 1100, step: 4 });

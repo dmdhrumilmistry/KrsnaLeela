@@ -185,7 +185,7 @@ export class Kit {
    * A flat four-sided face wearing a sheet tile, corners counter-clockwise
    * from the lower left. aoLow darkens its foot.
    */
-  face(a, b, c, d, tile, tint = WHITE, aoLow = 1, aoTop = 1, detail = false) {
+  face(a, b, c, d, tile, tint = WHITE, aoLow = 1, aoTop = 1, detail = false, part = null) {
     const T = tiles[tile] ?? vtiles[tile];
     if (!T) throw new Error(`No tile "${tile}"`);
     const q = this.batch(detail ? 'detail' : 'body', !tiles[tile]);
@@ -198,7 +198,9 @@ export class Kit {
       N[i * 4] = _nn.x * 127; N[i * 4 + 1] = _nn.y * 127; N[i * 4 + 2] = _nn.z * 127; N[i * 4 + 3] = lit;
       C[i * 4] = tint.r * 255; C[i * 4 + 1] = tint.g * 255; C[i * 4 + 2] = tint.b * 255; C[i * 4 + 3] = (i < 2 ? aoLow : aoTop) * 255;
     }
-    const u0 = T[0] * 65535, v0 = T[1] * 65535, u1 = T[2] * 65535, v1 = T[3] * 65535;
+    let u0 = T[0] * 65535, v0 = T[1] * 65535, u1 = T[2] * 65535, v1 = T[3] * 65535;
+    // part: [s0, t0, s1, t1], only that share of the tile (t from its foot).
+    if (part) { const du = u1 - u0, dv = v1 - v0; [u0, u1, v1, v0] = [u0 + part[0] * du, u0 + part[2] * du, v1 - part[1] * dv, v1 - part[3] * dv]; }
     const U = new Uint16Array([u0, v1, u1, v1, u1, v0, u0, v0]);
     q.P.push(P); q.N.push(N); q.U.push(U); q.C.push(C);
     q.I.push(new Uint32Array([q.n, q.n + 1, q.n + 2, q.n, q.n + 2, q.n + 3]));

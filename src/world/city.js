@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { MATHURA } from './layout.js';
 import { PLACES } from './places.js';
 import { FORT } from './paving.js';
-import { gable, leanTo, pot, VC } from './village.js';
+import { gable, leanTo, pot, pierced, VC } from './village.js';
 import { chhatri, PAL } from './architecture.js';
 import { rng } from '../core/math.js';
 
 const C = (h) => new THREE.Color(h);
-const RED = C('#c98a6a'), REDDARK = C('#a8684e'), RSTONE = C('#f6ebe2'), SAND = C('#dcc6a4'), LIMEW = C('#f2e8d8'), AWNING = [C('#c8281f'), C('#e0a020'), C('#2a4eb0'), C('#e8dcc4'), C('#a01c68')];
+const STONEW = C('#fff4ec'), RED = C('#c98a6a'), REDDARK = C('#a8684e'), RSTONE = C('#f6ebe2'), AWNING = [C('#c8281f'), C('#e0a020'), C('#2a4eb0'), C('#e8dcc4'), C('#a01c68')];
 
 /** A stretch of city wall from (x0, z0) to (x1, z1) with merlons and a walk. */
 function wall(k, x0, z0, x1, z1, y, h = 9) {
@@ -42,22 +42,53 @@ function gatehouse(k, x, z, y, yaw, span = 7) {
   k.pop();
 }
 
-/** A town house of brick and lime with a flat roof, a parapet and sometimes a kiosk. */
+/** A town house, two kinds: of red sandstone, with carved eaves (chhajjas)
+ * and a balcony window (jharokhā) over the door; or whitewashed, with string
+ * courses of red stone. Doors and windows are cut through the walls and set
+ * back in them; a flat roof behind a parapet, sometimes a kiosk on it. */
 export function townHouse(k, x, z, y, yaw, w, d, storeys, R) {
   k.site(x, z);
   k.push(x, y, z, yaw);
-  const tint = [LIMEW, SAND, RED, C('#e8c8a0'), C('#f0dcc0')][Math.floor(R() * 5)];
-  k.box('plinth', PAL.none, 0, 0.1, 0, w + 0.8, 1.2, d + 0.8, { topTile: 'stone', bay: 4.6 });
-  let yy = 0.7;
-  for (let s = 0; s < storeys; s++) {
-    k.walls(0, yy, 0, w, 3.6, d, (side, i, n) => (s === 0 && side === 0 && i === Math.floor(n / 2) ? 'door' : s === 0 ? 'niche' : 'window'), tint, { ao0: 0.75 });
-    k.solid(0, yy + 1.8, 0, w, 3.6, d, 'wall');
-    k.band('cornice', PAL.none, 0, yy + 3.3, 0, w, d, 0.5, 0.3, { topTile: 'stone' });
-    yy += 3.8;
+  const red = R() < 0.5;
+  const tile = red ? 'sandstone' : (R() < 0.5 ? 'stucco' : 'lime');
+  const tint = red ? [C('#fff6ee'), C('#f4e6da'), C('#ffeee0')][Math.floor(R() * 3)] : [C('#ffffff'), C('#fbf3e4'), C('#f6e8cc'), C('#eef0ec')][Math.floor(R() * 4)];
+  const H = 3.6, Y0 = 0.7;
+  k.box('sandstone', STONEW, 0, 0.1, 0, w + 0.8, 1.2, d + 0.8, { topTile: 'sandstone', bay: 2.6 });
+  for (let side = 0; side < 4; side++) {
+    const width = side % 2 ? d : w, half = side % 2 ? w / 2 : d / 2;
+    k.push(0, 0, 0, [0, Math.PI / 2, Math.PI, -Math.PI / 2][side]);
+    for (let st = 0; st < storeys; st++) {
+      const y0 = Y0 + st * (H + 0.2), holes = [], parts = [];
+      const n = Math.max(1, Math.floor(width / (st === 0 ? 3.4 : 2.8)));
+      for (let i = 0; i < n; i++) {
+        const cx = -width / 2 + width * (i + 0.5) / n;
+        if (st === 0 && side === 0 && i === Math.floor(n / 2)) {
+          holes.push({ x0: cx - 0.66, x1: cx + 0.66, y0, y1: y0 + 2.34 });
+          parts.push(['v_door', cx, y0, 1.2]);
+        } else if (st === storeys - 1 && st > 0 && red && side === 0 && i === Math.floor(n / 2)) {
+          k.part('v_jharokha', cx, y0 + 0.6, half + 0.02, 1.2, 1.2, 1.2, { tint: STONEW });
+        } else if (st > 0 || side === 0 || R() < 0.5) {
+          const s = st === 0 ? 1.15 : 1.35, wy = y0 + (st === 0 ? 1.3 : 1.0);
+          holes.push({ x0: cx - 0.325 * s, x1: cx + 0.325 * s, y0: wy, y1: wy + 0.6 * s });
+          parts.push(['v_window', cx, wy, s]);
+        }
+      }
+      pierced(k, -width / 2, width / 2, y0, y0 + H + (st < storeys - 1 ? 0.2 : 0), half, tile, tint, holes, { reveal: 0.3, ao0: st === 0 ? 0.75 : 0.9 });
+      for (const [name, px, py, sc] of parts) k.part(name, px, py, half - 0.3 + 0.12, sc, sc, sc, { soft: true, tint: red ? STONEW : undefined });
+      // A string course of red stone between the storeys.
+      if (st < storeys - 1) k.box('sandstone', STONEW, 0, y0 + H + 0.1, half + 0.06, width + 0.12, 0.26, 0.14, { solid: false });
+    }
+    const top = Y0 + storeys * (H + 0.2) - 0.2;
+    // Carved stone eaves along the top of the street fronts.
+    if (red && side % 2 === 0) for (let i = 0, n = Math.max(1, Math.round(width / 2.5)); i < n; i++) k.part('v_chhajja', -width / 2 + width * (i + 0.5) / n, top - 0.35, half, width / n, 1, 1, { tint: STONEW });
+    k.pop();
   }
-  k.floor(0, yy - 0.2, 0, w, d, 'stone', PAL.none);
-  for (const [px, pz, a, b] of [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]]) k.box('parapet', PAL.none, px, yy + 0.35, pz, a, 0.9, b, { topTile: 'stone', bay: 4.6 });
-  if (R() < 0.35) chhatri(k, w / 2 - 1.8, yy - 0.2, -d / 2 + 1.8, 3, false);
+  const yy = Y0 + storeys * (H + 0.2) - 0.2;
+  k.solid(0, Y0 + (yy - Y0) / 2, 0, w, yy - Y0, d, 'wall');
+  k.floor(0, yy - 0.05, 0, w, d, 'floor', PAL.none, 2.4);
+  for (const [px, pz, a, b] of [[0, d / 2 - 0.15, w, 0.3], [0, -d / 2 + 0.15, w, 0.3], [w / 2 - 0.15, 0, 0.3, d], [-w / 2 + 0.15, 0, 0.3, d]]) k.box(tile, tint, px, yy + 0.4, pz, a, 0.9, b, { topTile: 'sandstone', bay: 2 });
+  if (R() < 0.35) chhatri(k, w / 2 - 1.8, yy - 0.05, -d / 2 + 1.8, 3, false);
+  k.lamp(0.95, Y0 + 1.7, d / 2 + 0.1, 0.12);
   k.anchor(0, yy, 0, 'eave');
   k.pop();
 }

@@ -556,11 +556,12 @@ def far_crown(t, clusters, C, faces, S=6.0, tile='canopy', spots=None):
     t.hull(V, F, N, tile, np.c_[col, np.full(len(V), C[3])], S)
 
 
-def tree(name, h, r0, r1, bend, clusters, tile, size, C, barkt='bark', density=1.5, blossoms=0, far=70, barkc=(1, 1, 1, 0), farc=None, spots=None, flute=0.35, extra=None, core=(0.50, 0.78, 0.42), seg=9):
+def tree(name, h, r0, r1, bend, clusters, tile, size, C, barkt='bark', density=1.5, blossoms=0, far=70, barkc=(1, 1, 1, 0), farc=None, spots=None, flute=0.35, extra=None, core=(0.50, 0.78, 0.42), seg=9, lean=None):
     def fn(mat):
         t = Tree()
         k = np.linspace(0, 1, 8)
-        P = np.stack([np.sin(k * 2.2) * bend, 0.12 * h * 0.12 * np.sin(k * 5), k * h], 1)
+        # A trunk bowed along x; with `lean`, one leaning hard out that far.
+        P = np.stack([lean * k ** 1.1 if lean else np.sin(k * 2.2) * bend, 0.12 * h * 0.12 * np.sin(k * 5), k * h], 1)
         rad = lerp(r0, r1, k ** 0.7) * (1 + 0.5 * np.exp(-k * 14))
         t.limb(P, rad, barkt, seg, barkc, flute=flute)
         # Branches leave the trunk below each cluster and run into its heart.
@@ -607,6 +608,134 @@ def balls(colour=(1.0, 0.72, 0.14), per=44):
                 sh = rng.uniform(0.85, 1.1)
                 t.hull(I[0] * s + p, I[1], I[0], 'white', (colour[0] * sh, colour[1] * sh, colour[2] * sh, 0), 1)
     return fn
+
+
+def bough(t, clusters):
+    """The leaning kadamba's great limb, run out level over the water: the one
+    Krsna climbs along and leaps from."""
+    k = np.linspace(0, 1, 8)
+    a = np.array([5.5 * 0.55 ** 1.1, 0, 0.55 * 8.0])
+    P = np.stack([lerp(a[0], 10.6, k), 0.25 * np.sin(k * 3), a[2] + 0.9 * np.sin(k * 2.0) - 0.4 * k ** 2], 1)
+    t.limb(P, np.linspace(0.34, 0.11, 8), 'bark', 9, (1, 1, 1, 0))
+    for q, d in ((0.45, 1), (0.65, -1), (0.85, 1)):         # side shoots, up into the leaves
+        m = P[int(q * 7)]
+        t.limb(curve(m, m + [0.6, d * 1.4, 1.8], 0.1, 4), np.array([0.09, 0.07, 0.05, 0.02]), 'bark', 5, (1, 1, 1, 0))
+
+
+def deadtree(mat):
+    """A tree the poison killed: grey, bare, its limbs broken short."""
+    for far in (False, True):
+        t = Tree()
+        k = np.linspace(0, 1, 4 if far else 8)
+        P = np.stack([np.sin(k * 2.2) * 0.6, 0.2 * np.sin(k * 4), k * 7.5], 1)
+        grey = (0.86, 0.84, 0.80, 0)
+        t.limb(P, lerp(0.42, 0.12, k) * (1 + 0.5 * np.exp(-k * 14)), 'silverbark', 5 if far else 9, grey, flute=0.5)
+        r = np.random.default_rng(11)
+        for i in range(5 if far else 9):
+            s = 0.35 + 0.6 * i / 8
+            a = np.array([np.interp(s, k, P[:, j]) for j in range(3)])
+            d = unit(np.array([np.cos(i * 2.4), np.sin(i * 2.4), 0.55 + r.uniform(0, 0.6)]))
+            L = lerp(3.6, 1.4, s) * r.uniform(0.7, 1.1)
+            e = a + d * L
+            rr = lerp(0.18, 0.06, s)
+            t.limb(curve(a, e, -0.2, 4, 0.1), np.linspace(rr, 0.03, 4), 'silverbark', 4 if far else 6, grey)
+            if not far:
+                for _ in range(2):
+                    d2 = unit(d + r.normal(0, 0.6, 3) + [0, 0, 0.3])
+                    m = a + d * L * r.uniform(0.5, 0.9)
+                    t.limb(curve(m, m + d2 * L * 0.45, 0.05, 3), np.array([rr * 0.5, rr * 0.3, 0.012]), 'silverbark', 4, grey)
+        if not far:                                # a few dead leaves still hanging
+            for i in range(14):
+                p = P[-1] + r.normal(0, 1.4, 3) - [0, 0, 1.5]
+                o = unit(r.normal(size=3))
+                t.card(p, unit(o + [0, 0, -0.6]), unit(o + [0.3, 0, 0]), 0.6, 'golden', unit(o + [0, 0, 0.5]), (0.62, 0.46, 0.30, 0), 0.2)
+        t.mesh('deadtree_far' if far else 'deadtree', mat)
+
+
+def bower(mat):
+    """A jasmine bower (kunja) for the rasa grove: a vault of bamboo arches,
+    3.4 m across and 2.9 high, smothered in creeper and starred with white
+    jasmine, strands hanging over its mouth."""
+    r = np.random.default_rng(31)
+    for far in (False, True):
+        t = Tree()
+        pole = (0.86, 0.80, 0.66, 0)
+        arches = []
+        for y in (-1.1, -0.37, 0.37, 1.1):
+            a = np.linspace(0, PI, 13 if not far else 5)
+            P = np.stack([-np.cos(a) * 1.7, np.full(len(a), y), np.sin(a) ** 0.8 * 2.9], 1)
+            arches.append(P)
+            if not far:
+                t.limb(P, 0.045, 'bark', 5, pole)
+        if not far:
+            for x in (-1.7, -1.2, 1.2, 1.7):
+                z = 2.9 * np.sin(np.arccos(-x / 1.7)) ** 0.8 if abs(x) < 1.7 else 0.9
+                for z_ in ((0.9, z) if abs(x) == 1.7 else (z,)):
+                    t.limb(np.array([[x, -1.15, z_], [x, 1.15, z_]]), 0.035, 'bark', 5, pole)
+        n = 260 if not far else 60
+        for i in range(n):
+            A = arches[r.integers(4)]
+            k = r.uniform(0.04, 0.96)
+            j = k * (len(A) - 1)
+            p = A[int(j)] * (1 - j % 1) + A[min(int(j) + 1, len(A) - 1)] * (j % 1)
+            o = unit(np.array([p[0], 0, p[2] - 0.6]) + r.normal(0, 0.5, 3))
+            p = p + o * r.uniform(-0.05, 0.2) + [0, r.uniform(-0.35, 0.35), 0]
+            t.card(p, unit(r.normal(size=3) + [0, 0, -0.2]), o, r.uniform(0.55, 0.85) * (1.5 if far else 1), 'simshapa', unit(o + [0, 0, 0.4]), (0.62, 0.86, 0.5, 0), 0.2)
+        # Strands hanging over the mouth and the back.
+        for y in (-1.25, 1.25):
+            for i in range(9 if not far else 3):
+                x = -1.3 + 2.6 * (i + 0.5) / (9 if not far else 3)
+                zt = 2.9 * np.sin(np.arccos(-x / 1.7)) ** 0.8
+                L = r.uniform(0.8, 1.6)
+                for q in range(3 if not far else 1):
+                    p = np.array([x, y, zt - q * L / 3])
+                    t.card(p, (0, 0, -1), (0, np.sign(y), 0), L / 2.6, 'simshapa', (0, np.sign(y), 0.3), (0.58, 0.82, 0.46, 0), 0.0, 0.7)
+        # Jasmine: little white stars all over, clustered.
+        if not far:
+            I = ico(0)
+            for i in range(520):
+                A = arches[r.integers(4)]
+                j = r.uniform(0.05, 0.95) * (len(A) - 1)
+                p = A[int(j)] * (1 - j % 1) + A[min(int(j) + 1, len(A) - 1)] * (j % 1)
+                o = unit(np.array([p[0], 0, p[2] - 0.6]) + r.normal(0, 0.6, 3))
+                p = p + o * r.uniform(0.15, 0.35) + [0, r.uniform(-0.4, 0.4), 0]
+                sh = r.uniform(0.92, 1.05)
+                t.hull(I[0] * r.uniform(0.06, 0.09) + p, I[1], I[0], 'white', (1.0 * sh, 0.99 * sh, 0.94 * sh, 0), 1)
+        else:
+            I = ico(0)
+            for i in range(60):
+                A = arches[r.integers(4)]
+                p = A[r.integers(1, len(A) - 1)]
+                o = unit(np.array([p[0], 0, p[2] - 0.6]))
+                t.hull(I[0] * 0.12 + p + o * 0.3 + [0, r.uniform(-0.4, 0.4), 0], I[1], I[0], 'white', (1.0, 0.99, 0.94, 0), 1)
+        t.mesh('bower_far' if far else 'bower', mat)
+
+
+def creeper(mat):
+    """A flowering creeper (madhavi) heaped over a few stakes, 1.6 m: vines,
+    leaves and pink-white flower clusters, to grow at the foot of trees."""
+    r = np.random.default_rng(37)
+    for far in (False, True):
+        t = Tree()
+        for i in range(5 if not far else 2):
+            a = i * 2.4
+            e = np.array([np.cos(a) * 0.5, np.sin(a) * 0.5, r.uniform(1.2, 1.7)])
+            t.limb(curve((np.cos(a) * 0.2, np.sin(a) * 0.2, 0), tuple(e), 0.1, 5, 0.05), np.linspace(0.03, 0.01, 5), 'bark', 4, (0.7, 0.62, 0.5, 0))
+        for i in range(70 if not far else 18):
+            d = unit(r.normal(size=3) * [1, 1, 0.6] + [0, 0, 0.5])
+            p = d * np.array([0.9, 0.9, 1.5]) * r.uniform(0.4, 1.0)
+            p[2] = abs(p[2]) + 0.1
+            t.card(p, unit(d + [0, 0, -0.5]), d, r.uniform(0.45, 0.7) * (1.4 if far else 1), 'simshapa', unit(d + [0, 0, 0.5]), (0.6, 0.84, 0.48, 0), 0.25)
+        I = ico(0)
+        for i in range(30 if not far else 10):           # clusters of pink and white flowers
+            d = unit(r.normal(size=3) * [1, 1, 0.5] + [0, 0, 0.6])
+            q = d * np.array([0.95, 0.95, 1.55]) * r.uniform(0.85, 1.05)
+            q[2] = abs(q[2]) + 0.2
+            c = (1.0, 0.72, 0.82, 0) if i % 3 else (1.0, 0.98, 0.95, 0)
+            for j in range(6 if not far else 1):
+                p = q + r.normal(0, 0.1, 3)
+                t.hull(I[0] * r.uniform(0.04, 0.06) * (3 if far else 1) + p, I[1], I[0], 'white', c, 1)
+        t.mesh('creeper_far' if far else 'creeper', mat)
 
 
 def palm(mat, name='palm', straight=False):
@@ -881,6 +1010,9 @@ TREES = dict(
                 (0.52, 0.64, 0.48, 0), density=2.0, farc=(0.26, 0.46, 0.22, 0.00), core=(0.22, 0.38, 0.20)),
     arjuna=tree('arjuna', 10, 0.62, 0.3, 0.6, yz([(0, 13.5, 0, 4.0), (3.4, 12, 1, 3.0), (-3.2, 12.4, -1, 3.2), (0.6, 15.5, -1.4, 2.8), (-1, 11.5, 3.2, 2.8)]), 'simshapa', 2.4,
                 (0.95, 1.0, 0.78, 0), barkt='silverbark', barkc=(0.80, 0.76, 0.70, 0), farc=(0.46, 0.80, 0.33, 0.00), flute=0.6, seg=11),
+    kadamba_lean=tree('kadamba_lean', 8.0, 0.66, 0.32, 3.0, yz([(5.2, 9.6, 0, 3.2), (7.6, 8.8, 1.1, 2.6), (3.0, 8.8, -1.0, 2.6), (9.8, 7.6, 0.3, 1.8), (7.4, 7.4, -1.3, 1.8)]), 'banyan', 2.3,
+                      (0.86, 0.96, 0.72, 0), lean=5.5, farc=(0.42, 0.74, 0.30, 0.00), spots=(1.0, 0.76, 0.22), extra=lambda t, c: (balls()(t, c), bough(t, c)), flute=0.4, seg=10, far=90),
+    deadtree=deadtree, bower=bower, creeper=creeper,
     tala=lambda mat: palm(mat, 'tala', True), tulasi=tulasi,
     rocks=rocks, lotus=lotus, undergrowth=undergrowth,
 )

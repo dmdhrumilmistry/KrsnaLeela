@@ -1,14 +1,46 @@
 // Trees and rocks, instanced. The models come from Blender
 // (scripts/blender/world/nature.py), each tree in a near version with real
-// branches and leaf sprays and a light far one. Every tree registers its
-// trunk, the crown one can stand on, and a grip anchor in its top so Hanumān
-// can swing from tree to tree, as he did through the Aśoka grove "shaking
-// down flowers".
+// branches and leaf sprays; far off, three crossed cards wearing pictures of
+// the near tree taken from three sides (scripts/blender/world/impostors.py).
+// Every tree registers its trunk, the crown one can stand on, and a grip
+// anchor in its top, so a boy can climb it.
 
 import * as THREE from 'three';
 import { assets } from './assets.js';
 import { solidOf } from './solid.js';
 import { FAR } from '../render/farshade.js';
+import { paint } from '../render/paint.js';
+import IMPOSTORS from './impostors.json';
+
+/** Three crossed cards for a far tree, each showing the tree from its own side. */
+const cards = new Map();
+function impostor(type) {
+  const T = IMPOSTORS.trees[type];
+  if (!T || !assets.impostor) return null;
+  if (cards.has(type)) return cards.get(type);
+  const [W, H] = IMPOSTORS.size, c = IMPOSTORS.cell, P = [], N = [], U = [], C = [], I = [];
+  IMPOSTORS.views.forEach((a, i) => {
+    const rx = Math.cos(a) * T.s / 2, rz = -Math.sin(a) * T.s / 2, y0 = T.y - T.s / 2, y1 = T.y + T.s / 2;
+    const [x, y] = T.cells[i], u0 = (x + 1) / W, u1 = (x + c - 1) / W, v0 = (y + 1) / H, v1 = (y + c - 1) / H;
+    P.push(-rx, y0, -rz, rx, y0, rz, rx, y1, rz, -rx, y1, -rz);
+    U.push(u0, v1, u1, v1, u1, v0, u0, v0);
+    for (let k = 0; k < 4; k++) { N.push(0, 1, 0); C.push(1, 1, 1); }
+    const o = i * 4;
+    I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  cards.set(type, g);
+  return g;
+}
+function impostorMaterial() {
+  assets.impostorMat ??= paint(new THREE.MeshLambertMaterial({ map: assets.impostor, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide }), { surface: 'nature' });
+  return assets.impostorMat;
+}
 
 // Wood, by where it lies on the leaf sheet: bark and palm bark, silver bark.
 const wood = (u, v) => (u > 0.5 && v > 0.5 && v < 0.75) || (u > 0.25 && u < 0.5 && v > 0.75);
@@ -29,6 +61,12 @@ export const TREE_TYPES = {
   arjuna: { h: 10, r: 0.52, bend: 0.6 },
   tala: { h: 15.5, r: 0.38, bend: 0.25, perch: { r: 1.2, y: 15.2, h: 0.8 } },
   tulasi: { h: 0.8, r: 0.02, bend: 0, small: true },
+  // Kāliya's kadamba, leaning out over the pool with its great limb; and the trees the poison killed.
+  kadamba_lean: { h: 8.0, r: 0.54, bend: 3.0, lean: 5.5, perch: { r: 2.4, y: 9.2, h: 1.2 } },
+  deadtree: { h: 7.5, r: 0.36, bend: 0.6 },
+  // The rāsa grove's jasmine bowers and the flowering creepers at the trees' feet.
+  bower: { h: 2.9, r: 0.05, bend: 0, small: true },
+  creeper: { h: 1.6, r: 0.05, bend: 0, small: true },
 };
 
 /** The standing shape of a crown, measured from the far hull. */
@@ -55,7 +93,7 @@ function girth(g, T) {
   for (let i = 0; i < p.count; i++) {
     const k = p.getY(i) / T.h;
     if (k < 0 || k >= 1 || !wood(uv.getX(i), uv.getY(i))) continue;
-    const d = Math.hypot(p.getX(i) - Math.sin(k * 2.2) * T.bend, p.getZ(i));
+    const d = Math.hypot(p.getX(i) - (T.lean ? T.lean * k ** 1.1 : Math.sin(k * 2.2) * T.bend), p.getZ(i));
     if (d < T.r * 2) bins[Math.floor(k * 16)].push(d);
   }
   let last = T.r;
@@ -96,7 +134,8 @@ export function plantTrees(list, mats, collider, anchors) {
   const tint = new THREE.Color();
   const partsOf = (type) => {
     const metal = type === 'silver' || type === 'golden';
-    return { hi: [{ geo: assets.nature.get(type), mat: metal ? mats.gilded : mats.nature }], lo: [{ geo: assets.nature.get(type + '_far'), mat: metal ? mats.gilded : mats.far }] };
+    const card = impostor(type);
+    return { hi: [{ geo: assets.nature.get(type), mat: metal ? mats.gilded : mats.nature }], lo: [card ? { geo: card, mat: impostorMaterial() } : { geo: assets.nature.get(type + '_far'), mat: metal ? mats.gilded : mats.far }] };
   };
 
   // Sort trees into cells.
@@ -189,11 +228,12 @@ export function plantTrees(list, mats, collider, anchors) {
     const T = measure(t.type), c = Math.cos(t.yaw ?? 0), sn = Math.sin(t.yaw ?? 0);
     if (T.small) continue; // a shrub: nothing to climb or stand on
     // Trunk, roots and boughs as they are drawn.
-    const at = (k) => Math.sin(k * 2.2) * T.bend * t.s;
+    const bow = (k) => (T.lean ? T.lean * k ** 1.1 : Math.sin(k * 2.2) * T.bend);
+    const at = (k) => bow(k) * t.s;
     // What a climber needs: where the stem runs, how thick, and how high.
     if (!T.girth) T.girth = girth(assets.nature.get(t.type), T);
     const tree = { girth: T.girth, s: t.s, at: (k, out) => { const d = at(k); out.x = t.x + d * c; out.z = t.z - d * sn; return out; }, y: t.y, h: T.h * t.s, r: T.r * t.s, top: t.y + (T.perch.y + T.perch.h) * t.s };
-    const stem = (x, y, z) => y < T.h && Math.hypot(x - Math.sin((y / T.h) * 2.2) * T.bend, z) < T.r * (y < T.h * 0.2 ? 4 : 1.7);
+    const stem = (x, y, z) => y < T.h && Math.hypot(x - bow(y / T.h), z) < T.r * (y < T.h * 0.2 ? 4 : 1.7);
     for (const trunk of [true, false]) {
       const S = solidOf(t.type + trunk, assets.nature.get(t.type), (u, v, x, y, z) => wood(u, v) && stem(x, y, z) === trunk);
       if (S.lists.some(Boolean)) collider.addMesh(S, t.x, t.y, t.z, t.s, t.s, t.s, t.yaw ?? 0, trunk ? 'trunk' : 'bough').tree = tree;

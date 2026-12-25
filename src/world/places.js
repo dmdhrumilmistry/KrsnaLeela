@@ -41,6 +41,8 @@ const VILLAGE = {
   yard_right: V(5, 0, 2.2), front: V(0, 0, 7.4), riverside: V(-3, 0, -21),
   neighbour: V(6.2, 0, -9.6), neighbour2: V(15.5, 0, -10.8),
   left: V(-12, 0, 5.5), right: V(12, 0, 5.5), back: V(0, 0, -6),
+  // Yaśodā's storeroom inside Nanda's house, through its door: the butter hung high in slings.
+  storeroom: V(-6, 0, -10.0), storeroom_door: V(-6, 0, -7.2), sikya: V(-6.8, 2.1, -10.7), sikya_low: V(-5.2, 1.9, -10.7),
 };
 // The village fire, across the lane under the great banyan, with log seats round it.
 const FIRE = {
@@ -58,7 +60,7 @@ const pa = onBank(PASTURE.z, PASTURE.side, 13);
 // Kāliya's bank: on the far side of the pool from the stream, 4 m from the water.
 const ka = (() => {
   const a = 2.55; // west-north-west of the pool's middle
-  const x = KALIYA.x + Math.cos(a) * (KALIYA.r + 4), z = KALIYA.z - Math.sin(a) * (KALIYA.r + 4);
+  const x = KALIYA.x + Math.cos(a) * (KALIYA.r + 4), z = KALIYA.z - Math.sin(a) * (KALIYA.r + 4) * KALIYA.rz;
   return { x, z, yaw: facing(KALIYA.x - x, KALIYA.z - z) };
 })();
 // Govardhana: at the foot of its eastern face, looking at the rock.
@@ -95,9 +97,12 @@ export const PLACES = {
     left: V(-14, 0, 2.5), right: V(14, 0, 2.5), front: V(0, 0, 6), back: V(0, 0, -2.2), ghat: V(4.5, 0, -1.3),
   }, { dist: 9, pitch: 0.3 }, 22),
   kaliya: P(ka, LEVEL.kaliya, {
-    center: V(0, 0, 1.5), camera: V(0, 0, 0.5), bank: V(0, 0, 0.5), kadamba: V(-3.2, 0, 0.3), kadamba_top: V(-3.9, 4.4, -3.0),
-    pool: V(1, wet(LEVEL.kaliya, -0.3), -11), pool_near: V(0.5, wet(LEVEL.kaliya, -0.2), -7), left: V(-11, 0, 2.5), right: V(11, 0, 2.5),
-    front: V(0, 0, 5.5), back: V(0, 0, -2.5), water: V(0, wet(LEVEL.kaliya, -0.3), -14),
+    center: V(0, 0, 1.5), camera: V(0, 0, 0.5), bank: V(0, 0, 0.5), kadamba: V(-2.5, 0, -1.6), kadamba_top: V(-2.5, 8.8, -7.1),
+    // The leaning kadamba's great limb, out over the water: where he climbs on, and its end, where he leaps from.
+    branch_root: V(-2.5, 4.5, -4.8), branch: V(-2.5, 5.0, -11.4), below_branch: V(-2.5, wet(LEVEL.kaliya, -0.3), -12.6),
+    pool: V(1, wet(LEVEL.kaliya, -0.3), -14), pool_near: V(0.5, wet(LEVEL.kaliya, -0.2), -8), left: V(-11, 0, 2.5), right: V(11, 0, 2.5),
+    front: V(0, 0, 5.5), back: V(0, 0, -2.5), water: V(0, wet(LEVEL.kaliya, -0.3), -18), far_water: V(0, wet(LEVEL.kaliya, -0.3), -45),
+    pool_middle: V(0, wet(LEVEL.kaliya, -0.3), -(KALIYA.r + 4)),
   }, { dist: 10, pitch: 0.3 }, 22),
   pasture: P(pa, LEVEL.pasture, {
     center: V(0, 0, 0), camera: V(0, 0, 0), meadow: V(3, 0, 0.8), kadamba: V(-9, 0, -3.4), riverbank: V(0, 0, -9.5),
@@ -165,7 +170,7 @@ for (let i = 0; i < 9; i++) {
 }
 
 /** Water marks: the names whose height is the water's, not the ground's. */
-export const WATER_MARKS = ['water', 'shallows', 'far_water', 'pool', 'pool_near'];
+export const WATER_MARKS = ['water', 'shallows', 'far_water', 'pool', 'pool_near', 'pool_middle', 'below_branch'];
 
 // The ground each place is built on is levelled to its own height.
 const pad = (o, y, r, edge = 30, kind = 'pad') => PADS.push({ x: o.x, z: o.z, r, y, edge, kind });

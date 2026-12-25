@@ -373,10 +373,250 @@ def eave(m):
     m.grid(G2, STRAW, UV=UV, smooth=True)
 
 
+def doorway(m):
+    """An open doorway, 1.1 x 1.95: frame, lintel and a low sill, both leaves
+    swung back into the room so one can walk or look in."""
+    W, H = 1.1, 1.95
+    for s in (-1, 1):
+        m.box(s * (W / 2 + 0.06), 0, 0, 0.13, 0.2, H, BEAM, bevel=0.015)
+    m.box(0, 0, H, W + 0.5, 0.22, 0.2, BEAM, bevel=0.02)
+    m.box(0, -0.02, -0.02, W + 0.3, 0.26, 0.06, BEAM, bevel=0.015)
+    for s, a in ((-1, PI / 2 - 0.15), (1, -PI / 2 + 0.15)):
+        with m.at(s * (W / 2 - 0.03), 0.08, 0.02, yaw=a):
+            m.box(-s * W / 4, 0, 0, W / 2 - 0.02, 0.05, H - 0.04, PLANK, bevel=0.01)
+            for z in (0.35, 1.0, 1.6):
+                m.box(-s * W / 4, 0.035, z, W / 2 - 0.08, 0.02, 0.08, BEAM)
+    m.box(0, -0.12, H + 0.07, 0.3, 0.01, 0.07, STUCCO, faces='f')
+
+
+def grille(m):
+    """A window with its turned wooden grille and no shutter behind: light and
+    eyes pass through. 0.65 x 0.6."""
+    W, H = 0.65, 0.6
+    for s in (-1, 1):
+        m.box(s * (W / 2 + 0.04), 0, -0.04, 0.08, 0.14, H + 0.08, BEAM, bevel=0.01)
+    for z in (-0.06, H):
+        m.box(0, 0, z, W + 0.24, 0.16, 0.08, BEAM, bevel=0.01)
+    for i in range(5):
+        x = -W / 2 + W * (i + 0.5) / 5
+        m.lathe([(0.0, 0.0), (0.02, 0.0), (0.028, H * 0.3), (0.018, H * 0.5), (0.028, H * 0.7), (0.02, H), (0.0, H)], x, 0.02, 0, BEAM, seg=6)
+
+
+def logfire(m):
+    """A cowherds' fire: a ring of blackened stones, an ash bed, logs laid
+    tepee-wise and half burnt. The flames and embers are the game's."""
+    for i in range(11):
+        a = i / 11 * 2 * PI + rng.uniform(-0.1, 0.1)
+        r = 0.62 + rng.uniform(-0.04, 0.05)
+        s = rng.uniform(0.75, 1.2)
+        with m.at(np.cos(a) * r, np.sin(a) * r, -0.04, yaw=a + rng.uniform(-0.4, 0.4)):
+            m.box(0, 0, 0, 0.26 * s, 0.2 * s, 0.17 * s, STONE, bevel=0.05)
+    m.lathe([(0.0, 0.05), (0.3, 0.04), (0.52, 0.01), (0.6, -0.02)], 0, 0, 0, SOOT, seg=16)
+    for i in range(6):
+        a = i / 6 * 2 * PI + 0.3
+        foot = np.array([np.cos(a) * 0.5, np.sin(a) * 0.5, 0.02])
+        top = np.array([np.cos(a + 0.4) * 0.06, np.sin(a + 0.4) * 0.06, 0.62 + 0.05 * (i % 2)])
+        m.tube(np.linspace(foot, top, 4), np.array([0.055, 0.05, 0.04, 0.025]), BEAM if i % 2 else SOOT, seg=6)
+    for i in range(3):                       # logs fallen into the ash
+        a = i * 2.1
+        c, s_ = np.cos(a), np.sin(a)
+        m.tube([(-c * 0.42, -s_ * 0.42, 0.06), (c * 0.35, s_ * 0.35, 0.09)], 0.06, SOOT, seg=6)
+
+
+def tent(m):
+    """A camp tent of tinted cloth, 5 x 4 m, 3.3 at the ridge: a sagging double
+    roof over curtain walls with folds, a red-and-white border along the eaves,
+    the front open with its flaps tied back, poles, guy ropes and pegs."""
+    W, D, Hw, Hr = 5.0, 4.0, 1.85, 3.3
+    nx = 15
+    X = np.linspace(-W / 2 - 0.25, W / 2 + 0.25, nx)
+    sc = 0.06 * np.abs(np.sin((X + W / 2 + 0.25) / (W + 0.5) * 3 * PI))  # scalloped between the poles
+    for side in (-1, 1):
+        rows = []
+        for t in np.linspace(0, 1, 7):
+            y = side * (D / 2 + 0.3) * (1 - t)
+            z = (Hw - 0.1) + (Hr - Hw + 0.1) * t - 0.16 * np.sin(PI * t) - sc * (1 - t)
+            rows.append(np.stack([X, np.full(nx, y), z], 1))
+        G = np.array(rows)
+        G = G if side < 0 else G[:, ::-1]
+        m.grid(G, CLOTH, smooth=True)
+        G2 = G.copy()
+        G2[..., 2] -= 0.02
+        m.grid(G2[:, ::-1], CLOTH, smooth=True)     # its underside, seen from within
+        # The border hanging from the eave.
+        e = G[0]
+        V = np.array([e, e + [0, side * 0.02, -0.28]])
+        V[1, :, 2] += 0.05 * np.sin(np.linspace(0, 9 * PI, nx)) - 0.03
+        m.grid(V[::-1] if False else V[[1, 0]], DADO, smooth=True)
+        m.grid(V[[1, 0]][:, ::-1] + [0, -side * 0.01, 0], DADO, smooth=True)
+    # Gable ends: triangles of cloth.
+    for sx in (-1, 1):
+        x = sx * W / 2
+        tri_ = [(-D / 2, Hw), (D / 2, Hw), (0, Hr - 0.1)]
+        m.slab([(y, z) for y, z in tri_][::-sx], x - 0.01, x + 0.01, CLOTH, plane='yz') if False else None
+        P = np.array([[[x, -D / 2, Hw], [x, D / 2, Hw]], [[x, -0.05, Hr - 0.12], [x, 0.05, Hr - 0.12]]])
+        m.grid(P if sx > 0 else P[:, ::-1], CLOTH, smooth=False)
+        m.grid(P[:, ::-1] if sx > 0 else P, CLOTH, smooth=False)
+    # Curtain walls with folds; the front left open in the middle.
+    def curtain(x0, x1, y, facing, n=None):
+        n = n or max(4, int(abs(x1 - x0) / 0.25))
+        x = np.linspace(x0, x1, n)
+        fold = 0.05 * np.sin(np.linspace(0, abs(x1 - x0) / 0.32 * PI, n))
+        G = np.array([np.stack([x, y + fold * facing * -1, np.full(n, z)], 1) for z in (0.0, Hw * 0.5, Hw)])
+        G[0, :, 1] += facing * -0.05      # the hem kicked out a little
+        m.grid(G if facing < 0 else G[:, ::-1], CLOTH, smooth=True)
+        m.grid(G[:, ::-1] if facing < 0 else G, CLOTH, smooth=True)
+    curtain(-W / 2, -0.75, -D / 2, -1)
+    curtain(0.75, W / 2, -D / 2, -1)
+    curtain(-W / 2, W / 2, D / 2, 1)
+    for sx in (-1, 1):                        # side walls, along y
+        n = 14
+        y = np.linspace(-D / 2, D / 2, n)
+        fold = 0.05 * np.sin(np.linspace(0, D / 0.32 * PI, n))
+        G = np.array([np.stack([np.full(n, sx * W / 2) + fold * sx, y, np.full(n, z)], 1) for z in (0.0, Hw * 0.5, Hw)])
+        m.grid(G[:, ::-1] if sx < 0 else G, CLOTH, smooth=True)
+        m.grid(G if sx < 0 else G[:, ::-1], CLOTH, smooth=True)
+    # The door flaps, tied back in swags.
+    for sx in (-1, 1):
+        x0 = sx * 0.75
+        G = np.array([[[x0, -D / 2 - 0.02, z], [x0 + sx * 0.55 * (1 - z / Hw) ** 0.5 * 0 + sx * 0.25, -D / 2 - 0.06, z]] for z in (0.0, 0.9, Hw)])
+        G[1, 1, 0] = x0 + sx * 0.45
+        G[0, 1, 0] = x0 + sx * 0.1
+        G[2, 1, 0] = x0 + sx * 0.05
+        m.grid(G if sx > 0 else G[:, ::-1], CLOTH, smooth=True)
+        m.grid(G[:, ::-1] if sx > 0 else G, CLOTH, smooth=True)
+        rod(m, (x0 + sx * 0.4, -D / 2 - 0.08, 0.85), (x0 + sx * 0.5, -D / 2 - 0.08, 0.95), 0.03, CLOTH, seg=5)
+    # Poles: two at the gables carrying the ridge, finials, and the ridge pole.
+    for sx in (-1, 1):
+        rod(m, (sx * W / 2, 0, -0.2), (sx * W / 2, 0, Hr + 0.3), 0.06, BEAM, seg=7)
+        m.lathe([(0.0, 0), (0.07, 0.02), (0.09, 0.12), (0.03, 0.26), (0.0, 0.3)], sx * W / 2, 0, Hr + 0.3, BEAM, seg=8)
+        for sy in (-1, 1):
+            rod(m, (sx * W / 2, sy * D / 2, -0.2), (sx * W / 2, sy * D / 2, Hw + 0.05), 0.045, BEAM, seg=6)
+    rod(m, (-W / 2, 0, Hr - 0.05), (W / 2, 0, Hr - 0.05), 0.05, BEAM, seg=7)
+    # Guy ropes from the eave corners and the gables, out to pegs.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            a = np.array([sx * (W / 2 + 0.25), sy * (D / 2 + 0.3), Hw - 0.1])
+            b = a + [sx * 1.0, sy * 1.3, -Hw + 0.12]
+            rod(m, a, b, 0.012, CLOTH, seg=4)
+            m.box(b[0], b[1], -0.1, 0.06, 0.06, 0.25, BEAM)
+        a = np.array([sx * W / 2, 0, Hr + 0.1])
+        b = a + [sx * 2.4, 0, -Hr]
+        rod(m, a, b, 0.014, CLOTH, seg=4)
+        m.box(b[0], b[1], -0.1, 0.07, 0.07, 0.28, BEAM)
+    # Inside: a rug and a low cot.
+    m.box(0, 0.3, 0.01, 2.6, 2.0, 0.02, DADO, faces='t')
+    m.box(1.4, 1.1, 0.0, 1.8, 0.8, 0.42, PLANK, bevel=0.03)
+
+
+def banner(m):
+    """A war banner (dhvaja): a tall pole with a finial, and a long tinted
+    flag with a swallow tail, caught by the wind. 8 m."""
+    rod(m, (0, 0, -0.3), (0, 0, 8.0), 0.07, BEAM, seg=8)
+    m.lathe([(0.0, 0), (0.1, 0.02), (0.12, 0.12), (0.05, 0.3), (0.08, 0.42), (0.0, 0.6)], 0, 0, 8.0, BEAM, seg=8)
+    n, L, H0 = 14, 3.2, 1.4
+    u = np.linspace(0, 1, n)
+    x = u * L
+    wave = 0.22 * np.sin(u * 2.6 * PI) * u ** 0.7
+    rows = []
+    for v in np.linspace(0, 1, 5):
+        h = H0 * (1 - 0.35 * u)
+        z = 7.85 - h * (1 - v) - 0.35 * u ** 1.5
+        # the swallow tail: the middle of the free end cut back
+        xx = x - (0.6 * (1 - abs(v - 0.5) * 2) * u ** 6)
+        rows.append(np.stack([xx, wave + 0.04 * np.sin(v * 3), z], 1))
+    G = np.array(rows)
+    m.grid(G, CLOTH, smooth=True)
+    m.grid(G[:, ::-1] + [0, 0.005, 0], CLOTH, smooth=True)
+
+
+def chariot(m):
+    """A war chariot (ratha): two tall spoked wheels, the car with its curved
+    breastwork and rails, a canopy on four posts, the banner staff behind,
+    the pole forward to the yoke. Forward is -Y."""
+    R, X = 0.78, 0.98
+    for sx in (-1, 1):
+        x = sx * X
+        a = np.linspace(0, 2 * PI, 33)
+        ring = np.stack([np.full(33, x), np.cos(a) * R, R + np.sin(a) * R], 1)
+        m.tube(ring, 0.05, BEAM, seg=6)
+        ring2 = np.stack([np.full(33, x), np.cos(a) * (R - 0.07), R + np.sin(a) * (R - 0.07)], 1)
+        m.tube(ring2, 0.025, BEAM, seg=5)
+        for i in range(12):
+            b = i / 12 * 2 * PI
+            rod(m, (x, np.cos(b) * 0.12, R + np.sin(b) * 0.12), (x, np.cos(b) * (R - 0.06), R + np.sin(b) * (R - 0.06)), 0.022, BEAM, seg=5)
+        with m.at(x, 0, R, roll=PI / 2):
+            m.lathe([(0.0, -0.2), (0.07, -0.2), (0.13, -0.1), (0.14, 0.0), (0.13, 0.1), (0.07, 0.2), (0.0, 0.2)], 0, 0, 0, BEAM, seg=10)
+    rod(m, (-X - 0.2, 0, R), (X + 0.2, 0, R), 0.045, BEAM, seg=6)
+    # The car: a floor, a curved front, rails, a step behind.
+    Z0 = R + 0.12
+    m.box(0, 0.05, Z0, 1.55, 1.25, 0.09, PLANK, bevel=0.02)
+    front = [(np.sin(t) * 0.78, -0.55 - np.cos(t) * 0.25) for t in np.linspace(-PI / 2, PI / 2, 9)]
+    pts = np.array([(x, y, Z0 + 0.09) for x, y in front])
+    G = np.array([pts, pts + [0, 0, 0.85]])
+    m.grid(G[:, ::-1], PLANK, smooth=True)
+    m.grid(G + [0, 0.02, 0], PLANK, smooth=True)
+    m.tube(pts + [0, 0, 0.9], 0.04, BEAM, seg=6)
+    for sx in (-1, 1):
+        x = sx * 0.78
+        rod(m, (x, -0.55, Z0 + 0.95), (x, 0.65, Z0 + 0.75), 0.035, BEAM, seg=6)
+        for y in (-0.2, 0.2, 0.6):
+            rod(m, (x, y, Z0 + 0.09), (x, y, Z0 + 0.84 - (y + 0.55) * 0.16), 0.025, BEAM, seg=5)
+        m.box(x, 0.0, Z0 + 0.09, 0.03, 1.1, 0.4, CLOTH, faces='lr')
+    m.box(0, 0.75, Z0 - 0.25, 0.6, 0.25, 0.05, PLANK)
+    # Canopy: four posts and a domed cloth roof with a finial.
+    for sx in (-1, 1):
+        for y in (-0.45, 0.55):
+            rod(m, (sx * 0.68, y, Z0 + 0.09), (sx * 0.62, y, Z0 + 2.3), 0.03, BEAM, seg=6)
+    with m.at(0, 0.05, Z0 + 2.25, s=(1.0, 0.85, 1.0)):
+        m.lathe([(0.98, -0.05), (0.95, 0.0), (0.86, 0.2), (0.6, 0.42), (0.3, 0.56), (0.08, 0.62), (0.0, 0.63)], 0, 0, 0, CLOTH, seg=16)
+        m.lathe([(0.0, 0.6), (0.06, 0.62), (0.08, 0.75), (0.02, 0.92), (0.0, 0.95)], 0, 0, 0, BEAM, seg=8)
+        a = np.linspace(0, 2 * PI, 25)
+        m.tube(np.stack([np.cos(a) * 0.97, np.sin(a) * 0.97, np.full(25, -0.04)], 1), 0.03, DADO, seg=5)
+    # The banner staff behind the car.
+    rod(m, (-0.62, 0.6, Z0), (-0.62, 0.6, Z0 + 4.4), 0.04, BEAM, seg=6)
+    # Pole forward, rising to the yoke.
+    pole = np.array([(0, -0.6, Z0 - 0.05), (0, -1.6, Z0 - 0.08), (0, -2.6, Z0 + 0.15), (0, -3.2, Z0 + 0.35)])
+    m.tube(pole, np.array([0.07, 0.06, 0.055, 0.05]), BEAM, seg=7)
+    yk = np.array([(x, -3.1, Z0 + 0.4 + 0.12 * (x / 1.1) ** 2) for x in np.linspace(-1.1, 1.1, 9)])
+    m.tube(yk, 0.05, BEAM, seg=6)
+    for x in (-0.6, 0.6):
+        m.tube([(x - 0.15, -3.1, Z0 + 0.36), (x - 0.12, -3.12, Z0 + 0.1), (x + 0.12, -3.12, Z0 + 0.1), (x + 0.15, -3.1, Z0 + 0.36)], 0.025, BEAM, seg=5)
+
+
+def chhajja(m):
+    """A sandstone eave on carved brackets, 1 m long (stretched by the game)."""
+    m.box(0, -0.3, 0.0, 1.0, 0.62, 0.06, STONE, bevel=0.01)
+    G = np.array([[(-0.5, 0.0, 0.0), (0.5, 0.0, 0.0)], [(-0.5, -0.62, -0.12), (0.5, -0.62, -0.12)]])
+    m.grid(G[:, ::-1][::-1], STONE, smooth=False)
+    for x in (-0.3, 0.3):
+        m.slab([(-0.05, 0.0), (0.05, 0.0), (0.05, -0.08), (-0.2, -0.36), (-0.32, -0.4), (-0.5, -0.36), (-0.5, -0.1), (-0.3, -0.05)], x - 0.05, x + 0.05, STONE, plane='yz') if False else None
+        m.tube([(x, 0, -0.42), (x, -0.25, -0.3), (x, -0.45, -0.08), (x, -0.5, 0.0)], np.array([0.06, 0.05, 0.04, 0.03]), STONE, seg=6)
+
+
+def jharokha(m):
+    """A projecting balcony window of sandstone: corbelled base, two pillars,
+    a curved roof (bangaldar) with a little finial. 1.4 x 2.2 m."""
+    m.lathe([(0.0, -0.5), (0.25, -0.45), (0.45, -0.25), (0.6, -0.05), (0.62, 0.0), (0.0, 0.0)], 0, -0.25, 0, STONE, seg=12, arc=(-PI / 2, PI / 2))
+    m.box(0, -0.25, 0.0, 1.4, 0.6, 0.12, STONE, bevel=0.02)
+    m.box(0, -0.52, 0.12, 1.3, 0.04, 0.45, STONE, faces='fblrt')
+    for x in (-0.55, 0.55):
+        m.lathe([(0.07, 0), (0.06, 0.1), (0.05, 1.0), (0.08, 1.1), (0.09, 1.15)], x, -0.45, 0.12, STONE, seg=8)
+    m.box(0, -0.1, 0.12, 1.1, 0.02, 1.15, SOOT, faces='f')
+    n = 13
+    x = np.linspace(-0.78, 0.78, n)
+    zc = 1.42 + 0.22 * np.cos(x / 0.78 * PI / 2) ** 1.5
+    G = np.array([np.stack([x, np.full(n, y), zc - (abs(y + 0.25) > 0.3) * 0.12], 1) for y in (-0.65, -0.25, 0.08)])
+    m.grid(G[::-1][:, ::-1] if False else G, STONE, smooth=True)
+    m.grid(G[:, ::-1] + [0, 0, -0.04], STONE, smooth=True)
+    m.lathe([(0.0, 0), (0.06, 0.03), (0.04, 0.16), (0.0, 0.22)], 0, -0.25, 1.64, STONE, seg=8)
+
+
 VILLAGE = dict(
     matka=matka, pots=pots, churn=churn, sikya=sikya, mortar=mortar, bed=bed, door=door, window=window, vpost=vpost, hut=hut,
     haystack=haystack, well=well, tulasi=tulasi, cart=cart, bin=bin_, trough=trough, woodpile=woodpile, fence=fence, gate=gate,
     mat=mat_, lampstand=lampstand, ladder=ladder, ridge=ridge, eave=eave,
+    doorway=doorway, grille=grille, logfire=logfire, tent=tent, banner=banner, chariot=chariot, chhajja=chhajja, jharokha=jharokha,
 )
 
 

@@ -10,7 +10,7 @@ import { PLACES } from './places.js';
 import { DVARAKA_WALL } from './paving.js';
 import { heightAt } from './terrain.js';
 import { meshSolid } from './solid.js';
-import { gable, leanTo, pot, cart, VC } from './village.js';
+import { leanTo, pot, cart, VC } from './village.js';
 import { shop } from './city.js';
 import { mansion, gopura, goldenWall, chhatri, torana, PAL, seeded } from './architecture.js';
 import { painted } from '../render/paint.js';
@@ -72,28 +72,35 @@ function dvaraka(k, out) {
   out.bare.push({ cx, cz, r: WALL + 6 });
 }
 
-/** A tent of cloth on posts. */
+/** A camp tent of cloth (modelled in Blender: sagging roof, curtain walls,
+ * flaps tied back, poles and guy ropes), a pennant on its ridge pole. */
 function tent(k, x, z, y, yaw, w, d, tint) {
   k.site(x, z);
   k.push(x, y, z, yaw);
-  k.walls(0, 0, 0, w, 1.8, d, 'cloth', tint, { bay: 1.0, rows: 1, ao0: 0.7 });
-  k.solid(0, 0.9, 0, w, 1.8, d, 'tent');
-  gable(k, 0, 1.8, 0, w, d, Math.min(1.8, d * 0.45), 0.3, tint, 'cloth', 'cloth');
-  k.part('post', 0, 1.8, 0, 2, 2.4, 2);
-  k.part('pennant', 0.1, 3.4, 0, 1.6, 1, 1.6, { tint: CLOTH[(Math.abs(Math.round(x * 7 + z)) % CLOTH.length)], cloth: true });
+  const sx = w / 5, sz = d / 4, sy = Math.min(1.25, (sx + sz) / 2);
+  k.part('v_tent', 0, 0, 0, sx, sy, sz, { tint });
+  k.solid(0, 0.95 * sy, 0.25 * sz, w * 0.96, 1.9 * sy, d * 0.8, 'tent');
+  for (const e of [-1, 1]) k.part('pennant', e * w / 2 + 0.05, 3.55 * sy, 0, 1.4, 0.9, 1.4, { tint: CLOTH[(Math.abs(Math.round(x * 7 + z + e)) % CLOTH.length)], cloth: true });
   k.pop();
 }
 
-/** A war chariot: a box on two wheels, a pole, a banner. */
-function chariot(k, x, z, y, yaw, flag) {
+/** A war chariot (modelled in Blender: spoked wheels, the car and its rails,
+ * a canopy, the pole and yoke), its banner on the staff behind. */
+function chariot(k, x, z, y, yaw, flag, canopy = C('#f2e6cc')) {
   k.site(x, z);
   k.push(x, y, z, yaw);
-  k.box('wood', C('#b08850'), 0, 1.25, 0, 1.6, 0.9, 1.4, { bay: 1.5 });
-  k.box('gold', PAL.none, 0, 1.75, 0, 1.7, 0.1, 1.5, { solid: false });
-  for (const s of [-1, 1]) k.part('ring', s * 0.95, 0.85, 0, 1.7, 1.7, 1.7, { yaw: Math.PI / 2, tint: C('#7a5a3a') });
-  k.box('wood', C('#8a6a4a'), 0, 0.8, 1.9, 0.12, 0.12, 2.6, { bay: 1.5, solid: false });
-  k.part('post', -0.6, 1.7, -0.5, 1.4, 4.2, 1.4);
-  k.part('pennant', -0.5, 4.6, -0.5, 1.8, 1.1, 1.8, { tint: flag, cloth: true });
+  k.part('v_chariot', 0, 0, 0, 1, 1, 1, { tint: canopy });
+  k.solid(0, 1.2, 0, 2.2, 2.4, 1.6, 'chariot');
+  k.part('pennant', -0.57, 5.0, -0.6, 1.8, 1.1, 1.8, { tint: flag, cloth: true });
+  k.pop();
+}
+
+/** A tall war banner, its long flag in the wind. */
+function banner(k, x, z, y, yaw, tint) {
+  k.site(x, z);
+  k.push(x, y, z, yaw);
+  k.part('v_banner', 0, 0, 0, 1, 1, 1, { tint });
+  k.solidCyl(0, 0, 0, 0.12, 8);
   k.pop();
 }
 
@@ -119,15 +126,17 @@ function kurukshetra(k, out) {
       tent(k, x, z, Y, R() * 6, 3 + R() * 2.5, 3 + R() * 2, tint[Math.floor(R() * tint.length)]);
     }
   };
-  const yaduC = [C('#f0e2c4'), C('#e8c070'), C('#d8a050')], otherC = [C('#f0e8dc'), C('#c8b8a0'), C('#e0d0b8'), C('#b84a3a')];
+  const yaduC = [C('#fff8ec'), C('#fff0d0'), C('#ffe0a0'), C('#ffd27a')], otherC = [C('#fffbf4'), C('#f4ece0'), C('#fff4e4'), C('#f0a890'), C('#d8e0f0')];
   // The two camps the marks name, near the place, then the rest further out.
   const P = PLACES.kurukshetra;
-  tent(k, cx + 18, cz - 4, Y, -1.4, 6, 5, C('#e8c070'));
-  tent(k, cx - 17, cz + 3, Y, 1.5, 6, 5, C('#f0e8dc'));
+  tent(k, cx + 18, cz - 4, Y, -1.4, 6, 5, C('#ffe0a0'));
+  tent(k, cx - 17, cz + 3, Y, 1.5, 6, 5, C('#fffbf4'));
   camp(cx + 60, cz - 10, 26, yaduC);
   camp(cx - 64, cz + 6, 30, otherC);
   camp(cx, cz + 70, 20, otherC);
   for (let i = 0; i < 6; i++) chariot(k, cx + 26 + R() * 30, cz + 14 + R() * 20, Y, R() * 6, CLOTH[i % CLOTH.length]);
+  // Banners over the kings' camps.
+  for (let i = 0; i < 10; i++) banner(k, cx + (i < 5 ? 60 : -64) + (R() - 0.5) * 50, cz + (R() - 0.5) * 50, Y, 0.5 + (R() - 0.5) * 0.3, CLOTH[i % CLOTH.length]);
   for (let i = 0; i < 40; i++) {
     const a = R() * Math.PI * 2, r = 90 + R() * 160;
     out.trees.push({ type: R() < 0.5 ? 'banyan' : 'neem', x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r, s: 0.8 + R() * 0.5 });
@@ -144,10 +153,7 @@ function battlefield(k, out) {
   }
   for (let i = 0; i < 24; i++) {
     const x = cx + (R() - 0.5) * 220, z = cz + (R() < 0.5 ? -1 : 1) * (60 + R() * 60);
-    k.site(x, z); k.push(x, Y, z, 0);
-    k.part('post', 0, 0, 0, 2.6, 7, 2.6);
-    k.part('pennant', 0.1, 6, 0, 2.6, 1.5, 2.6, { tint: CLOTH[i % CLOTH.length], cloth: true });
-    k.pop();
+    banner(k, x, z, Y, 0.5 + (R() - 0.5) * 0.4, CLOTH[i % CLOTH.length]);
   }
   void out;
 }
@@ -223,7 +229,7 @@ function cave(k, out, mats, collider) {
   k.site(cx, cz);
   k.push(cx, Y, cz, 0);
   // The fire, a bed of skins, a heap of stones; the jewel on a ledge at the back.
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; k.box('stone', C('#8a7a6a'), -4 + Math.cos(a) * 0.7, 0.08, -1.2 + Math.sin(a) * 0.7, 0.3, 0.28, 0.26, { solid: false }); }
+  k.part('v_logfire', -4, 0, -1.2, 1.1, 1.1, 1.1, { soft: true, tint: C('#c8bcb0') });
   k.box('plaster', C('#8a6a50'), 3.5, 0.05, -4.5, 2.4, 0.1, 1.6, { solid: false });
   k.box('stone', C('#7a6a5a'), 0, 0.6, -8.4, 3, 1.2, 1.2, { topTile: 'stone' });
   k.part('gem', 0, 1.25, -8.4, 0.5, 0.5, 0.5, { tint: C('#ff8a30') });

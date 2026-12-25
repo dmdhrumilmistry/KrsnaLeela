@@ -15,13 +15,14 @@ import { groundRing, heightAt, normalAt, landAt, fieldAt, pave } from './terrain
 import { plantTrees, scatterRocks } from './nature.js';
 import { PLACES, TALAVANA_PALMS, WATER_MARKS, resolveMark, toWorld, toLocal } from './places.js';
 import { WATER_Y, WORLD, VRINDAVAN, GOKULA, KALIYA, GOVARDHANA, TALAVANA, FOREST, MATHURA, HILLS, SANDS, KURUKSHETRA, DVARAKA,
-  riverSide, riverHalf, riverX, bankPoint, COAST_X } from './layout.js';
+  riverSide, riverHalf, riverX, bankPoint, COAST_X, kaliyaDist } from './layout.js';
 import { pathAt } from './paths.js';
-import { buildVillage, hut, pot, VC } from './village.js';
+import { buildVillage, pot, VC } from './village.js';
 import { buildMathura } from './city.js';
 import { buildSets } from './sets.js';
 import { buildHill } from './hill.js';
 import { ROOMS } from './indoors.js';
+import { buildFires } from './fire.js';
 import { PAL, chhatri } from './architecture.js';
 import { rng, makeNoise2, fbm, smoothstep } from '../core/math.js';
 
@@ -73,6 +74,7 @@ export function buildVraja(mats, { quality = 1 } = {}) {
     fires.push(...v.fires);
     herds.push(...v.herds);
     for (const b of v.bare) bareBoxes.push({ ...b, P });
+    ROOMS.push(...v.rooms.map((r) => ({ ...r, name: `${P.id}_${r.name}` })));
   }
   // The open hearth under the banyan is lit by night.
   const F = resolveMark('firelight', 'fire');
@@ -104,15 +106,24 @@ export function buildVraja(mats, { quality = 1 } = {}) {
     const P = PLACES.rasa;
     kit.site(P.origin.x, P.origin.z);
     kit.push(P.origin.x, P.origin.y, P.origin.z, P.yaw);
-    for (const s of [-1, 1]) {
-      hut(kit, s * 15, -5, s * 0.6, 0.78);
-      kit.part('garland', s * 15, 2.1, -3.1, 2.6, 1.6, 2.2, { soft: true, tint: C('#f4a0c0') });
-    }
     kit.pop();
+    // Two jasmine bowers facing each other across the sand, the bower marks at their mouths.
+    for (const s of [-1, 1]) {
+      const p = toWorld(P, s * 15.5, 0, -4.2);
+      trees.push({ type: 'bower', x: p.x, z: p.z, s: 1, yaw: P.yaw + (s > 0 ? Math.PI / 2 : -Math.PI / 2) + 0.4 * s, force: true });
+    }
     for (let i = 0; i < 11; i++) {
       const a = Math.PI * (0.05 + 0.9 * (i / 10)), r = 24 + (i % 3) * 4;
       const p = toWorld(P, Math.cos(a) * r, 0, Math.sin(a) * r * 0.8 + 6);
       trees.push({ type: i % 3 === 1 ? 'tamala' : 'kadamba', x: p.x, z: p.z, s: 0.95 + R() * 0.2, force: true });
+      // Creepers in flower climbing at their feet.
+      const q = toWorld(P, Math.cos(a) * (r - 1.6), 0, Math.sin(a) * (r - 1.6) * 0.8 + 6);
+      trees.push({ type: 'creeper', x: q.x, z: q.z, s: 0.9 + R() * 0.4, yaw: R() * 6.28, force: true });
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * (1.15 + 0.7 * R()), r = 19 + R() * 6;
+      const q = toWorld(P, Math.cos(a) * r, 0, Math.sin(a) * r * 0.7);
+      trees.push({ type: 'creeper', x: q.x, z: q.z, s: 0.8 + R() * 0.5, yaw: R() * 6.28, force: true });
     }
     bareDiscs.push({ x: P.origin.x, z: P.origin.z, r: 11 });
   }
@@ -120,15 +131,19 @@ export function buildVraja(mats, { quality = 1 } = {}) {
   // ---- Kāliya's pool: the kadamba leaning out over the dark water ----
   {
     const P = PLACES.kaliya;
-    const k = toWorld(P, -3.2, 0, 0.3);
-    trees.push({ type: 'kadamba', x: k.x, z: k.z, s: 1.15, yaw: P.yaw + Math.PI / 2, force: true });
-    for (const [x, z, s] of [[6.5, -3.2, 1.6], [8.2, -1.8, 0.8], [-7.5, -3.6, 1.3], [-9, -2, 0.6], [11, 2, 2.2]]) { const p = toWorld(P, x, 0, z); rocks.push({ x: p.x, z: p.z, s }); }
-    // Dead, grey trees round the poisoned water (they come back after Kāliya goes).
-    for (let i = 0; i < 10; i++) {
-      const a = R() * Math.PI * 2, r = KALIYA.r + 8 + R() * 30;
-      const x = KALIYA.x + Math.cos(a) * r, z = KALIYA.z + Math.sin(a) * r;
-      if (riverSide(x, z) > -riverHalf(z) - 6) continue;
-      trees.push({ type: 'tamala', x, z, s: 0.8 + R() * 0.3 });
+    // The kadamba leans out over the water (its lean runs along its own +x,
+    // turned here toward the pool), its great limb level above the deep.
+    const k = toWorld(P, -2.5, 0, -1.6);
+    trees.push({ type: 'kadamba_lean', x: k.x, z: k.z, s: 1, yaw: P.yaw + Math.PI / 2, force: true });
+    for (const [x, z, s] of [[6.5, -3.2, 1.6], [8.2, -1.8, 0.8], [-7.5, -3.6, 1.3], [-9, -2, 0.6], [11, 2, 2.2], [16, -2.6, 1.4], [-15, -2.2, 1.8]]) { const p = toWorld(P, x, 0, z); rocks.push({ x: p.x, z: p.z, s }); }
+    // Dead, grey trees all round the poisoned water, standing on burnt grass.
+    for (let i = 0, n = 0; i < 80 && n < 26; i++) {
+      const a = R() * Math.PI * 2, r = KALIYA.r + 5 + R() * 42;
+      const x = KALIYA.x + Math.cos(a) * r, z = KALIYA.z + Math.sin(a) * r * KALIYA.rz;
+      if (riverSide(x, z) > -riverHalf(z) - 8) continue;
+      if (Math.hypot(x - k.x, z - k.z) < 9) continue;
+      trees.push({ type: 'deadtree', x, z, s: 0.75 + R() * 0.5, force: true });
+      n++;
     }
   }
 
@@ -274,6 +289,8 @@ export function buildVraja(mats, { quality = 1 } = {}) {
   let crowded = 0;
   for (const t of trees) {
     if (t.y !== undefined) { planted.push(t); continue; }
+    // Nothing lives round Kāliya's water but the dead trees.
+    if (!t.force && kaliyaDist(t.x, t.z) < KALIYA.r + 50) continue;
     const foot = t.s * (t.type === 'banyan' ? 1.5 : 0.7);
     groundRing(t.x, t.z, foot, ring);
     if (!t.force) {
@@ -342,6 +359,10 @@ export function buildVraja(mats, { quality = 1 } = {}) {
     herds.push({ kind: i % 3 === 0 ? 'peacock' : 'cow', x, z, n: i % 3 === 0 ? 2 : 4 + (i % 4), r: 10, place: 'vraja' });
   }
 
+  // Flames and embers over the hearths.
+  const fireFx = buildFires(fires);
+  group.add(fireFx);
+
   const forest = new THREE.Group();
   forest.add(woods);
   forest.update = (cam) => { woods.update(cam); hill.update(cam); };
@@ -358,7 +379,7 @@ export function buildVraja(mats, { quality = 1 } = {}) {
 
   const world = {
     group, collider, anchors, detail, forest, bare,
-    places: PLACES, hill, fires, herds, rooms: ROOMS, pools: POOLS, lotus: LOTUS,
+    places: PLACES, hill, fires, setFire: fireFx.setFire, herds, rooms: ROOMS, pools: POOLS, lotus: LOTUS,
     lamps: kit.lamps, glows: kit.glows,
     water: { level: WATER_Y, at: waterAt },
     heightAt, normalAt, landAt, waterAt, groundAt,

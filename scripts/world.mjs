@@ -1,7 +1,7 @@
 // Builds the world's models and textures in Blender and packs them for the web.
 //
 //   npm run world                 everything
-//   npm run world -- parts        only: sheet | parts | village | nature | animals | ground
+//   npm run world -- parts        only: sheet | parts | village | nature | impostors | animals | ground
 //   npm run world -- --pack       repack what is already in .cache/world
 //
 // village, nature and ground use photographed surfaces: run `npm run photos` first.
@@ -10,7 +10,7 @@
 // BLENDER_PYTHON names a Python with bpy installed (pip install bpy).
 
 import { execFile } from 'node:child_process';
-import { copyFileSync, mkdirSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -30,6 +30,12 @@ const only = argv.filter((a) => !a.startsWith('--'));
 const want = (k) => !only.length || only.includes(k);
 const opts = { maxBuffer: 1 << 26 };
 
+// Far trees are photographs of the near ones, so they come after nature.
+const impostors = async () => {
+  const sheet = join(tmp, 'nature_color.png');
+  if (!existsSync(sheet)) await run(python, ['-c', 'import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])', join(out, 'nature_color.webp'), sheet]);
+  await run(python, [join(src, 'impostors.py'), sheet, tmp], { ...opts, cwd: src });
+};
 if (!argv.includes('--pack')) {
   const jobs = {
     sheet: [join(src, 'sheet.py'), tmp],
@@ -60,6 +66,10 @@ const glb = async (name) => {
   await run('npx', ['--yes', GLTF, 'meshopt', join(tmp, `${name}.glb`), join(out, `${name}.glb`), '--quantize-texcoord', '14', '--quantize-position', '14'], opts);
   console.log(`  ${name}.glb ${kb(join(out, `${name}.glb`))} KB`);
 };
+if (!argv.includes('--pack') && (want('impostors') || (want('nature') && !only.length))) {
+  await impostors();
+  console.log('  photographed impostors');
+}
 const work = [];
 if (want('sheet')) {
   work.push(webp('sheet_color', 86), webp('sheet_normal', 88), webp('sheet_surface', 80));
@@ -67,6 +77,10 @@ if (want('sheet')) {
 }
 if (want('nature')) work.push(webp('nature_color', 86), webp('nature_normal', 86), glb('nature'));
 if (want('parts')) work.push(glb('parts'));
+if (want('impostors') || (want('nature') && !only.length)) {
+  work.push(webp('impostor_color', 84));
+  copyFileSync(join(tmp, 'impostors.json'), join(root, 'src', 'world', 'impostors.json'));
+}
 if (want('village')) {
   work.push(webp('village_color', 84), webp('village_normal', 84), webp('village_surface', 80), glb('village'));
   copyFileSync(join(tmp, 'village_tiles.json'), join(root, 'src', 'world', 'village_tiles.json'));

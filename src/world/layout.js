@@ -95,7 +95,9 @@ export const VRINDAVAN = { z: -905, side: -1, back: 38, y: 7.2, pad: 72 };
 export const GOKULA = { z: 470, side: 1, back: 38, y: 6.6, pad: 72 };
 
 /** Kāliya's pool: a deep, dark, nearly round bend off the west bank. */
-export const KALIYA = { x: -64, z: -1660, r: 44, depth: 11 };
+export const KALIYA = { x: -72, z: -1660, r: 85, rz: 1.3, depth: 15 };
+/** How far (x, z) is from the middle of Kāliya's oval pool, in metres across it. */
+export const kaliyaDist = (x, z) => Math.hypot(x - KALIYA.x, (z - KALIYA.z) / KALIYA.rz);
 /** The rāsa sands, by the stream below Vṛndāvana's woods. */
 export const RASA = { z: -1235, side: -1 };
 /** Vṛndāvana's bathing ghāṭ. */

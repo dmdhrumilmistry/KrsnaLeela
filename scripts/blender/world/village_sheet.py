@@ -94,7 +94,7 @@ def tiles(src):
         'beam': (1, 1, 1.4, 1.4, photo(src, 'rough_wood', (1.12, 0.96, 0.80), 1.0, 1.3), 0.35, 0.8),
         'bamboo': (2, 1, 2.0, 2.0, photo(src, 'bamboo_wall', (1.04, 1.0, 0.9), 1.05), 0.3, 0.7),
         'brick': (3, 1, 2.0, 2.0, photo(src, 'red_bricks_04', (1.0, 0.95, 0.92)), 0.4, 0.9),
-        'sandstone': (0, 2, 2.6, 2.6, photo(src, 'red_sandstone_wall', (1.12, 0.94, 0.84), 1.05, 1.05), 0.4, 0.85),
+        'sandstone': (0, 2, 2.6, 2.6, photo(src, 'red_sandstone_wall', (1.12, 0.95, 0.86), 1.3, 0.9), 0.4, 0.85),
         'cloth': (1, 2, 1.0, 1.0, photo(src, 'hessian_230', (1.15, 1.1, 1.0), 1.25, 0.4), 1.0, 0.95),
         'stucco': (2, 2, 2.0, 2.0, photo(src, 'white_stucco', (1, 0.98, 0.95), 1.0, 1.0, 1.6, 2.0), 1.0, 0.8),
         'straw': (3, 2, 1.0, 1.0, photo(src, 'thatch_roof_angled', (1.25, 1.1, 0.78), 1.75, 0.95, 0.9), 0.4, 0.95),
