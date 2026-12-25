@@ -137,7 +137,7 @@ Every release also attaches `KrsnaLeela-android.aab`, an Android App Bundle
 signed with the same release key, ready to upload to the Play Console:
 
 1. In the [Play Console](https://play.google.com/console), create the app with
-   the package name `org.krsnaleela.game`.
+   the package name `io.github.dmdhrumilmistry.krsnaleela`.
 2. Under **App integrity** (app signing), keep **Play App Signing**
    on (Google holds the key that signs what players download). Your release
    key becomes the **upload key**: Play registers it with the first bundle
