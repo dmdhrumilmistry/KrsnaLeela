@@ -1,5 +1,5 @@
 // Fire: the flames and embers over a log fire (the logs and stones are the
-// village sheet's v_logfire, laid by the Kit). Flames are three crossed cards
+// logfire() in village.js, laid by the Kit). Flames are three crossed cards
 // drawn by a little shader, licking and flickering; embers are sparks that
 // rise from the bed and fade. Everything moves on the GPU with one clock.
 

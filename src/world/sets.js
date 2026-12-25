@@ -10,7 +10,7 @@ import { PLACES } from './places.js';
 import { DVARAKA_WALL } from './paving.js';
 import { heightAt } from './terrain.js';
 import { meshSolid } from './solid.js';
-import { leanTo, pot, cart, VC } from './village.js';
+import { leanTo, pot, cart, logfire, VC } from './village.js';
 import { shop } from './city.js';
 import { mansion, gopura, goldenWall, chhatri, torana, PAL, seeded } from './architecture.js';
 import { painted } from '../render/paint.js';
@@ -229,7 +229,7 @@ function cave(k, out, mats, collider) {
   k.site(cx, cz);
   k.push(cx, Y, cz, 0);
   // The fire, a bed of skins, a heap of stones; the jewel on a ledge at the back.
-  k.part('v_logfire', -4, 0, -1.2, 1.1, 1.1, 1.1, { soft: true, tint: C('#c8bcb0') });
+  logfire(k, -4, -1.2, 0.9, C('#c8bcb0'));
   k.box('plaster', C('#8a6a50'), 3.5, 0.05, -4.5, 2.4, 0.1, 1.6, { solid: false });
   k.box('stone', C('#7a6a5a'), 0, 0.6, -8.4, 3, 1.2, 1.2, { topTile: 'stone' });
   k.part('gem', 0, 1.25, -8.4, 0.5, 0.5, 0.5, { tint: C('#ff8a30') });

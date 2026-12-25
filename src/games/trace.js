@@ -53,13 +53,14 @@ export function shapeStrokes(shape) {
       const s1 = [...bez(V(0.25, 0.38), V(0.25, 0.18), V(0.52, 0.18), V(0.52, 0.4)), ...bez(V(0.52, 0.4), V(0.52, 0.54), V(0.3, 0.52), V(0.3, 0.62)), ...bez(V(0.3, 0.62), V(0.3, 0.9), V(0.7, 0.9), V(0.68, 0.66))];
       return [s1, bez(V(0.55, 0.3), V(0.62, 0.12), V(0.85, 0.2), V(0.8, 0.38)), bez(V(0.62, 0.1), V(0.68, 0.2), V(0.82, 0.2), V(0.9, 0.08)), circle(V(0.76, 0.06), 0.018)];
     }
-    default: { // lotus: five pointed petals and a bowl
+    default: { // lotus: five pointed petals and a bowl (all inside the box: the tallest tip at y = 0.04)
       const pts = [];
-      const hs = [0.30, 0.42, 0.58, 0.42, 0.30];
+      const hs = [0.30, 0.44, 0.62, 0.44, 0.30], base = 0.06;
       for (let k = 0; k < 5; k++) {
-        for (let i = 0; i <= 16; i++) {
-          const u = i / 16;
-          pts.push(V(0.1 + (k + u) * 0.16, 0.78 - hs[k] * 1.25 * Math.pow(Math.sin(Math.PI * u), 0.65) * (1 + 0.25 * (1 - Math.abs(2 * u - 1)))));
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24, x = Math.abs(2 * u - 1);
+          const prof = Math.pow(1 - x * x, 0.15) * Math.pow(1 - x, 0.45);
+          pts.push(V(0.1 + (k + u) * 0.16, 0.78 - (base + (hs[k] * 1.2 - base) * prof)));
         }
       }
       pts.push(...bez(V(0.9, 0.78), V(0.8, 0.9), V(0.2, 0.9), V(0.1, 0.78)));
@@ -101,7 +102,7 @@ export default async function trace(ctx, p = {}) {
     let side = 0, dpr = 1, ox = 0, oy = 0;
     const layout = () => {
       const { w, h } = S.size();
-      side = Math.min(w * 0.9, h - 210, 600);
+      side = Math.min(w * 0.9, h - (h < 520 ? 130 : 210), 600);
       side = Math.max(220, side);
       box.style.width = side + 'px'; box.style.height = side + 'px';
       dpr = Math.min(2, window.devicePixelRatio || 1);

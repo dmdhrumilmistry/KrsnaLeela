@@ -5,12 +5,9 @@
 // Extra URL flags: bg=static (draw the scene once, for overlay screenshots),
 // debug=1 (games publish their state on window.__kg for test bots),
 // fast=1 (short result cards), touch=1 (pretend to be a touch device),
-// auto=1 (ctx.autoplay).
+// auto=1 (ctx.autoplay). Esc pauses (as in the game).
 // The mock ctx follows docs/ARCHITECTURE.md ("Minigame contract").
-import '@fontsource/cormorant-garamond/400.css';
-import '@fontsource/cormorant-garamond/400-italic.css';
-import '@fontsource/cormorant-garamond/600.css';
-import '@fontsource/yatra-one/400.css';
+// (the games' fonts come with src/games/kit.js)
 import * as THREE from 'three';
 import { GAMES, WORLD_GAMES } from '../src/games/index.js';
 
@@ -24,7 +21,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
@@ -217,10 +214,20 @@ fetch(`${ASSET}audio/manifest.json`).then((r) => r.json()).then((m) => { manifes
 
 // ------------------------------------------------------------------ ctx
 const layer = document.getElementById('layer');
+// a stand-in for the game's pause menu: Esc (or the games' pause button) pauses, Esc or a tap resumes
+let paused = false;
+const pauseEl = document.createElement('div');
+pauseEl.style.cssText = 'position:fixed;inset:0;z-index:200;display:none;place-items:center;background:#120a14c0;font:600 28px Georgia,serif;color:#ffcf6a;text-align:center';
+pauseEl.innerHTML = '<div>Paused<div style="font-size:17px;color:#f4ead6;margin-top:8px">Esc or tap to resume</div></div>';
+document.body.appendChild(pauseEl);
+const setPaused = (v) => { paused = v; pauseEl.style.display = v ? 'grid' : 'none'; window.__paused = v; };
+pauseEl.addEventListener('pointerdown', () => setPaused(false));
+addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
 const touch = Q.get('touch') === '1' || matchMedia('(pointer: coarse)').matches;
 const ctx = {
   layer, touch, debug: Q.get('debug') === '1', fastResult: Q.get('fast') === '1', autoplay: Q.get('auto') === '1',
   sfx, music,
+  paused: () => paused, pause: () => setPaused(true),
   musicTime: () => (musicEl && !musicEl.paused ? musicEl.currentTime : null),
   musicInfo: (n) => manifest?.music?.[n] || null,
   t: (s) => String(s).replace(/\{name\}/g, 'Gopāla').replace(/\{sakha\}/g, 'Śrīdāmā'),
@@ -244,6 +251,7 @@ window.__ctx = ctx; window.__player = player; window.__world = ctx.world;
 let last = performance.now(), orbit = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (paused) { renderer.render(scene, camera); requestAnimationFrame(frame); return; }
   // player movement
   if (control) {
     let mx = 0, mz = 0;

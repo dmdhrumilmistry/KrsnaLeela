@@ -1,6 +1,13 @@
 // Krsna Leela - shared machinery for the minigames: the overlay stage (vignette,
 // title, HUD chips, intro card, countdown, result flourish), particles, input,
 // a pause-aware frame loop, tweens and sound helpers.
+// The games' own type (the main HUD loads only EB Garamond): Yatra One for
+// titles and numbers, Cormorant Garamond for text. Only the subsets a page
+// uses are downloaded.
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource/cormorant-garamond/600.css';
+import '@fontsource/yatra-one/400.css';
 import './games.css';
 import { icon, installIcons } from './icons.js';
 
@@ -160,15 +167,27 @@ export class Stage {
     this.on(window, 'resize', () => { this.fx.resize(); this.onResize?.(); });
     // keyboard, captured first so the world does not react while a game is open
     this._keyFns = []; this._keyUpFns = [];
+    // (while the game is paused, presses go to the pause menu instead; releases still count)
     this.on(window, 'keydown', (e) => {
-      if (this.dead) return;
+      if (this.dead || this.paused()) return;
       for (const f of this._keyFns) if (f(e)) { e.preventDefault(); e.stopPropagation(); return; }
     }, true);
     this.on(window, 'keyup', (e) => {
       if (this.dead) return;
       for (const f of this._keyUpFns) if (f(e)) { e.preventDefault(); e.stopPropagation(); return; }
     }, true);
+    this._pollPad();
     if (!opts.world) this.on(this.root, 'contextmenu', (e) => e.preventDefault());
+    // A pause button for the overlay games (the HUD's own is hidden under them;
+    // Esc and the gamepad's Start still work as everywhere).
+    const pauseFn = ctx.pause || ctx.leela?.ui?.onPause;
+    if (!opts.world && typeof pauseFn === 'function') {
+      const pb = el('button', 'kg-pausebtn', '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>');
+      pb.setAttribute('aria-label', 'Pause');
+      this.on(pb, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (!this.paused()) { try { pauseFn.call(ctx.leela?.ui); } catch { /* ignore */ } } });
+      this.root.appendChild(pb);
+      this.root.classList.add('has-pause');
+    }
     requestAnimationFrame(() => this.root.classList.add('on'));
   }
 
@@ -183,12 +202,55 @@ export class Stage {
   keyUp(fn) { this._keyUpFns.push(fn); }
   /** Pointer handlers on an element (default: the whole stage). Gives client coordinates. */
   pointer(fns, target = this.root) {
-    if (fns.down) this.on(target, 'pointerdown', (e) => { if (!this.dead) fns.down(e); });
+    if (fns.down) this.on(target, 'pointerdown', (e) => { if (!this.dead && !this.paused()) fns.down(e); });
     if (fns.move) this.on(window, 'pointermove', (e) => { if (!this.dead) fns.move(e); });
     if (fns.up) { this.on(window, 'pointerup', (e) => { if (!this.dead) fns.up(e); }); this.on(window, 'pointercancel', (e) => { if (!this.dead) fns.up(e); }); }
   }
 
   paused() { try { return !!this.ctx.paused?.(); } catch { return false; } }
+
+  /**
+   * A standard gamepad drives the same key handlers: A = Space, X = E (use),
+   * d-pad / left stick / shoulders = arrows. In the world games the pad already
+   * walks the player, so only X (use) is bridged there.
+   */
+  _pollPad() {
+    if (typeof navigator === 'undefined' || !navigator.getGamepads) return;
+    const world = !!this.opts.world;
+    const BTN = world ? { 2: 'KeyE' } : { 0: 'Space', 2: 'KeyE', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 4: 'ArrowLeft', 5: 'ArrowRight', 6: 'ArrowLeft', 7: 'ArrowRight' };
+    const down = new Set();
+    const fake = (code) => ({ code, key: code === 'Space' ? ' ' : code.startsWith('Key') ? code.slice(3).toLowerCase() : code, repeat: false, gamepad: true, target: document.body, preventDefault() {}, stopPropagation() {} });
+    const send = (code, on) => {
+      if (on === down.has(code)) return;
+      if (on) { if (this.paused()) return; down.add(code); for (const f of this._keyFns) if (f(fake(code))) break; }
+      else { down.delete(code); for (const f of this._keyUpFns) if (f(fake(code))) break; }
+    };
+    const step = () => {
+      if (this.dead) return;
+      let pads = [];
+      try { pads = navigator.getGamepads() || []; } catch { /* none */ }
+      const want = new Set();
+      for (const p of pads) {
+        if (!p || !p.connected) continue;
+        this._pad = true;
+        for (const [i, code] of Object.entries(BTN)) { const b = p.buttons[i]; if (b && (b.pressed || b.value > 0.5)) want.add(code); }
+        if (!world) {
+          const x = p.axes[0] || 0, y = p.axes[1] || 0;
+          const was = (c) => down.has(c);
+          if (x < (was('ArrowLeft') ? -0.35 : -0.6)) want.add('ArrowLeft');
+          if (x > (was('ArrowRight') ? 0.35 : 0.6)) want.add('ArrowRight');
+          if (y < (was('ArrowUp') ? -0.35 : -0.6)) want.add('ArrowUp');
+          if (y > (was('ArrowDown') ? 0.35 : 0.6)) want.add('ArrowDown');
+        }
+      }
+      for (const c of [...down]) if (!want.has(c)) send(c, false);
+      for (const c of want) send(c, true);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  /** Is a gamepad in use (for the key hints)? */
+  get pad() { if (this._pad) return true; try { return [...(navigator.getGamepads?.() || [])].some((p) => p && p.connected); } catch { return false; } }
 
   /** Frame loop: fn(dt, t) each frame; return false to stop. Pause-aware. Resolves when stopped. */
   loop(fn) {
@@ -251,7 +313,7 @@ export class Stage {
       <h2></h2><p></p>
       ${line ? `<div class="kg-keys">${line}</div>` : ''}
       <button class="kg-go">${go || (touch ? 'Tap to begin' : 'Begin')}</button>
-      ${touch ? '' : '<div class="kg-keys" style="margin-top:10px;opacity:.7"><span>or press <kbd>Space</kbd></span></div>'}
+      ${touch && !this.pad ? '' : `<div class="kg-keys" style="margin-top:10px;opacity:.7"><span>or press ${touch ? '' : '<kbd>Space</kbd>'}${this.pad ? `${touch ? '' : ' / '}<kbd>A</kbd>` : ''}</span></div>`}
     </div>`;
     card.querySelector('h2').textContent = this.title || 'Play';
     card.querySelector('p').textContent = this.hint;
@@ -304,7 +366,7 @@ export class Stage {
       <h2></h2>
       <div class="kg-rating">${[0, 1, 2].map(() => `<i>${icon('lotus')}</i>`).join('')}</div>
       <p class="sub"></p>
-      <div class="tap">${this.touch ? 'Tap to continue' : 'Click or press Space'}</div>
+      <div class="tap">${this.touch ? 'Tap to continue' : 'Click or press Space'}${this.pad ? ' (or A)' : ''}</div>
     </div>`;
     card.querySelector('h2').textContent = this.t(words);
     card.querySelector('.sub').textContent = this.t(sub);

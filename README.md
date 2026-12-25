@@ -28,6 +28,11 @@ or download it from the [download page](https://dmdhrumilmistry.github.io/KrsnaL
 * **Fifteen small games** from village life: churning, gathering, herding
   calves, the rāsa rhythm dance, the flute-echo game, finding who is hiding,
   sneaking past watchers, dodging hail in the storm, and more.
+* **Every line is spoken.** Each of the fifty-one people of the story has a
+  voice of their own: Kṛṣṇa and the sakhās as children, Mother Yaśodā, the
+  elders, the demons and the devas. The music is calm rāga music on tanpura,
+  bansuri, santoor and soft tabla, with the birds, river, wind and crickets of
+  each place and hour around it.
 * **The Leela Book** holds a plain-language summary of every chapter, your
   journal, your keepsakes and your bonds, with a link to read each chapter at
   [vedabase.io](https://vedabase.io/en/library/sb/10/).
@@ -47,6 +52,8 @@ pieces.
 | The land, villages, Mathurā, trees, animals | Blender with CC0 Poly Haven photo surfaces (`npm run photos`, `npm run world`, `npm run land`) | `public/world/` |
 | Story | 90 chapters, 83 vignettes and the ending (`src/story`), written in the game's own words after SB Canto 10 | |
 | Minigames | `src/games` | |
+| Voices | every line spoken with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0), a voice per person, shaped with pitch, tape speed and reverb (`node scripts/voices/lines.mjs`, then `python scripts/voices/speak.py make` and `index`) | `public/voices/` |
+| Music and ambience | rāga pieces and the sounds of Vraja, synthesized with numpy and scipy (`python scripts/music/compose.py`, `python scripts/music/ambience.py`) | `public/audio/` |
 
 Blender runs headless through the `bpy` Python module
 (`pip install bpy scipy pillow numpy`; set `BLENDER_PYTHON` to that Python).

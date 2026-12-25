@@ -71,8 +71,18 @@ export default async function seek(ctx, p = {}) {
         return !found;
       });
       pr.hide();
-      // reveal
+      // reveal: out they pop, a step beyond the spot (not inside the player)
       const s = spotObjs[hideAt]; s.m.remove(); W.removeDecal(s.ring);
+      {
+        const pp = W.pos();
+        let dx = hp.x - pp.x, dz = hp.z - pp.z; const d = Math.hypot(dx, dz);
+        if (d < 1.3) {
+          if (d < 0.05) { dx = 0; dz = 1; } else { dx /= d; dz /= d; }
+          const v = new THREE.Vector3(pp.x + dx * 1.3, 0, pp.z + dz * 1.3); v.y = W.ground(v.x, v.z);
+          if (hider) W.teleport(hider, v);
+          hp.copy(v);
+        }
+      }
       hide(false);
       try { hider?.fade?.(1, 0.3); } catch { /* ignore */ }
       try { hider?.face?.(W.pos()); hider?.emote?.('heart', 1.4); } catch { /* ignore */ }

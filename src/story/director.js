@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { Stage } from './stage.js';
 import { Game } from './state.js';
 import { chapterModule, vignetteModule, endingModule, chapterRaw, chapterInfo, castOf } from './catalog.js';
-import { preload, displayName } from './figure.js';
+import { preload, displayName, unloadPeople } from './figure.js';
+import { RESIDENTS } from './interlude.js';
 import { PLACES, toWorld } from '../world/places.js';
 import { shoot, pullIn, open, clear, setPeople } from '../game/film.js';
 import { ground } from '../core/ground.js';
@@ -20,6 +21,8 @@ import { clamp, damp, smoothstep } from '../core/math.js';
 const gameMods = import.meta.glob('../games/index.js');
 const loadGames = Object.values(gameMods)[0];
 
+// Who walks the village on a day in Vraja (interlude.js) besides the residents.
+const AMBIENT = ['gopi_c', 'gopa_elder', 'gopi_elder', 'stoka', 'balarama', 'sridama', 'subala'];
 const TIMES = { dawn: 6.6, morning: 8.6, noon: 12.4, afternoon: 15.4, dusk: 18.25, evening: 19.1, night: 22, moonlit: 23.6 };
 /** The old 0..1 day (stage.gd) or a name, as an hour. */
 export function hourOf(t) {
@@ -107,6 +110,9 @@ export class Director {
   }
 
   defaultAmbience(loc, opts) {
+    // The place's sounds by place, hour and weather (src/audio/audio.js); they follow setTime and setMood.
+    const scape = this.audio?.placeAmbience?.(loc, hourOf(opts.time ?? 'morning'), opts.mood ?? '');
+    if (scape) return scape;
     const night = hourOf(opts.time ?? 'morning') > 20.5 || hourOf(opts.time ?? 'morning') < 5.5;
     if (['yamuna', 'kaliya', 'rasa'].includes(loc)) return ['water_loop', night ? 'night_loop' : 'birds_loop'];
     if (loc === 'dvaraka') return ['water_loop'];
@@ -120,6 +126,7 @@ export class Director {
   setTime(t, dur = 2) {
     const h = hourOf(t);
     this.env.light.setHour(h, dur);
+    this.audio?.setHour?.(h); // the land's sounds follow the hour
     return new Promise((r) => (Game.fast() ? r() : after(dur * 1000, r)));
   }
 
@@ -127,6 +134,7 @@ export class Director {
     const to = MOODS[name] ?? MOODS.none;
     const now = this.moodNow();
     this.mood = { name, from: now, to, t: 0, dur: Math.max(0.01, dur) };
+    this.audio?.weather?.(name); // a storm brings the rain bed
   }
   moodNow() {
     const M = this.mood, k = smoothstep(0, 1, Math.min(1, M.t / M.dur));
@@ -204,9 +212,12 @@ export class Director {
   follow(f) { if (f && f === this.player) this.control(this.controlOn); }
 
   /** A shot of one who speaks, chosen by the film grammar. */
-  speaking(fig, text, expr, thought = false) {
+  speaking(fig, text, expr, thought = false, voice = null) {
     for (const f of this.stage.actors) if (f !== fig && f.talking) f.listen(expr);
     if (fig && !fig.freed) fig.speak(text, expr);
+    // The line's recording, if it has one (src/audio/voice.js): the mouth follows its loudness.
+    const act = voice && fig && !fig.freed ? fig.body?.char?.act : null;
+    if (act?.speaking) { act.voice = voice; act.pace = text.length / Math.max(0.5, voice.len); }
     if (this.controlOn || !fig || fig.freed) return;
     if (Game.settings.reduce_motion && this.lines % 3) { this.lines++; return; }
     const other = this.listener(fig);
@@ -292,6 +303,7 @@ export class Director {
       this.cam.cut = true;
       this.hud.film(false);
       this.hud.showHud(true);
+      if (!Game.autoplay) this.hud.controlsHint();
     } else {
       const was = this.controlOn;
       if (p) p.motor = null;
@@ -384,6 +396,7 @@ export class Director {
       audioOut: this.audio?.sfxBus ?? undefined,
       t: (s) => leela._fmt(s),
       paused: () => !!this.env.isPaused?.(),
+      pause: () => this.hud.onPause?.(),
       musicInfo: (n) => this.audio?.musicInfo?.(n),
       musicTime: () => this.audio?.musicTime?.(),
       fastResult: Game.fast(),
@@ -407,7 +420,10 @@ export class Director {
           return { remove: () => m.remove(), get pos() { return m.pos; } };
         },
         onUpdate: (fn) => { this.updaters.add(fn); return () => this.updaters.delete(fn); },
-        heightAt: (x, z) => ground.floor(x, z),
+        // (games worker) The ground a person standing there would find: floors and
+        // steps near the player's level, never a roof top (calves were spawned on
+        // roofs, gather beacons and rings floated on them).
+        heightAt: (x, z) => { const t = ground.heightAt(x, z); return ground.floor(x, z, Math.max(t, leela.player?.global_position?.y ?? t) + 1.5); },
         camera: this.env.camera,
         figuresNear: (pos, r) => this.stage.near(pos, r),
         shake: (a) => this.shake(a ?? 0.3),
@@ -513,8 +529,18 @@ export class Director {
     const mod = await chapterModule(n);
     if (!mod) { console.warn('No chapter', n); return false; }
     this.hud.setTag(`10.${n}`);
+    // The people met long ago leave the graphics card; this chapter's, the next's and the village's stay.
+    try {
+      const next = n < 90 ? String((await chapterRaw(n + 1)) ?? '') : '';
+      const era = (c) => RESIDENTS[Game.era(c)] ?? RESIDENTS.vrindavan;
+      const village = [...Object.values(era(n)), ...Object.values(era(n + 1))].map((r) => r[0]);
+      const keep = [...castOf(String(mod.default)), ...castOf(next), ...village, ...AMBIENT, Game.player_rig()];
+      const gone = await unloadPeople(keep, this.env.scene);
+      if (gone && Game.autoplay) console.info(`(let go of ${gone} people's models)`);
+    } catch (e) { console.warn('unload:', e); }
     // The people of the chapter, before it begins (a little while at most: the rest come as they are ready).
     const cast = this.castFor(n, String(mod.default));
+    this.audio?.voice?.preloadChapter(n); // its first spoken lines, with its people
     if (!Game.fast() || Game.stills) {
       let slow = setTimeout(() => this.hud.busy('The people of Vraja are gathering…'), 700);
       await Promise.race([cast, new Promise((r) => setTimeout(r, Game.stills ? 180000 : 25000))]);
@@ -565,6 +591,17 @@ export class Director {
   async runEnding() {
     const mod = await endingModule();
     if (mod) await this.runScript(new mod.default(), 90);
+    // And the closing credits over the evening in Vraja.
+    await this.hud.credits([
+      ['The story', 'Śrīmad-Bhāgavatam, the Tenth Canto: its ninety chapters,', "told in the game's own words, as lived by a child of Vraja", 'Read it in full at vedabase.io'],
+      [Game.g('The gopa', 'The gopī'), Game.player_name(), `${Game.day} days in Vraja · ${Game.journal.length} memories · ${Game.keepsakes.length} keepsakes`],
+      ['The people', "MakeHuman's CC0 body and CMU motion capture,", 'dressed and animated in Blender'],
+      ['The land of Vraja', 'Gokula, Vṛndāvana, the Yamunā, Govardhana and Mathurā,', 'built in Blender with CC0 Poly Haven surfaces'],
+      ['The engine', 'three.js and Vite,', "grown from the author's Rāmāyaṇa game, Sundara"],
+      ['Voices and music', 'Every voice spoken with Kokoro-82M (Apache-2.0),', 'shaped for each person of Vraja; the rāgas, drums and sounds of the land', 'synthesized for the game'],
+      ['Letters', 'EB Garamond, Cormorant Garamond, Yatra One', 'and Tiro Devanagari Sanskrit (SIL Open Font License)'],
+      ['With gratitude', 'to Śukadeva Gosvāmī, who told it,', 'and to all who keep telling it'],
+    ]);
   }
 
   // ======================================================================== every frame

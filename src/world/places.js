@@ -14,6 +14,7 @@
 // `resolveMark(id, at, groundAt)` does all of this, including "mark+dx,dz".
 
 import * as THREE from 'three';
+import { ground } from '../core/ground.js';
 import { WATER_Y, VRINDAVAN, GOKULA, KALIYA, RASA, GHAT, PASTURE, GOVARDHANA, TALAVANA, FOREST, MATHURA,
   DVARAKA, KURUKSHETRA, BATTLEFIELD, HEAVEN, CAVE, HALL, PADS, bankPoint, riverDir } from './layout.js';
 
@@ -39,7 +40,8 @@ const VILLAGE = {
   pen_gate: V(17, 0, 4.8), twin_trees: V(9.0, 0, -3.4), gate: V(22.5, 0, 6.8),
   path_west: V(-21, 0, 7), path_east: V(21, 0, 7), yard_left: V(-8.4, 0, 2.6),
   yard_right: V(5, 0, 2.2), front: V(0, 0, 7.4), riverside: V(-3, 0, -21),
-  neighbour: V(6.2, 0, -9.6), neighbour2: V(15.5, 0, -10.8),
+  // (neighbour: in the lane before her veranda, not under its eave.)
+  neighbour: V(6.2, 0, -8.1), neighbour2: V(15.5, 0, -10.8),
   left: V(-12, 0, 5.5), right: V(12, 0, 5.5), back: V(0, 0, -6),
   // Yaśodā's storeroom inside Nanda's house, through its door: the butter hung high in slings.
   storeroom: V(-6, 0, -10.0), storeroom_door: V(-6, 0, -7.2), sikya: V(-6.8, 2.1, -10.7), sikya_low: V(-5.2, 1.9, -10.7),
@@ -213,10 +215,26 @@ export function resolveMark(id, at, groundAt = null, out = new THREE.Vector3()) 
   const dx = m && m[2] ? parseFloat(m[2]) : 0, dz = m && m[3] ? parseFloat(m[3]) : 0;
   toWorld(place, mk.x + dx, mk.y, mk.z + dz, out);
   if (mk.y === 0 && groundAt) {
-    const g = groundAt(out.x, out.z, place.origin.y + 2.2);
+    const g = standOn(groundAt, out.x, out.z, place.origin.y + 2.2);
     if (Number.isFinite(g) && Math.abs(g - place.origin.y) < 30) out.y = g;
   }
   return out;
+}
+
+/**
+ * What one would stand on at (x, z) coming down from y: a step, a platform, a
+ * dais, but never a roof, an eave or an awning with room to stand under it
+ * (nobody is set down on a veranda's thatch).
+ */
+export function standOn(groundAt, x, z, y) {
+  let g = groundAt(x, z, y);
+  const C = ground.collider;
+  for (let i = 0; i < 4 && Number.isFinite(g); i++) {
+    const below = groundAt(x, z, g - 0.3);
+    if (!(g - below > 1.5) || C.within(x, g - 0.45, z) || C.within(x, g - 1.0, z)) break;
+    g = below;
+  }
+  return g;
 }
 
 /** Every location id, as the scripts name them. */

@@ -112,7 +112,8 @@ export class Interlude extends Leela {
         for (let i = 1; ; i = (i + 1) % route.length) {
           await this.wait(4 + Math.random() * 7);
           if (f.freed || this.ended) return;
-          if (this.d.controlOn || Math.random() < 0.5) await f.walk_to(route[i]);
+          // Only while you walk about: during a scene they hold still and stay out of the shot.
+          if (this.d.controlOn) await f.walk_to(route[i]);
           if (f.freed) return;
           f.state = state;
         }

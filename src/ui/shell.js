@@ -79,7 +79,8 @@ export class Shell {
 
   // ------------------------------------------------------------ panels
   open(html, onClose) {
-    this.close(true);
+    // (One panel opened over another replaces it: the old one's onClose is not called.)
+    this.close(true, true);
     const w = h('div', 'panel-wrap');
     const p = h('div', 'panel', html);
     w.appendChild(p);
@@ -90,14 +91,15 @@ export class Shell {
     w.addEventListener('pointerdown', (e) => { if (e.target === w && onClose) this.close(); });
     return p;
   }
-  close(quiet = false) {
+  /** Close the panel. dismiss: close it without its onClose (it is being replaced, or play resumes). */
+  close(quiet = false, dismiss = false) {
     const P = this.panel;
     if (!P) return;
     this.panel = null;
     P.w.classList.remove('show');
     setTimeout(() => P.w.remove(), 350);
     if (!quiet) this.hooks.sfx?.('ui_close');
-    P.onClose?.();
+    if (!dismiss) P.onClose?.();
   }
   get open_() { return !!this.panel; }
 
@@ -126,7 +128,19 @@ export class Shell {
     };
     input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') p.querySelector('[data-a=go]').click(); });
     p.querySelector('[data-a=back]').onclick = () => this.close();
-    p.querySelector('[data-a=go]').onclick = () => {
+    // A life already lived here is not let go at one press: the first asks.
+    let old = null;
+    try { old = Game.has_save() ? JSON.parse(localStorage.getItem('krsnaleela.save')) : null; } catch { old = null; }
+    let sure = !old;
+    p.querySelector('[data-a=go]').onclick = (e) => {
+      if (!sure) {
+        sure = true;
+        e.currentTarget.textContent = 'Yes, begin again';
+        const w = h('div', 'sub warn', `This lets go of the life of ${rich(old.profile?.name || 'your last child of Vraja')} (Day ${Number(old.day) || 1}). Press again to begin anew.`);
+        p.querySelector('.row').before(w);
+        this.click();
+        return;
+      }
       const name = input.value.trim().replace(/[\u2013\u2014]/g, '-') || NAMES[role][0];
       this.close(true);
       this.hooks.newGame({ name, role });
@@ -134,25 +148,25 @@ export class Shell {
     setTimeout(() => { if (!matchMedia('(pointer: coarse)').matches) input.focus(); }, 300);
   }
 
-  /** The chapter list. fromTitle: replaying from the title (any unlocked chapter). */
-  chapters(fromTitle = false) {
+  /** The chapter list. fromTitle: replaying from the title (any unlocked chapter). back: what closing returns to. */
+  chapters(fromTitle = false, back = null) {
     const all = new URLSearchParams(location.search).has('all');
     if (fromTitle && Game.has_save()) Game.load_game();
-    const p = this.open(`<button class="icon-btn close">✕</button><h2>The Tenth Canto</h2><div class="sub">Ninety chapters. Lived ones can be played again.</div><div class="grid90"></div>`, () => {});
+    const p = this.open(`<button class="icon-btn close">✕</button><h2>The Tenth Canto</h2><div class="sub">Ninety chapters. Lived ones can be played again; the rest open as you live them.</div><div class="grid90"></div>`, () => back?.());
     p.querySelector('.close').onclick = () => this.close();
     const g = p.querySelector('.grid90');
     for (let n = 1; n <= CHAPTER_COUNT; n++) {
       const b = h('button', 'ch' + (Game.completed.includes(n) ? ' done' : ''), `<div class="n">10.${n}</div><div class="t">${rich(chapterTitle(n))}</div>`);
       b.disabled = !(all || Game.is_unlocked(n));
       b.title = CHAPTERS[n]?.summary ?? '';
-      b.onclick = () => { this.close(true); this.hooks.playChapter(n); };
+      b.onclick = () => { this.close(true, true); this.hooks.playChapter(n); };
       g.appendChild(b);
     }
   }
 
-  book(tab = 'bonds') {
+  book(tab = 'bonds', back = null) {
     const p = this.open(`<button class="icon-btn close">✕</button><h2>The Leela Book</h2><div class="sub">${rich(Game.player_name())}, ${Game.g('gopa', 'gopī')} of Vraja · Day ${Game.day}</div>
-      <div class="tabs"><button class="tab" data-t="bonds">Bonds</button><button class="tab" data-t="journal">Journal</button><button class="tab" data-t="keeps">Keepsakes</button><button class="tab" data-t="chapters">Chapters</button></div><div class="body"></div>`, () => this.hooks.resume?.());
+      <div class="tabs"><button class="tab" data-t="bonds">Bonds</button><button class="tab" data-t="journal">Journal</button><button class="tab" data-t="keeps">Keepsakes</button><button class="tab" data-t="chapters">Chapters</button></div><div class="body"></div>`, () => (back ? back() : this.hooks.resume?.()));
     p.querySelector('.close').onclick = () => this.close();
     const body = p.querySelector('.body');
     const show = (t) => {
@@ -198,29 +212,33 @@ export class Shell {
         <button class="btn" data-a="title">Save and return to title</button>
       </div>`, () => this.hooks.resume?.());
     p.querySelector('[data-a=resume]').onclick = () => this.close();
-    p.querySelector('[data-a=book]').onclick = () => this.book();
-    p.querySelector('[data-a=chapters]').onclick = () => this.chapters();
-    p.querySelector('[data-a=settings]').onclick = () => this.settings(true);
-    p.querySelector('[data-a=title]').onclick = () => { this.close(true); this.hooks.toTitle(); };
+    // Each page opened from here comes back here when it is closed; play stays paused under it.
+    const back = () => this.pause();
+    p.querySelector('[data-a=book]').onclick = () => this.book('bonds', back);
+    p.querySelector('[data-a=chapters]').onclick = () => this.chapters(false, back);
+    p.querySelector('[data-a=settings]').onclick = () => this.settings(true, back);
+    p.querySelector('[data-a=title]').onclick = () => { this.close(true, true); this.hooks.toTitle(); };
   }
 
-  settings(inGame = false) {
+  settings(inGame = false, back = null) {
     const S = Game.settings;
     const p = this.open(`<button class="icon-btn close">✕</button><h2>Settings</h2><div class="sub">Changes are kept on this device.</div>
       <div class="set">
         <label>Graphics</label><select data-k="quality"><option value="auto">Automatic</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (phones)</option></select>
         <label>Music</label><input type="range" min="0" max="1" step="0.05" data-k="music">
         <label>Sound</label><input type="range" min="0" max="1" step="0.05" data-k="sfx">
+        <label>Voices</label><input type="range" min="0" max="1" step="0.05" data-k="voice_vol">
+        <label>Spoken lines</label><input type="checkbox" data-k="voice">
         <label>Text speed</label><input type="range" min="0.5" max="2.5" step="0.1" data-k="text_speed">
         <label>Look speed</label><input type="range" min="0.3" max="2.5" step="0.05" data-k="look">
         <label>Invert look up and down</label><input type="checkbox" data-k="invert">
         <label>Dialogue goes on by itself</label><input type="checkbox" data-k="auto">
         <label>Reduce motion</label><input type="checkbox" data-k="reduce_motion">
       </div>
-      <div class="row"><button class="btn" data-a="done">Done</button></div>`, () => { if (inGame) this.hooks.resume?.(); });
+      <div class="row"><button class="btn" data-a="done">Done</button></div>`, () => { if (back) back(); else if (inGame) this.hooks.resume?.(); });
     for (const el of p.querySelectorAll('[data-k]')) {
       const k = el.dataset.k;
-      if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k] ?? '';
+      if (el.type === 'checkbox') el.checked = k === 'voice' ? S[k] !== false : !!S[k]; else el.value = S[k] ?? (k === 'voice_vol' ? 1 : ''); // voices: on, full, unless set
       el.addEventListener('input', () => {
         S[k] = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : Number(el.value);
         Game.save_settings();

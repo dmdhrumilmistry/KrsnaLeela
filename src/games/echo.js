@@ -24,7 +24,7 @@ export default async function echo(ctx, p = {}) {
     dots.style.bottom = 'max(14px, env(safe-area-inset-bottom))';
     const keysTxt = ['1', '2', '3', '4'];
     const pads = POS.map(([x, y], i) => {
-      const pad = el('div', 'kg-pad', `<div class="glow" style="background:radial-gradient(circle, ${GLOW[i]}ee, ${GLOW[i]}55 45%, transparent 70%)"></div><div class="leaf" style="--c1:${LEAF[i][0]};--c2:${LEAF[i][1]}"></div><div class="flower" ${i === 3 ? 'style="filter:hue-rotate(200deg) saturate(1.2) drop-shadow(0 6px 6px #0008)"' : ''}>${icon(FLOWERS[i])}</div><div class="num">${S.touch ? '' : keysTxt[i]}</div>`);
+      const pad = el('div', 'kg-pad', `<div class="glow" style="background:radial-gradient(circle, ${GLOW[i]}ee, ${GLOW[i]}55 45%, transparent 70%)"></div><div class="leaf" style="--c1:${LEAF[i][0]};--c2:${LEAF[i][1]}"></div><div class="flower" ${i === 3 ? 'style="filter:hue-rotate(200deg) saturate(1.2) drop-shadow(0 6px 6px #0008)"' : ''}>${icon(FLOWERS[i])}</div><div class="num${y > 60 ? ' side' : ''}">${S.touch ? '' : keysTxt[i]}</div>`);
       pad.style.left = x + '%'; pad.style.top = y + '%';
       pond.appendChild(pad);
       return pad;
@@ -40,7 +40,7 @@ export default async function echo(ctx, p = {}) {
       S.fx.burst(c.x, c.y, { kind: 'ring', speed: 220, colors: [GLOW[i]] });
       S.fx.burst(c.x, c.y, { kind: 'spark', count: 6, speed: 180, colors: [GLOW[i], '#fff6c8'] });
     };
-    let accept = false, waiter = null;
+    let accept = false, waiter = null, hintTok = null;
     const press = (i) => {
       if (!accept) return;
       light(i);
@@ -71,7 +71,16 @@ export default async function echo(ctx, p = {}) {
       S.say('Your turn!', '', 0);
       accept = true;
       for (let k = 0; k < seq.length; k++) {
+        // stuck? after a quiet while the next pad glows (no sound) to help a little one along
+        const tok = {}; hintTok = tok;
+        (async () => {
+          await S.wait(k === 0 ? 8 : 6);
+          if (hintTok !== tok || !accept || S.dead) return;
+          const h = pads[seq[k]]; h.classList.remove('lit'); void h.offsetWidth; h.classList.add('lit');
+          S.say('This one...', 'soft', 0);
+        })();
         const i = await nextPress();
+        hintTok = null;
         if (S.dead) return false;
         if (i !== seq[k]) {
           accept = false;
@@ -85,17 +94,19 @@ export default async function echo(ctx, p = {}) {
       return true;
     };
 
-    let cleared = 0;
+    let cleared = 0, lastOk = true;
     for (let r = 0; r < rounds; r++) {
-      seq.push(randi(4));
+      // the tune grows by a note after a success; after a miss it stays as long (a fresh last note)
+      if (lastOk || !seq.length) seq.push(randi(4)); else seq[seq.length - 1] = randi(4);
       dots.querySelectorAll('i').forEach((d, k) => { d.classList.toggle('now', k === r); });
       let ok = false;
       for (let attempt = 0; attempt < 2 && !ok; attempt++) {
         await listen();
         ok = await repeat();
         if (S.dead) return { score: 0, rounds: cleared, won: false };
-        if (!ok) { S.say(attempt === 0 ? 'Almost! Listen once more...' : 'Never mind - on we go!', 'soft', 0); await S.wait(1.1); }
+        if (!ok) { S.say(attempt === 0 ? 'Almost! Listen once more...' : 'Never mind - here is a new one!', 'soft', 0); await S.wait(1.1); }
       }
+      lastOk = ok;
       if (ok) {
         cleared++;
         dots.querySelectorAll('i')[r].classList.add('on');

@@ -53,6 +53,8 @@ export default async function offer(ctx, p = {}) {
         S.sfx('miss', 0.35);
         c.el.classList.remove('no'); void c.el.offsetWidth; c.el.classList.add('no');
         S.say(NO[(wrong - 1) % NO.length], 'soft', 1.8);
+        // a little help after a few misses: the fitting ones glow softly
+        if (wrong >= 3) cards.forEach((k) => k.el.classList.toggle('hint', !!k.it.good && !k.el.classList.contains('chosen')));
       }
     };
     const avail = () => cards.filter((c) => !c.el.classList.contains('chosen'));
@@ -68,7 +70,7 @@ export default async function offer(ctx, p = {}) {
     S.keyDown((e) => {
       if (['ArrowLeft', 'ArrowUp', 'KeyA', 'KeyW'].includes(e.code)) { moveFocus(-1); S.sfx('ui_hover', 0.3); return true; }
       if (['ArrowRight', 'ArrowDown', 'KeyD', 'KeyS', 'Tab'].includes(e.code)) { moveFocus(1); S.sfx('ui_hover', 0.3); return true; }
-      if (isAction(e)) { if (!e.repeat && focus >= 0) choose(cards[focus]); return true; }
+      if (isAction(e)) { if (e.repeat) return true; if (focus < 0) { moveFocus(1); S.sfx('ui_hover', 0.3); } else choose(cards[focus]); return true; }
       return false;
     });
     S.expose({ game: 'offer', cards: cards.map((c) => ({ good: !!c.it.good, pick: () => choose(c) })) });

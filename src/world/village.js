@@ -311,13 +311,38 @@ function mortar(k, x, z) {
   k.solidCyl(x, 0, z, 0.3, 0.62);
 }
 
+/**
+ * An open log fire at local (x, z), `s` its size (1: a ring of stones about
+ * two metres across): the ash bed, the stones, and round logs leaning
+ * together with two more laid by. The flames are fire.js's.
+ */
+export function logfire(k, x, z, s = 1, stone = VC.stone) {
+  k.blob('soot', C('#a09080'), x, 0.0, z, 1.7 * s, 0.07 * s, 1.7 * s, { rough: 0.08, seed: 3 });
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.2 * Math.sin(i * 7.3);
+    const r = 0.9 * s, w = (0.3 + 0.08 * Math.sin(i * 3.7)) * s;
+    k.blob('sandstone', stone, x + Math.cos(a) * r, 0.07 * s, z + Math.sin(a) * r, w, w * 0.62, w * 0.8, { seed: i * 1.9 + x, yaw: -a });
+  }
+  // The leaning logs, charred toward their tops.
+  const char = C('#6a5040'), logs = 6;
+  for (let i = 0; i < logs; i++) {
+    const a = (i / logs) * Math.PI * 2 + 0.3, tilt = 0.92 + 0.08 * Math.sin(i * 2.9), len = (0.98 + 0.08 * Math.cos(i * 1.7)) * s;
+    const c = (len / 2) * Math.cos(tilt) * 0.92;
+    k.log('beam', i % 2 ? char : VC.post, x + Math.cos(a) * c, (len / 2) * Math.sin(tilt) + 0.03 * s, z + Math.sin(a) * c, len, 0.055 * s, { yaw: Math.PI - a, tilt, seed: i + 2, sides: 9, solid: false, taper: 0.75 });
+  }
+  // Two more for later, laid by the stones.
+  k.log('beam', VC.post, x + 1.25 * s, 0.07 * s, z - 0.55 * s, 0.9 * s, 0.07 * s, { yaw: 0.4, seed: 9, sides: 10, solid: false });
+  k.log('beam', VC.post, x + 1.32 * s, 0.07 * s, z - 0.3 * s, 0.8 * s, 0.065 * s, { yaw: 0.25, seed: 4, sides: 10, solid: false });
+}
+
 /** The village hearth under the banyan: a ring of stones, logs to sit on, reed mats. */
 export function hearth(k, x, z, seats) {
-  // The stones, the ash bed and the logs (the flames are fire.js's).
-  k.part('v_logfire', x, 0, z, 1.2, 1.2, 1.2, { soft: true, tint: VC.stone });
+  logfire(k, x, z, 1.1);
   for (const [sx, sz, a] of seats) {
     k.push(sx, 0, sz, a);
-    k.box('beam', VC.post, 0, 0.22, 0, 1.7, 0.36, 0.36, { bay: 1.4 });
+    // A round log to sit on (sawn, its bark worn smooth where people sit).
+    k.log('beam', VC.post, 0, 0.19, 0, 1.75, 0.19, { seed: sx * 3.1 + sz });
     k.part('v_mat', 0, 0.01, 0.75, 1, 1, 1, { yaw: Math.PI / 2, soft: true });
     k.pop();
   }
