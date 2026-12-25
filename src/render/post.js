@@ -283,9 +283,11 @@ export class Post {
         col = mix(vec3(lm), col, uSat);
         col = col * uGrade + uLift * (1. - lm);
         // A told story, remembered: soft, warm and pale at the edges.
+        // (By night it is remembered in moonlight: silver-blue and dim at the edges, not a pale fog.)
         if (uVision > .001) {
-          vec3 sep = vec3(lm) * vec3(1.08, .95, .74) + vec3(.05, .035, .01);
-          col = mix(col, mix(col, sep, .55) * (1. - edgeK * .9) + vec3(1., .9, .7) * edgeK * .55, uVision);
+          vec3 sep = vec3(lm) * mix(vec3(1.08, .95, .74), vec3(.84, .93, 1.12), uNight) + mix(vec3(.05, .035, .01), vec3(.006, .01, .022), uNight);
+          vec3 rim = mix(vec3(1., .9, .7) * .55, vec3(.36, .42, .6) * .3, uNight);
+          col = mix(col, mix(col, sep, mix(.55, .4, uNight)) * (1. - edgeK * .9) + rim * edgeK, uVision);
         }
         col += uFlashColor * uFlash;
         col *= 1. - uFade;

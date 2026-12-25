@@ -89,7 +89,7 @@ const hud = new Hud(uiRoot);
 const shell = new Shell(uiRoot, {
   newGame: (profile) => newGame(profile),
   continueGame: () => continueGame(),
-  playChapter: (n) => { shell.hideTitle(); journey(n, { once: false }); },
+  playChapter: (n) => playChapter(n),
   toTitle: () => toTitle(),
   settingsChanged: (k) => settingsChanged(k),
   resume: () => setPaused(false),
@@ -147,8 +147,11 @@ async function boot() {
   sun.shadow.normalBias = 0.04;
   const sc = sun.shadow.camera;
   sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 900;
-  scene.add(hemi, sun, sun.target);
-  g.lights = { hemi, sun };
+  // By night a soft moonlit fill from the side of the lens, so that faces are
+  // seen in the dark as the eye sees them (it lights nothing by day).
+  const fill = new THREE.PointLight(0xa9bbec, 0, 36, 1);
+  scene.add(hemi, sun, sun.target, fill);
+  g.lights = { hemi, sun, fill };
   g.far = new FarShade(scene, Qs.wide);
   g.clouds = new Clouds(renderer, qualityName === 'low' ? 640 : 1024, qualityName === 'low' ? 22 : 40);
 
@@ -188,7 +191,9 @@ async function boot() {
     shell,
     isPaused: () => g.paused,
   });
-  hud.onBook = () => { if (g.playing) { setPaused(true, true); shell.book(); } };
+  hud.onBook = () => { if (g.playing) { hud.bigMap(false); setPaused(true, true); shell.book(); } };
+  hud.onMap = () => { if (g.playing && !g.paused && g.director.controlOn) hud.bigMap(!hud.bigMapOn); };
+  hud.mapInfo = { bounds: MAP, paint: () => paintVraja(world), labels: Object.entries(MAP_NAMES).map(([id, name]) => ({ name, x: PLACES[id].origin.x, z: PLACES[id].origin.z, below: id === 'yamuna' })) };
   hud.onPause = () => { if (g.playing) setPaused(true); };
   clock.paused = () => !!g.paused;
   hud.onAdvance = () => g.audio.sfx('ui_click', 0.25);
@@ -296,6 +301,35 @@ function mapDrawer(world) {
 }
 void WORLD;
 
+// The large map: Vraja from Govardhana to Mathurā, north up.
+const MAP = { x0: -1500, x1: 700, z0: -2050, z1: 1600 };
+const MAP_NAMES = { gokula: 'Gokula', vrindavan: 'Vṛndāvana', yamuna: 'The ghāṭ', kaliya: "Kāliya's lake", pasture: 'The pastures', govardhana: 'Govardhana', talavana: 'Tālavana', rasa: 'The rāsa grove', forest: 'The deep forest', mathura: 'Mathurā' };
+function paintVraja(world) {
+  const mpp = 5, W = Math.round((MAP.x1 - MAP.x0) / mpp), H = Math.round((MAP.z1 - MAP.z0) / mpp);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(W, H), d = img.data;
+  const hex = (s) => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  const WATER = hex('#2f6470'), PATH = hex('#9a7a4e'), ROCK = hex('#7d6c58'), HIGH = hex('#5b7230'), LOW = hex('#4f6c2b');
+  let prev = new Float32Array(W);
+  for (let j = 0; j < H; j++) {
+    const z = MAP.z0 + (j + 0.5) * mpp, row = new Float32Array(W);
+    for (let i = 0; i < W; i++) {
+      const x = MAP.x0 + (i + 0.5) * mpp, h = world.heightAt(x, z);
+      row[i] = h;
+      const wet = world.waterAt(x, z) > h;
+      const col = wet ? WATER : pathAt(x, z) > 0.4 ? PATH : h > 25 ? ROCK : h > 8 ? HIGH : LOW;
+      // Light from the north-west.
+      const shade = wet ? 1 : clamp(1 + ((i ? row[i - 1] : h) - h + (j ? prev[i] : h) - h) * 0.12, 0.7, 1.25);
+      const o = (j * W + i) * 4;
+      d[o] = col[0] * shade; d[o + 1] = col[1] * shade; d[o + 2] = col[2] * shade; d[o + 3] = 255;
+    }
+    prev = row;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
 // ------------------------------------------------------------------ light
 function setHour(h, dur = 2) {
   g.hourTarget = h;
@@ -309,9 +343,13 @@ function applyLight() {
   hemi.color.copy(lighting.hemiSky);
   hemi.groundColor.copy(lighting.hemiGround);
   hemi.intensity = lighting.ambient * Math.PI * 0.55;
+  // Moonlight is blue and wide: the night sky gives more light than its dark colour says.
+  const n = U.uNight.value;
+  if (n > 0) { hemi.color.lerp(MOON_SKY, 0.5 * n); hemi.intensity *= 1 + 0.45 * n; }
   sun.color.copy(lighting.keyColor);
-  sun.intensity = Math.PI * 0.46;
+  sun.intensity = Math.PI * 0.46 * (1 + 0.35 * n);
 }
+const MOON_SKY = new THREE.Color(0.2, 0.25, 0.42);
 
 const night = () => U.uNight.value;
 const exposure = () => 0.62 + 0.16 * smoothstep(-0.05, 0.5, U.uSunDir.value.y) + 0.55 * night();
@@ -385,7 +423,7 @@ function setPaused(v, silent = false) {
   g.paused = v;
   g.audio?.setDuck(v ? 0.5 : 1);
   if (v && !silent) shell.pause();
-  if (!v) shell.close(true);
+  if (!v) { shell.close(true, true); hud.bigMap(false); }
   if (v && document.pointerLockElement) document.exitPointerLock?.();
 }
 
@@ -398,7 +436,7 @@ function start() {
   const quick = ch || params.has('vignette') || params.has('interlude') || params.has('ending');
   if (quick) {
     Game.reset();
-    Game.profile = { name: params.get('name') || (params.has('gopi') ? 'Lalitā' : 'Madhu'), role: params.has('gopi') ? 'gopi' : 'gopa' };
+    Game.profile = { name: params.get('name') || (params.has('gopi') ? 'Kamalā' : 'Madhu'), role: params.has('gopi') ? 'gopi' : 'gopa' };
     if (params.has('all')) Game.next_chapter = 90;
     if (ch) journey(ch, { once: Game.autoplay || params.has('once') });
     else if (params.has('vignette')) {
@@ -410,6 +448,10 @@ function start() {
     g.playing = true;
     return;
   }
+  // A chapter chosen from the pause menu: the page was reloaded to begin it cleanly.
+  const asked = Number(sessionStorage.getItem('krsnaleela.play'));
+  sessionStorage.removeItem('krsnaleela.play');
+  if (asked && Game.load_game()) { playChapter(asked); return; }
   shell.title();
   titleTableau();
   // While the title shows, the people of the first chapter to be played gather quietly.
@@ -435,6 +477,21 @@ function newGame(profile) {
   journey(1);
 }
 
+/**
+ * A chapter chosen from the list. In play, the page is reloaded to begin it
+ * cleanly. A chapter already lived is played again by itself (the life saved
+ * is not changed by it) and then it is back to the title; the next chapter
+ * to live goes on with the journey.
+ */
+function playChapter(n) {
+  if (g.playing) { sessionStorage.setItem('krsnaleela.play', String(n)); toTitle(); return; }
+  if (!Game.has_save() || !Game.load_game()) { shell.creator(); return; }
+  shell.hideTitle();
+  preload([Game.player_rig()]);
+  const replay = Game.completed.includes(n) && n < Game.next_chapter;
+  journey(n, { replay });
+}
+
 function continueGame() {
   if (!Game.load_game()) return newGame({ name: '', role: 'gopa' });
   shell.hideTitle();
@@ -457,10 +514,20 @@ async function toTitle() {
 }
 
 /** Play from chapter n on: each chapter, then a day in Vraja, then the next. */
-async function journey(n, { once = false } = {}) {
+async function journey(n, { once = false, replay = false } = {}) {
   g.playing = true;
   g.abort = false;
   hud.showHud(true);
+  if (replay) {
+    // Lived once already: played again for its own sake, and the saved life is kept as it was.
+    const saved = localStorage.getItem('krsnaleela.save');
+    await g.director.runChapter(n);
+    if (n === 90 && !g.abort) await g.director.runEnding();
+    if (saved) localStorage.setItem('krsnaleela.save', saved);
+    finished();
+    if (!g.abort) setTimeout(() => location.reload(), 1500);
+    return;
+  }
   for (let c = n; c <= 90 && !g.abort; c++) {
     const ok = await g.director.runChapter(c);
     if (!ok) continue;
@@ -493,7 +560,19 @@ function frame(now) {
   U.uTime.value += dt;
   const I = g.input;
   I.poll(dt);
-  if (I.pressed.pause && g.playing) setPaused(!g.paused);
+  if (I.padEdge.size) hud.pad(I.padEdge);
+  if (I.pressed.pause && g.playing) {
+    // Escape closes the map first; otherwise it pauses (or resumes).
+    if (hud.bigMapOn) hud.bigMap(false);
+    else setPaused(!g.paused);
+  }
+  if (g.playing && !g.paused) {
+    if (I.pressed.book) hud.onBook?.();
+    if (I.pressed.map) {
+      if (hud.bigMapOn || g.director.controlOn) hud.bigMap(!hud.bigMapOn, g.world);
+      else hud.toast('map', 'The map opens when you are free to walk.', 2);
+    }
+  }
   if (!g.paused) tick(dt);
   // Automated fast runs draw only now and then, so the story is not held up by the picture.
   if (!Game.fast() || now - (g.drawn ?? 0) > 5000) { g.drawn = now; render(dt); }
@@ -595,7 +674,11 @@ function render(dt) {
   else if (g.cam.cinematic) _focus.copy(g.cam.cinematic.look);
   else if (TITLE.blend > 0.5 && TITLE.k && !TITLE.k.freed) _focus.copy(TITLE.k.root.position);
   else _focus.copy(camera.position).addScaledVector(camera.getWorldDirection(_t), 30);
-  const sun = g.lights.sun;
+  const sun = g.lights.sun, fill = g.lights.fill;
+  // (From the lens's side of whatever is looked at, at most a few metres from it.)
+  _t.subVectors(camera.position, _focus);
+  fill.position.copy(_focus).addScaledVector(_t, Math.min(1, 5 / Math.max(0.01, _t.length()))).y += 1.6;
+  fill.intensity = 2.4 * night() * (1 - (g.indoors?.eye ?? 0) * 0.5);
   sun.target.position.copy(_focus);
   sun.position.copy(_focus).addScaledVector(lighting.keyDir, 400);
   g.far.update(g.renderer, _focus, Math.max(0, camera.position.y - Math.max(0, ground.heightAt(camera.position.x, camera.position.z))));
@@ -606,7 +689,7 @@ function render(dt) {
     if (o.userData.follow) { const st = o.userData.follow; o.position.x = Math.round(camera.position.x / st) * st; o.position.z = Math.round(camera.position.z / st) * st; }
   }
   g.world.update?.(camera.position);
-  g.pastures?.update(dt, camera.position, U.uTime.value);
+  g.pastures?.update(dt, camera.position, U.uTime.value, D.controlOn ? null : g.cam.cinematic);
   const C = D.controlOn ? null : g.cam.cinematic, P_ = post.composite.uniforms;
   P_.uBlur.value = C?.blur && !Game.settings.reduce_motion && (qualityName === 'high' || (qualityName === 'medium' && !coarse)) ? C.blur : 0;
   P_.uFocus.value = Math.max(0.6, g.cam.focus ?? 3);
@@ -631,12 +714,15 @@ function render(dt) {
 
   hud.project(camera, D.controlOn ? m.pos : null);
   if (coarse) { hud.touch.style.display = D.controlOn && !g.paused && !D.overlayGame ? '' : 'none'; hud.updateTouch(m); }
+  if (hud.bigMapOn && !D.controlOn) hud.bigMap(false); // the story takes over: the map is put away
   if (D.controlOn) {
     mapT -= dt;
     if (mapT <= 0) {
       mapT = 1 / 10;
       const targets = D.spots ? D.spots.list.map((s) => s.pos) : [];
-      hud.drawMap(g.world, m.pos, g.cam.yaw - Math.PI, targets, D.stage.actors.filter((f) => f !== D.player && f.info?.kind === 'person').map((f) => f.root.position));
+      const people = D.stage.actors.filter((f) => f !== D.player && f.info?.kind === 'person').map((f) => f.root.position);
+      hud.drawMap(g.world, m.pos, g.cam.yaw - Math.PI, targets, people);
+      if (hud.bigMapOn) hud.drawBigMap(m.pos, Math.atan2(-Math.sin(g.cam.yaw), Math.cos(g.cam.yaw)), targets, people);
     }
   }
 }

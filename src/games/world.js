@@ -236,7 +236,7 @@ export class WorldKit {
     this.S.on(pr, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (on) onUse(); });
     this.S.keyDown((e) => { if (on && !e.repeat && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'KeyF' || e.code === 'NumpadEnter')) { onUse(); return true; } return false; });
     return {
-      show: (text) => { pr.innerHTML = `${this.S.touch ? '' : '<kbd>E</kbd> '}${text}`; pr.classList.add('on'); on = true; },
+      show: (text) => { const k = this.S.pad ? '<kbd>X</kbd> ' : this.S.touch ? '' : '<kbd>E</kbd> '; const html = `${k}${text}`; if (pr.innerHTML !== html) pr.innerHTML = html; pr.classList.add('on'); on = true; },
       hide: () => { pr.classList.remove('on'); on = false; },
     };
   }

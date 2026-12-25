@@ -88,6 +88,7 @@ export class Hud {
     this.miniCanvas = h('canvas');
     this.miniCanvas.width = this.miniCanvas.height = 200;
     this.mini.appendChild(this.miniCanvas);
+    this.mini.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onMap?.(); });
     this.hud.appendChild(this.mini);
     this.prompt = h('div', 'prompt');
     this.prompt.onclick = () => this.onPromptTap?.();
@@ -115,6 +116,9 @@ export class Hud {
     this.layer.appendChild(this.fadeEl);
     this.busyEl = h('div', 'busy', `<span class="lotus">${icon('lotus')}</span><span class="t"></span>`);
     this.layer.appendChild(this.busyEl);
+    // A phone held upright: the game is made for it lying on its side.
+    root.appendChild(h('div', 'rotate', `<div><span class="i">${icon('lotus')}</span><b>Turn your phone sideways</b><span>Vraja is wide: the game is played with the phone on its side.</span></div>`));
+    document.body.classList.toggle('coarse', this.coarse);
     this.cardEl = null;
     this.waiting = null;   // resolver for the line on screen
     this.choosing = null;  // { resolve, opts, sel }
@@ -259,6 +263,17 @@ export class Hud {
     });
   }
 
+  /** Gamepad buttons pressed this frame: A or X goes on or picks, the cross moves among the choices. */
+  pad(edges) {
+    const ok = edges.has(0) || edges.has(2);
+    if (this.choosing) {
+      if (edges.has(12)) this.moveChoice(-1);
+      if (edges.has(13)) this.moveChoice(1);
+      if (ok) this.pickChoice(this.choosing.sel);
+    } else if (this.waiting && ok) this.advance();
+    else if (this.cardEl && ok) this.cardEl.querySelector('.btn')?.click();
+  }
+
   advance() {
     if (!this.waiting) return;
     if (this.finishTyping?.()) return;
@@ -284,6 +299,10 @@ export class Hud {
     const box = this.choiceBox;
     box.innerHTML = '';
     if (question) box.appendChild(h('div', 'q', rich(question)));
+    // A question of its own replaces the last line; else the choices stand above the line that asks.
+    if (question) this.dlg.classList.remove('show');
+    const asked = this.dlg.classList.contains('show') ? this.dlg.querySelector('.box').getBoundingClientRect() : null;
+    box.style.bottom = asked && asked.height ? `${Math.round(innerHeight - asked.top + 22)}px` : '';
     const enabled = [];
     const buttons = options.map((o, i) => {
       const d = typeof o === 'string' ? { text: o } : o ?? { text: '' };
@@ -354,6 +373,41 @@ export class Hud {
     await sleep(Game.fast() ? 5 : 700);
     c.remove();
     if (this.cardEl === c) this.cardEl = null;
+  }
+
+  /**
+   * The closing credits: a slow roll of [heading, lines...] sections over the
+   * picture. A click, Space, Enter or Escape lets it go sooner.
+   */
+  async credits(sections) {
+    if (this.black) await this.fadeIn(0.5);
+    const html = sections.map(([head, ...lines]) => `<div class="sec"><div class="hd">${rich(head)}</div>${lines.map((l) => `<div class="ln">${rich(l)}</div>`).join('')}</div>`).join('');
+    const c = h('div', 'credits', `<div class="roll"><div class="logo">Kṛṣṇa Līlā</div><div class="logo-deva">कृष्णलीला</div>${html}</div><div class="skip">${this.coarse ? 'Tap' : 'Click or press Space'} to go on</div>`);
+    this.layer.appendChild(c);
+    this.onCard?.(true);
+    requestAnimationFrame(() => c.classList.add('show'));
+    const roll = c.querySelector('.roll');
+    await new Promise((resolve) => {
+      let y = 0, done = false, last = performance.now(), raf = 0;
+      const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener('keydown', key, true); resolve(); };
+      const key = (e) => { if (['Space', 'Enter', 'Escape', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); end(); } };
+      addEventListener('keydown', key, true);
+      c.addEventListener('pointerdown', (e) => { e.stopPropagation(); end(); });
+      const H = () => roll.offsetHeight + innerHeight;
+      const step = (now) => {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (!clock.paused()) y += dt * Math.max(36, innerHeight / 14);
+        roll.style.transform = `translate(-50%, ${innerHeight - y}px)`;
+        if (y > H()) end(); else raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+      if (Game.autoplay) after(Game.fast() ? 10 : 4000, end);
+    });
+    c.classList.remove('show');
+    this.onCard?.(false);
+    await sleep(Game.fast() ? 5 : 900);
+    c.remove();
   }
 
   // ------------------------------------------------------------ world-space things
@@ -437,6 +491,84 @@ export class Hud {
     x.fillStyle = '#ffffff'; x.strokeStyle = '#000a'; x.lineWidth = 2;
     x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 8); x.lineTo(0, 4); x.lineTo(-7, 8); x.closePath(); x.fill(); x.stroke();
     x.restore();
+  }
+
+  // ------------------------------------------------------------ the map of Vraja
+  /**
+   * The large map (M or Tab, or a tap on the minimap). this.mapInfo, from
+   * main.js: { bounds: { x0, x1, z0, z1 }, paint() -> canvas of the land,
+   * north up, labels: [{ name, x, z }] }.
+   */
+  bigMap(on) {
+    on = !!on && !!this.mapInfo;
+    if (on === !!this.bigMapOn) return;
+    this.bigMapOn = on;
+    if (!this.bigEl) {
+      this.bigEl = h('div', 'bigmap', `<div class="frame"><canvas></canvas><div class="legend"><span><i class="me"></i>You</span><span><i class="goal"></i>Where you are going</span><span><i class="who"></i>People</span></div><div class="close">${this.coarse ? 'Tap to close' : '<kbd>M</kbd> or <kbd>Esc</kbd> to close'}</div></div>`);
+      this.bigEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.bigMap(false); });
+      this.layer.appendChild(this.bigEl);
+    }
+    this.bigEl.classList.toggle('show', on);
+    if (on && !this.mapBase) this.mapBase = this.mapInfo.paint();
+  }
+
+  /** While the map is open: the land, the names of places, you, the people and where you are going. */
+  drawBigMap(pos, yaw, targets = [], people = []) {
+    if (!this.bigMapOn || !this.mapBase) return;
+    const c = this.bigEl.querySelector('canvas'), base = this.mapBase, B = this.mapInfo.bounds;
+    if (c.width !== base.width) { c.width = base.width; c.height = base.height; }
+    const x = c.getContext('2d'), sx = base.width / (B.x1 - B.x0), sz = base.height / (B.z1 - B.z0);
+    const at = (p) => [(p.x - B.x0) * sx, (p.z - B.z0) * sz];
+    x.drawImage(base, 0, 0);
+    x.font = 'italic 600 15px "EB Garamond", serif';
+    x.textAlign = 'center';
+    for (const l of this.mapInfo.labels) {
+      const [px, py] = at(l);
+      x.fillStyle = '#ffd27a'; x.beginPath(); x.arc(px, py, 3, 0, 6.283); x.fill();
+      // (A name whose place sits just below another's is written under its dot.)
+      const ty = l.below ? py + 17 : py - 8;
+      x.lineWidth = 3; x.strokeStyle = '#0d0816d0'; x.strokeText(l.name, px, ty);
+      x.fillStyle = '#fff4dc'; x.fillText(l.name, px, ty);
+    }
+    for (const p of people) { const [px, py] = at(p); x.fillStyle = '#fff4dccc'; x.beginPath(); x.arc(px, py, 2.2, 0, 6.283); x.fill(); }
+    for (const t of targets) {
+      if (!t) continue;
+      const [px, py] = at(t);
+      x.fillStyle = '#ffd27a'; x.strokeStyle = '#3a200a'; x.lineWidth = 2;
+      x.beginPath(); x.arc(px, py, 6, 0, 6.283); x.fill(); x.stroke();
+    }
+    const inside = pos.x > B.x0 && pos.x < B.x1 && pos.z > B.z0 && pos.z < B.z1;
+    if (inside) {
+      const [px, py] = at(pos);
+      x.save(); x.translate(px, py); x.rotate(yaw);
+      x.fillStyle = '#ffffff'; x.strokeStyle = '#000c'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(0, -11); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke();
+      x.restore();
+    } else {
+      x.fillStyle = '#0d0816d8'; x.fillRect(0, base.height / 2 - 26, base.width, 52);
+      x.fillStyle = '#fff4dc'; x.font = 'italic 20px "EB Garamond", serif';
+      x.fillText('You are far from Vraja now.', base.width / 2, base.height / 2 + 7);
+    }
+  }
+
+  /**
+   * The first time you are free to walk, how to (once per device). Short and
+   * on screen for a while, with the keys or the touch controls you have.
+   */
+  controlsHint() {
+    if (this.hinted || Game.settings.hints_seen) return;
+    this.hinted = true;
+    Game.settings.hints_seen = true;
+    Game.save_settings();
+    const rows = this.coarse
+      ? [['go', 'Left thumb: walk (push far to run)'], ['eye', 'Drag on the right: look round'], ['jump', 'Jump, swim up'], ['hand', 'Talk, pick up'], ['map', 'Tap the little map for the big one']]
+      : [['go', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · hold <kbd>Shift</kbd> to run'], ['eye', 'Mouse: look round (click to hold the mouse)'], ['jump', '<kbd>Space</kbd> jump, swim up · walk into a tree to climb it'], ['hand', '<kbd>F</kbd> talk, pick up'], ['map', '<kbd>M</kbd> map · <kbd>B</kbd> Leela Book · <kbd>Esc</kbd> pause']];
+    const e = h('div', 'controls-hint', rows.map(([ic, t]) => `<div><span class="i">${icon(ic)}</span><span>${t}</span></div>`).join(''));
+    this.layer.appendChild(e);
+    requestAnimationFrame(() => e.classList.add('show'));
+    const gone = () => { e.classList.remove('show'); setTimeout(() => e.remove(), 800); };
+    after(14000, gone);
+    e.addEventListener('pointerdown', gone);
   }
 
   // ------------------------------------------------------------ touch

@@ -76,7 +76,7 @@ export default async function shell(ctx, p = {}) {
     for (let k = 0; k < swaps; k++) {
       const a = randi(n);
       const b = (a + 1 + randi(n - 1)) % n;
-      await swap(a, b, 0.48 / speed);
+      await swap(a, b, Math.max(0.45, 0.48 / speed));   // never too quick for young eyes
       if (S.dead) return { won: false, score: 0, tries: 0 };
     }
 

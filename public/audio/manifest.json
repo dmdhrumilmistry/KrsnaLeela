@@ -1,94 +1,109 @@
 {
   "music": {
     "vraja_morning": {
-      "loop": true,
       "bpm": 72,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 226.667
     },
     "vraja_day": {
-      "loop": true,
       "bpm": 96,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 190.0
     },
     "vraja_evening": {
-      "loop": true,
       "bpm": 60,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 7,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 231.0
     },
     "forest": {
-      "loop": true,
       "bpm": 80,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 6,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 162.0
     },
     "danger": {
-      "loop": true,
       "bpm": 100,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 96.0
     },
     "battle": {
-      "loop": true,
       "bpm": 120,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 16,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 240.0
     },
     "rasa": {
-      "loop": true,
       "bpm": 88,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 6,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 159.545
     },
     "kirtan": {
-      "loop": true,
       "bpm": 92,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 177.391
     },
     "flute_call": {
-      "loop": true,
       "bpm": 60,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 7,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 203.0
     },
     "separation": {
-      "loop": true,
       "bpm": 56,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 7,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 225.0
     },
     "mathura": {
-      "loop": true,
       "bpm": 90,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 16,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 320.0
     },
     "dvaraka": {
-      "loop": true,
       "bpm": 60,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 256.0
     },
     "story": {
-      "loop": true,
       "bpm": 64,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "beats_per_bar": 7,
+      "first_beat_sec": 0.0,
+      "loop": true,
+      "length": 190.312
     },
     "title": {
+      "bpm": 70,
+      "beats_per_bar": 6,
+      "first_beat_sec": 0.0,
       "loop": true,
-      "bpm": 72,
-      "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "length": 216.0
     },
     "victory": {
-      "loop": false,
-      "bpm": 96,
+      "bpm": 100,
       "beats_per_bar": 8,
-      "first_beat_sec": 0.0
+      "first_beat_sec": 0.0,
+      "loop": false,
+      "length": 21.0
     }
   },
   "sfx": {
@@ -141,6 +156,12 @@
     "success": {},
     "laugh_child": {},
     "gasp": {},
-    "heartbeat": {}
+    "heartbeat": {},
+    "cicada_loop": {
+      "loop": true
+    },
+    "village_loop": {
+      "loop": true
+    }
   }
 }

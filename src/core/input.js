@@ -2,7 +2,7 @@
 // a camera-relative move stick, a look delta and a few buttons. Button edges
 // are latched so a tap between two physics ticks still counts once.
 
-const BUTTONS = ['jump', 'swing', 'dive', 'sprint', 'act', 'size', 'face', 'pause', 'restart', 'walk', 'map', 'next', 'c1', 'c2', 'c3', 'c4'];
+const BUTTONS = ['jump', 'swing', 'dive', 'sprint', 'act', 'size', 'face', 'pause', 'restart', 'walk', 'map', 'next', 'c1', 'c2', 'c3', 'c4', 'book'];
 
 export class Input {
   constructor(canvas, ui) {
@@ -20,6 +20,7 @@ export class Input {
     this.locked = false;
     this.touch = { stick: null, look: null, buttons: new Map() };
     this.enabled = true;
+    this.padEdge = new Set(); // gamepad buttons pressed this frame (for the dialogue)
     // Look settings, from the pause menu.
     this.sens = Number(localStorage.getItem('krsnaleela.sens')) || 1;
     this.invertY = localStorage.getItem('krsnaleela.invertY') === '1';
@@ -60,7 +61,7 @@ export class Input {
   listen(canvas) {
     const KEYMAP = {
       Space: 'jump', KeyE: 'swing', KeyQ: 'dive', ControlLeft: 'dive', ShiftLeft: 'sprint', ShiftRight: 'sprint',
-      KeyF: 'act', KeyX: 'size', KeyT: 'face', Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyC: 'walk', KeyM: 'map', Tab: 'map', Enter: 'next', NumpadEnter: 'next', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4',
+      KeyF: 'act', KeyX: 'size', KeyT: 'face', Escape: 'pause', KeyP: 'pause', KeyR: 'restart', KeyC: 'walk', KeyM: 'map', Tab: 'map', KeyB: 'book', Enter: 'next', NumpadEnter: 'next', Digit1: 'c1', Digit2: 'c2', Digit3: 'c3', Digit4: 'c4',
     };
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -181,6 +182,7 @@ export class Input {
       if (Math.hypot(dx, dy) > 0.92) this.press('sprint', 'tstick'); else this.release('sprint', 'tstick');
     }
     // Gamepad.
+    this.padEdge = new Set();
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) {
       if (!p || p.mapping !== 'standard') continue;
@@ -190,10 +192,17 @@ export class Input {
       if (lx || ly) { mx = lx; my = -ly; this.device = 'pad'; }
       this.look.x += rx * 2.8 * dt * this.sens;
       this.look.y += ry * 1.6 * dt * this.sens * (this.invertY ? -1 : 1);
-      const map = { 0: 'jump', 7: 'swing', 1: 'dive', 6: 'sprint', 2: 'act', 3: 'size', 11: 'face', 9: 'pause', 8: 'restart' };
+      const map = { 0: 'jump', 7: 'swing', 1: 'dive', 6: 'sprint', 2: 'act', 3: 'map', 11: 'face', 9: 'pause', 8: 'book' };
       for (const [i, b] of Object.entries(map)) {
         const v = p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.4);
         if (v) { this.press(b, 'g' + i); this.device = 'pad'; } else this.release(b, 'g' + i);
+      }
+      // Button edges for the dialogue and the choices (A or X goes on, the pad's cross moves).
+      const was = (this.padWas ??= []);
+      for (const i of [0, 1, 2, 12, 13]) {
+        const v = !!p.buttons[i]?.pressed;
+        if (v && !was[i]) this.padEdge.add(i);
+        was[i] = v;
       }
       if (p.buttons[4]?.pressed) this.zoom -= dt * 6;
       if (p.buttons[5]?.pressed) this.zoom += dt * 6;

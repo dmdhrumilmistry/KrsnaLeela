@@ -2,6 +2,9 @@
 // Each game: async (ctx, params) => ({ score: 0..1, won: bool, ...extra })
 // See docs/ARCHITECTURE.md ("Minigame contract") and the header of each file
 // for its params and results.
+// Under ?autoplay (tests) games return a quick win at once; add ?hand=tap,echo
+// (or ?hand=all) to skip the dialogue but still play those games by hand. A
+// test bot may instead set window.__kgHand = (name, params) => bool.
 import tap from './tap.js';
 import rhythm from './rhythm.js';
 import echo from './echo.js';
@@ -42,9 +45,24 @@ const RAW = { tap, gather, rhythm, echo, shell, hold, herd, dodge, sneak, seek, 
 /** Overlay games draw over the live scene; world games give the player free control. */
 export const WORLD_GAMES = ['gather', 'herd', 'dodge', 'sneak', 'seek'];
 
+function byHand(name, params) {
+  const w = typeof window !== 'undefined' ? window : null;
+  if (!w) return false;
+  try {
+    if (typeof w.__kgHand === 'function') return !!w.__kgHand(name, params);
+    const h = new URLSearchParams(w.location?.search || '').get('hand');
+    return !!h && (h === 'all' || h.split(',').includes(name));
+  } catch { return false; }
+}
+
 function wrap(name, fn) {
   return async (ctx = {}, params = {}) => {
     params = params || {};
+    const hand = ctx.autoplay && byHand(name, params);
+    if (hand) {
+      ctx = { ...ctx, autoplay: false, skipIntro: false, fastResult: false, debug: ctx.debug || typeof window.__kgHand === 'function' };
+      if (typeof window.__kgHand === 'function') window.__kgWorld = ctx.world;   // for the test bot's walking
+    }
     if (ctx.autoplay) {
       // gather still runs on_pick so the story's side effects happen
       if (name === 'gather' && typeof params.on_pick === 'function') {
@@ -60,6 +78,7 @@ function wrap(name, fn) {
     r = r || {};
     if (typeof r.score !== 'number' || !Number.isFinite(r.score)) r.score = r.won === false ? 0 : 1;
     if (typeof r.won !== 'boolean') r.won = r.score >= 0.5;
+    if (hand) try { window.__kgLastResult = { name, ...r, figure: undefined }; } catch { /* ignore */ }
     return r;
   };
 }

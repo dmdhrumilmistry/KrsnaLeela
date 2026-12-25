@@ -6,7 +6,7 @@
 //   time_limit (seconds, optional; won is false if exceeded), radius (pick-up distance, default 1.3)
 // result: { score = got / count, won, count (got) }
 import { withStage, num, rand } from './kit.js';
-import { WorldKit } from './world.js';
+import { WorldKit, THREE } from './world.js';
 
 export function plural(w) {
   w = String(w);
@@ -28,6 +28,15 @@ export default async function gather(ctx, p = {}) {
       const R = num(p.radius, 1.3);
       const obj = p.objective || `Find every ${label}`;
       const items = [];
+      const place = (it, at) => {
+        at.y = W.ground(at.x, at.z);
+        it.at = at;
+        it.ring = W.decal('ring', { color: '#ffcf6a', alpha: 0.9 });
+        W.placeDecal(it.ring, at.x, at.z, 1.8);
+        it.b = W.beacon(at, iconName);
+        it.m = W.marker(at, `Pick up the ${label}`, iconName);
+      };
+      const unplace = (it) => { it.b.remove(); W.removeDecal(it.ring); it.m.remove(); };
       for (let i = 0; i < count; i++) {
         let at;
         if (i < spots.length) at = W.resolve(spots[i]);
@@ -36,12 +45,9 @@ export default async function gather(ctx, p = {}) {
           const key = `center+${(Math.cos(a) * d).toFixed(1)},${(Math.sin(a) * d).toFixed(1)}`;
           at = W.resolve(key);
         }
-        at.y = W.ground(at.x, at.z);
-        const ring = W.decal('ring', { color: '#ffcf6a', alpha: 0.9 });
-        W.placeDecal(ring, at.x, at.z, 1.8);
-        const b = W.beacon(at, iconName);
-        const m = W.marker(at, `Pick up the ${label}`, iconName);
-        items.push({ at, ring, b, m, got: false });
+        const it = { got: false };
+        place(it, at);
+        items.push(it);
       }
       W.control(true);
       W.banner(obj, `Walk to each glowing ${label}`);
@@ -50,9 +56,26 @@ export default async function gather(ctx, p = {}) {
       if (!limit) meter.noBar();
       S.expose({ game: 'gather', items: items.map((it) => it.at), get got() { return got; } });
 
-      let got = 0, t = 0, busy = false, timedOut = false;
+      let got = 0, t = 0, busy = false, timedOut = false, idle = 0;
       await W.run((dt) => {
-        if (!busy) t += dt;
+        if (!busy) { t += dt; idle += dt; }
+        // Never stuck: if nothing has been found for a long while (an item behind
+        // a wall, in the water, or simply not spotted), the nearest one comes to you.
+        if (!busy && idle > 35) {
+          idle = 0;
+          const pp = W.pos();
+          let best = null, bd = Infinity;
+          for (const it of items) { if (it.got) continue; const d = Math.hypot(pp.x - it.at.x, pp.z - it.at.z); if (d < bd) { bd = d; best = it; } }
+          if (best && bd > R) {
+            best.moved = (best.moved || 0) + 1;
+            const k = Math.min(1, (best.moved > 1 ? 0.9 : 2.2) / bd);   // the second time, right at your feet
+            unplace(best);
+            place(best, new THREE.Vector3(pp.x + (best.at.x - pp.x) * k, 0, pp.z + (best.at.z - pp.z) * k));
+            W.burst(best.at.clone().setY(best.at.y + 0.9), { kind: 'spark', count: 24, speed: 1.8, up: 2 });
+            S.sfx('sparkle', 0.6, 1.2);
+            S.say('Look - just here!', 'soft', 2.4);
+          }
+        }
         if (limit > 0) {
           meter.set(`${got} / ${count}`, 1 - t / limit);
           if (t > limit) { timedOut = true; return false; }
@@ -62,8 +85,8 @@ export default async function gather(ctx, p = {}) {
         for (const it of items) {
           if (it.got) continue;
           if (Math.hypot(pp.x - it.at.x, pp.z - it.at.z) < R) {
-            it.got = true; got++;
-            it.b.remove(); W.removeDecal(it.ring); it.m.remove();
+            it.got = true; got++; idle = 0;
+            unplace(it);
             S.sfx('sparkle', 0.7);
             S.sfx('ui_click', 0.3, 1.4);
             W.burst(it.at.clone().setY(it.at.y + 0.9), { kind: 'spark', count: 30, speed: 2.4, up: 2.5 });

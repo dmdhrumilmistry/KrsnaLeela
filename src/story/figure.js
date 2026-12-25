@@ -9,7 +9,7 @@
 // moment it is made, and the body appears when it is ready.
 
 import * as THREE from 'three';
-import { Character, loadGLB, STATES } from '../player/character.js';
+import { Character, loadGLB, unloadGLB, STATES } from '../player/character.js';
 import { FACE } from '../player/acting.js';
 import { layDown } from '../player/pain.js';
 import { Props } from '../player/props.js';
@@ -96,6 +96,51 @@ export async function personModel(id) {
 }
 let creatures = null;
 export function animalsReady() { return (creatures ??= loadCreatures(BASE + 'world/animals.glb').catch((e) => { console.warn('No animals:', e?.message); return null; })); }
+
+/** The model files a person rig may wear: its own, and its stand-in. */
+function personFiles(id) {
+  const info = rigInfo(id), out = [];
+  const own = INDEX?.[modelId(id)];
+  if (own) out.push(own.file.replace(/\.glb$/, ''));
+  out.push((INDEX?.[info.stand] ?? INDEX?.gopa_elder)?.file?.replace(/\.glb$/, '') ?? 'gopa_elder');
+  return out;
+}
+
+/**
+ * The people's models are large on the graphics card, and over ninety
+ * chapters nearly all of them are met. Let go of every one that is not in
+ * `keep` (rig ids: this chapter's people and the next's) and that no one in
+ * `scene` is wearing now. Returns how many were let go.
+ */
+export async function unloadPeople(keep, scene) {
+  await indexReady;
+  if (!INDEX) return 0;
+  const want = new Set();
+  for (const id of keep) if (rigInfo(id).kind === 'person') for (const f of personFiles(id)) want.add(f);
+  // What the scene shows now is kept, whatever the lists say.
+  const worn = new Set();
+  scene.traverse((o) => {
+    if (o.geometry) worn.add(o.geometry);
+    for (const m of [].concat(o.material ?? [])) for (const v of Object.values(m)) if (v?.isTexture) worn.add(v);
+  });
+  let n = 0;
+  for (const [file, pr] of [...gltfs]) {
+    if (want.has(file)) continue;
+    const g = await Promise.race([Promise.resolve(pr).catch(() => null), new Promise((r) => setTimeout(r, 0, 'pending'))]);
+    if (g === 'pending' || !g?.scene) continue;
+    let used = false;
+    g.scene.traverse((o) => {
+      if (used) return;
+      if (o.geometry && worn.has(o.geometry)) used = true;
+      for (const m of [].concat(o.material ?? [])) for (const v of Object.values(m)) if (v?.isTexture && worn.has(v)) used = true;
+    });
+    if (used) continue;
+    gltfs.delete(file);
+    await unloadGLB(BASE + 'characters/' + file + '.glb');
+    n++;
+  }
+  return n;
+}
 
 /** Load what a list of rigs needs, ahead of time. */
 export function preload(ids) {
@@ -615,7 +660,12 @@ export class Figure {
         this.speedNow = before.distanceTo(p) / Math.max(dt, 1e-4);
         this.walkT = (this.walkT ?? 0) + dt;
         if (this.speedNow < sp * 0.2) this.stuck += dt;
-        if (this.stuck > 2.5 || this.walkT > (this.walkMax ?? 60)) { p.copy(this.target); this.moving = false; this.target = null; this.arrive(); }
+        if (this.stuck > 2.5 || this.walkT > (this.walkMax ?? 60)) {
+          // There at once, unless that would be inside a wall: then as near as the walls let them come.
+          const T = this.target, C = ground.collider;
+          if (this.options.free || !C?.within || !(C.within(T.x, T.y + 0.9, T.z) || C.within(T.x, T.y + 1.4, T.z))) p.copy(T);
+          this.moving = false; this.target = null; this.arrive();
+        }
       }
     }
     if (!this.options.free) p.y = damp(p.y, this.groundY(p.x, p.z, p.y), 14, dt);

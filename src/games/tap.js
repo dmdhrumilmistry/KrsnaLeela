@@ -1,7 +1,7 @@
 // tap - tap (or press) quickly to fill a meter: churning butter, pulling a rope,
 // calling out together.
 // params: title, hint, icon (default "item_butter"), taps (to fill, default 25),
-//   seconds (time limit, default 8), decay (meter drain per second, default 0.08),
+//   seconds (time limit, default 8), decay (meter drain per second, default 0.03),
 //   sound (sfx per tap, default "drum_na")
 // result: { score: fill 0..1, won: filled, time, taps }
 import { withStage, el, icon, isAction, num, clamp, rand } from './kit.js';
@@ -12,7 +12,7 @@ export default async function tap(ctx, p = {}) {
   return withStage(ctx, { title: p.title || 'Together!', hint: p.hint || 'Tap or press as fast as you can!', icon: p.icon || 'item_butter' }, async (S) => {
     const need = Math.max(1, num(p.taps, 25));
     const limit = Math.max(1, num(p.seconds, 8));
-    const decay = Math.max(0, num(p.decay, 0.08));
+    const decay = Math.max(0, num(p.decay, 0.03));   // gentle: a child tapping ~4 a second fills 24 in 8 s
     const sound = p.sound || 'drum_na';
     const R = 46, C = 2 * Math.PI * R;
     const box = el('div', 'kg-tap', `
@@ -60,7 +60,7 @@ export default async function tap(ctx, p = {}) {
     const won = full;
     if (full) fill = 1;
     if (won) { const c = S.center(ic); S.fx.burst(c.x, c.y, { kind: 'ring', speed: 420 }); S.fx.burst(c.x, c.y, { kind: 'petal', count: 30, speed: 480 }); }
-    await S.result({ won, score: fill, title: won ? 'Wonderful!' : fill > 0.6 ? 'Almost!' : 'Good try!', sub: won ? `Done in ${t.toFixed(1)} seconds` : `${Math.round(fill * 100)}% - so close` });
+    await S.result({ won, score: fill, title: won ? 'Wonderful!' : fill > 0.6 ? 'Almost!' : 'Good try!', sub: won ? `Done in ${t.toFixed(1)} seconds` : fill > 0.6 ? `${Math.round(fill * 100)}% - so close` : 'You gave it everything!' });
     return { score: clamp(fill, 0, 1), won, time: +t.toFixed(2), taps };
   });
 }

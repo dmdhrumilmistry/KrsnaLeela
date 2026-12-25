@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { Figure, drawHerds } from './figure.js';
-import { PLACES, resolveMark, toWorld } from '../world/places.js';
+import { PLACES, resolveMark, toWorld, standOn } from '../world/places.js';
 import { ground } from '../core/ground.js';
 import { Game } from './state.js';
 
@@ -38,8 +38,9 @@ export class Stage {
     if (at == null) return this.mark('center');
     if (at.isVector3) return at.clone();
     if (at.root && at.global_position) return at.global_position;
-    if (Array.isArray(at)) return new THREE.Vector3(at[0], ground.floor(at[0], at[1]), at[1]);
-    if (typeof at === 'object' && 'x' in at && 'z' in at) return new THREE.Vector3(at.x, at.y ?? ground.floor(at.x, at.z), at.z);
+    const stand = (x, z) => standOn((gx, gz, gy) => ground.floor(gx, gz, gy), x, z, (this.place?.origin.y ?? ground.heightAt(x, z)) + 2.2);
+    if (Array.isArray(at)) return new THREE.Vector3(at[0], stand(at[0], at[1]), at[1]);
+    if (typeof at === 'object' && 'x' in at && 'z' in at) return new THREE.Vector3(at.x, at.y ?? stand(at.x, at.z), at.z);
     let s = String(at).trim();
     // "mark-2,1" means "mark+-2,1".
     const m = /^([a-z_0-9]+)-(\d)/.exec(s);
@@ -62,7 +63,16 @@ export class Stage {
     const f = new Figure(this, rig, opts);
     const p = this.resolve(at);
     f.root.position.copy(p);
-    if (opts.snap !== false) f.root.position.y = f.groundY(p.x, p.z, p.y);
+    if (opts.snap !== false) {
+      // Set down inside a wall or a post (a mark offset that went too far): out of it first.
+      const C = ground.collider;
+      if (!opts.free && C?.within?.(p.x, p.y + 0.9, p.z) && C.resolveSphere) {
+        const q = new THREE.Vector3(p.x, p.y + 0.9, p.z);
+        for (let i = 0; i < 6; i++) C.resolveSphere(q, 0.35);
+        f.root.position.x = q.x; f.root.position.z = q.z;
+      }
+      f.root.position.y = f.groundY(f.root.position.x, f.root.position.z, p.y);
+    }
     // Turned toward the camera's side unless told otherwise.
     f.yaw = this.place.yaw + (Math.random() - 0.5) * 0.5;
     if (typeof opts.face === 'number') f.face(opts.face);

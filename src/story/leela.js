@@ -185,11 +185,12 @@ export class Leela {
 
   /** A spoken line. expr: smile happy sad worried surprised angry calm mischief bliss cry. opts: wait, name. */
   async say(who, text, expr = '', opts = {}) {
-    const [name, , fig] = this._speaker(who);
+    const [name, rig, fig] = this._speaker(who);
     if (expr && fig) fig.set_expr(expr);
     const t = this._fmt(text);
-    this.d.speaking(fig, t, expr);
-    await this.ui.say(opts.name ?? name, t, { ...opts, expr });
+    const h = this._voice('say', rig, opts.name ?? name, text);
+    this.d.speaking(fig, t, expr, false, h);
+    await this._voiced(h, t, opts, (o) => this.ui.say(opts.name ?? name, t, { ...opts, expr, ...o }));
     this.d.spoke(fig, expr);
   }
 
@@ -197,19 +198,53 @@ export class Leela {
 
   async think(text) {
     this.d.speaking(this.player, '', 'calm', true);
-    await this.ui.say(Game.player_name(), this._fmt(text), { style: 'thought' });
+    const t = this._fmt(text), h = this._voice('think', Game.player_rig(), Game.player_name(), text);
+    await this._voiced(h, t, {}, (o) => this.ui.say(Game.player_name(), t, { style: 'thought', ...o }));
     this.d.spoke(this.player);
   }
 
   async narrate(text) {
     this.d.narrating();
-    await this.ui.say('', this._fmt(text), { style: 'narrate' });
+    const t = this._fmt(text), h = this._voice('narrate', '', '', text);
+    await this._voiced(h, t, {}, (o) => this.ui.say('', t, { style: 'narrate', ...o }));
   }
 
   async caption(text, dur = 2.5) {
     this.ui.hideDialogue();
     this.d.narrating();
-    await this.ui.caption(this._fmt(text), this.fast() ? 0.01 : dur);
+    const h = this._voice('caption', '', '', text);
+    await this.ui.caption(this._fmt(text), this.fast() ? 0.01 : Math.max(dur, h ? h.len + 0.4 : 0));
+    this._hush(h);
+  }
+
+  // ---- Voices (src/audio/voice.js; this small hook belongs to the audio side).
+  /** Start the recording of a line, if it has one: a handle, or null. */
+  _voice(kind, rig, name, raw) {
+    const V = this.d?.audio?.voice;
+    if (!V || this.fast()) return null;
+    return V.play(V.find(kind, rig, name, raw, Game.is_gopi()));
+  }
+  /** The line is over: its voice too, if it still sounds. */
+  _hush(h) { if (h && !h.over) this.d?.audio?.voice?.stop(); }
+  /**
+   * Show a line while its voice speaks. When the dialogue goes on by itself
+   * (autoplay, or the setting) it waits for the voice to finish and a breath
+   * more; a click to go on stops the voice. Without a voice, as before.
+   */
+  async _voiced(h, t, opts, show) {
+    if (!h) return show({});
+    const auto = opts.wait === undefined && (Game.autoplay || Game.settings.auto);
+    const p = show(auto ? { wait: 0 } : {});
+    const w = this.ui.waiting;
+    if (auto && w) {
+      h.done.then(async () => {
+        // A voice that never came: the time it takes to read, as before.
+        await this.wait(h.lost ? (Game.autoplay ? 1.2 + t.length / 30 : 1.8 + t.length / 22) : 0.6);
+        if (this.ui.waiting === w) { this.ui.finishTyping?.(); w(); }
+      });
+    }
+    await p;
+    this._hush(h);
   }
 
   _fmt(t) {
@@ -229,7 +264,9 @@ export class Leela {
     const [name, , fig] = this._speaker(who);
     if (question && name) await this.say(who, question, opts.expr ?? '');
     this.d.asking(fig);
+    const hq = question && !name ? this._voice('narrate', '', '', question) : null;
     const idx = await this.ui.choose(question && !name ? this._fmt(question) : '', options.map((o) => (typeof o === 'string' ? { text: this._fmt(o) } : { ...o, text: this._fmt(o.text) })));
+    this._hush(hq);
     const o = options[idx];
     if (o && typeof o === 'object') {
       for (const [k, n] of Object.entries(o.cost ?? {})) Game.add_item(k, -n);
@@ -278,6 +315,17 @@ export class Leela {
   }
 
   async walk_all(pairs, run = false) {
+    // A shot of one who spoke would be left looking at the place they walk from:
+    // frame the way they go instead, from where they are to where they will be.
+    if (!this.fast() && this.d.shot?.kind && !this.d.controlOn) {
+      const pts = [];
+      for (const [f, to] of pairs) if (f && !f.freed) pts.push(f.root.position.clone(), this.stage.resolve(to));
+      if (pts.length) {
+        const mid = pts.reduce((a, p) => a.add(p), pts[0].clone().multiplyScalar(0)).divideScalar(pts.length);
+        const spread = Math.max(...pts.map((p) => Math.hypot(p.x - mid.x, p.z - mid.z)));
+        this.d.frame(mid, Math.min(14, Math.max(5.5, spread * 1.7 + 3.5)), 0.9);
+      }
+    }
     for (const [f, to] of pairs) this.go(f, to, run);
     await Promise.all(pairs.map(([f]) => (f && !f.freed && f.moving ? new Promise((res) => f.waiters.push(res)) : null)));
   }
@@ -413,7 +461,9 @@ export class Leela {
     this.ui.hideDialogue();
     this.ui.setTag(`10.${this.chapter}`);
     this.d.carding(true);
+    const h = line ? this._voice('card', '', '', line) : null;
     await this.ui.card(`Śrīmad-Bhāgavatam · Canto 10 · Chapter ${this.chapter}`, info.title ?? '', info.place ?? '', this._fmt(line), 'Begin');
+    this._hush(h);
     this.d.carding(false);
   }
 

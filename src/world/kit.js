@@ -248,6 +248,90 @@ export class Kit {
     if (solid) this.solid(x, y, z, w, h, d, tag);
   }
 
+  /**
+   * A round log centred at local (x, y, z), lying along local X turned by
+   * `yaw` and tipped up by `tilt` (radians, its +X end rising): `len` long,
+   * `r` thick, a little uneven, its bark wearing `tile` and its sawn ends
+   * paler. Smooth-shaded; solid (lying logs only) unless told otherwise.
+   */
+  log(tile, tint, x, y, z, len, r, { sides = 12, solid = true, seed = 1, yaw = 0, tilt = 0, taper = 0.9 } = {}) {
+    const n = sides + 1, P = [], N = [], UV = [], AO = [], I = [];
+    const wob = (i) => 1 + 0.06 * Math.sin(i * 2.3 + seed * 1.7) + 0.04 * Math.sin(i * 5.1 + seed);
+    const cut = { r: Math.min(1, tint.r * 1.35 + 0.08), g: Math.min(1, tint.g * 1.3 + 0.06), b: Math.min(1, tint.b * 1.2 + 0.04) };
+    const T = [];
+    const put = (px, py, pz, nx, ny, nz, u, v, ao, tt) => { P.push(px, py, pz); N.push(nx, ny, nz); UV.push(u, v); AO.push(ao); T.push(tt); };
+    // The bark: a ring at each end (the far end a touch thinner); its underside darker.
+    for (let j = 0; j < 2; j++) {
+      const sx = j ? len / 2 : -len / 2, k0 = j ? taper : 1;
+      for (let i = 0; i < n; i++) {
+        const a = (i / sides) * Math.PI * 2, k = r * k0 * wob(i % sides), cy = Math.cos(a), cz = Math.sin(a);
+        put(sx, cy * k, cz * k, 0, cy, cz, i / sides, j, 0.55 + 0.45 * (cy * 0.5 + 0.5), tint);
+      }
+    }
+    for (let i = 0; i < sides; i++) I.push(i, i + 1, i + n, i + 1, i + n + 1, i + n);
+    // The sawn ends: a fan round the heart of each.
+    for (const [j, s] of [[0, -1], [1, 1]]) {
+      const sx = s * len / 2, k0 = j ? taper : 1, c0 = P.length / 3;
+      put(sx, 0, 0, s, 0, 0, 0.5, 0.5, 0.9, cut);
+      for (let i = 0; i < n; i++) {
+        const a = (i / sides) * Math.PI * 2, k = r * k0 * wob(i % sides);
+        put(sx, Math.cos(a) * k, Math.sin(a) * k, s, 0, 0, 0.5 + 0.35 * Math.cos(a), 0.5 + 0.35 * Math.sin(a), 0.85, cut);
+      }
+      for (let i = 0; i < sides; i++) s > 0 ? I.push(c0, c0 + 1 + i, c0 + 2 + i) : I.push(c0, c0 + 2 + i, c0 + 1 + i);
+    }
+    this.mesh(tile, P, N, UV, AO, T, I, x, y, z, yaw, tilt);
+    if (solid && !tilt) { this.push(x, y, z, yaw); this.solid(0, 0, 0, len, r * 1.8, r * 1.8); this.pop(); }
+  }
+
+  /**
+   * A rounded lump (a hearth stone, a boulder) centred at local (x, y, z),
+   * `w` x `h` x `d` across, knobbly by `seed`. Smooth-shaded, not solid.
+   */
+  blob(tile, tint, x, y, z, w, h, d, { seed = 1, yaw = 0, rough = 0.18 } = {}) {
+    const P = [], N = [], UV = [], AO = [], T = [], I = [], st = 7, sl = 10;
+    const bump = (a, b) => 1 + rough * (Math.sin(a * 3 + seed * 2.1) * Math.cos(b * 2 + seed) * 0.6 + Math.sin(a * 5 + b * 3 + seed * 4.3) * 0.4);
+    for (let j = 0; j <= st; j++) {
+      const b = (j / st) * Math.PI, sb = Math.sin(b), cb = Math.cos(b);
+      for (let i = 0; i <= sl; i++) {
+        const a = ((i % sl) / sl) * Math.PI * 2, k = bump(a, b);
+        const nx = Math.cos(a) * sb, ny = cb, nz = Math.sin(a) * sb;
+        P.push(nx * k * w / 2, ny * k * h / 2, nz * k * d / 2);
+        N.push(nx / w, ny / h, nz / d);
+        UV.push(i / sl, j / st);
+        AO.push(0.6 + 0.4 * (ny * 0.5 + 0.5));
+        T.push(tint);
+      }
+    }
+    for (let j = 0; j < st; j++) for (let i = 0; i < sl; i++) {
+      const a = j * (sl + 1) + i, b = a + sl + 1;
+      I.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    this.mesh(tile, P, N, UV, AO, T, I, x, y, z, yaw, 0);
+  }
+
+  /** Lay a small smooth mesh (made about its own origin) at local (x, y, z), turned by yaw and tipped by tilt (about its Z). */
+  mesh(tile, P, N, UV, AO, T, I, x, y, z, yaw = 0, tilt = 0) {
+    const tl = tileOf(tile);
+    if (!tl) throw new Error(`No tile "${tile}"`);
+    const q = this.batch('body', !tiles[tile]);
+    _q.setFromEuler(_e.set(0, yaw, tilt, 'YXZ'));
+    _m.compose(_p.set(x, y, z), _q, _s.set(1, 1, 1)).premultiply(this.top);
+    _n.getNormalMatrix(_m);
+    const nv = P.length / 3, Pa = new Float32Array(nv * 3), Na = new Int8Array(nv * 4), Ua = new Uint16Array(nv * 2), Ca = new Uint8Array(nv * 4);
+    const lit = room(_m.elements[12], _m.elements[13], _m.elements[14]);
+    for (let i = 0; i < nv; i++) {
+      _v.fromArray(P, i * 3).applyMatrix4(_m).toArray(Pa, i * 3);
+      _v.fromArray(N, i * 3).applyMatrix3(_n).normalize();
+      Na[i * 4] = _v.x * 127; Na[i * 4 + 1] = _v.y * 127; Na[i * 4 + 2] = _v.z * 127; Na[i * 4 + 3] = lit;
+      Ua[i * 2] = (tl[0] + (tl[2] - tl[0]) * UV[i * 2]) * 65535; Ua[i * 2 + 1] = (tl[3] + (tl[1] - tl[3]) * UV[i * 2 + 1]) * 65535;
+      const t = T[i];
+      Ca[i * 4] = t.r * 255; Ca[i * 4 + 1] = t.g * 255; Ca[i * 4 + 2] = t.b * 255; Ca[i * 4 + 3] = AO[i] * 255;
+    }
+    q.P.push(Pa); q.N.push(Na); q.U.push(Ua); q.C.push(Ca);
+    q.I.push(new Uint32Array(I.map((v) => v + q.n)));
+    q.n += nv;
+  }
+
   /** A moulding standing `out` from the walls of a box: a cornice. */
   band(tile, tint, x, y, z, w, d, h, out, { topTile = 'marble', under = true } = {}) {
     const W = w + out * 2, D = d + out * 2;

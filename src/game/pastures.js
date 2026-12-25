@@ -15,6 +15,12 @@ const MAX = { low: 40, medium: 90, high: 160 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Something solid where an animal's body would be. */
+function blocked(x, y, z) {
+  const C = ground.collider;
+  return !!C?.within && (C.within(x, y + 0.7, z) || C.within(x, y + 1.2, z));
+}
+
 export class Pastures {
   constructor(scene, world, tier = 'medium') {
     this.scene = scene;
@@ -38,10 +44,18 @@ export class Pastures {
       if (!this.kind(kind)) continue;
       for (let i = 0; i < (g.n ?? 4); i++) {
         const young = kind === 'cow' && R() < 0.25;
-        const a = R() * 6.283, r = Math.sqrt(R()) * (g.r ?? 6);
-        const x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r;
+        // On the ground, not on a roof or in a wall: a few tries for an open spot.
+        let x = g.x, z = g.z, y = NaN;
+        for (let k = 0; k < 8; k++) {
+          const a = R() * 6.283, r = Math.sqrt(R()) * (g.r ?? 6);
+          x = g.x + Math.cos(a) * r; z = g.z + Math.sin(a) * r;
+          y = ground.floor(x, z, ground.heightAt(x, z) + 0.5);
+          if (!blocked(x, y, z)) break;
+          y = NaN;
+        }
+        if (!Number.isFinite(y)) continue;
         this.animals.push({
-          kind, young, home: { x: g.x, z: g.z, r: g.r ?? 6 }, pos: new THREE.Vector3(x, ground.floor(x, z), z), yaw: R() * 6.283,
+          kind, young, home: { x: g.x, z: g.z, r: g.r ?? 6 }, pos: new THREE.Vector3(x, y, z), yaw: R() * 6.283,
           tint: new THREE.Color(kind === 'cow' ? COWS[Math.floor(R() * COWS.length)] : 0xffffff),
           goal: null, wait: R() * 8, phase: R() * 10, t: R() * 10, neck: 1, lie: g.rest && R() < g.rest * 0.5 ? 1 : 0, moving: false,
         });
@@ -65,14 +79,21 @@ export class Pastures {
 
   setTier(t) { this.max = Math.min(MAX[t] ?? 90, this.max); }
 
-  update(dt, cam, time) {
+  /** shot: the film camera's { pos, look } while a scene is filmed: no stray cow stands before the lens or among the people. */
+  update(dt, cam, time, shot = null) {
     for (const k of this.kinds.values()) k?.herd.begin();
     let drawn = 0;
+    const sx = shot?.pos.x, sz = shot?.pos.z, lx = shot ? shot.look.x - sx : 0, lz = shot ? shot.look.z - sz : 0, ll = lx * lx + lz * lz;
     for (const a of this.animals) {
       const d2 = (a.pos.x - cam.x) ** 2 + (a.pos.z - cam.z) ** 2;
       if (d2 > 230 * 230 || drawn >= this.max) continue;
       drawn++;
       this.think(a, dt);
+      if (shot && ll > 0.01) {
+        const t = Math.max(0, Math.min(1.25, ((a.pos.x - sx) * lx + (a.pos.z - sz) * lz) / ll));
+        const ex = sx + lx * t - a.pos.x, ez = sz + lz * t - a.pos.z;
+        if (ex * ex + ez * ez < (a.kind === 'peacock' ? 1.2 : 2.4) ** 2 || (a.pos.x - shot.look.x) ** 2 + (a.pos.z - shot.look.z) ** 2 < 16) continue;
+      }
       const k = this.kinds.get(a.kind);
       const s = (HEIGHT[a.kind] ?? 1.2) / k.height * (a.young ? 1.05 : 1);
       _m.compose(a.pos, _q.setFromAxisAngle(UP, a.yaw), _s.set(s, s, s));
@@ -90,9 +111,16 @@ export class Pastures {
         const want = Math.atan2(dx, dz);
         a.yaw += angleDelta(a.yaw, want) * Math.min(1, dt * 2.5);
         const v = (a.kind === 'peacock' ? 0.6 : 0.75) * dt;
-        a.pos.x += Math.sin(a.yaw) * v; a.pos.z += Math.cos(a.yaw) * v;
-        a.phase += v / 1.2;
-        a.moving = true;
+        // A wall, a plinth or a step higher than a hoof can take turns it back (else, a step at a time, it climbs onto the roofs).
+        const nx = a.pos.x + Math.sin(a.yaw) * v, nz = a.pos.z + Math.cos(a.yaw) * v;
+        const ax = a.pos.x + Math.sin(a.yaw) * 0.8, az = a.pos.z + Math.cos(a.yaw) * 0.8;
+        if ((a.chk = (a.chk ?? 0) - dt) <= 0) { a.chk = 0.3; a.stop = ground.floor(ax, az, a.pos.y + 0.5) - a.pos.y > 0.4 || blocked(ax, a.pos.y, az); }
+        if (a.stop) { a.goal = null; a.moving = false; a.stop = false; a.wait = 2 + Math.random() * 6; }
+        else {
+          a.pos.x = nx; a.pos.z = nz;
+          a.phase += v / 1.2;
+          a.moving = true;
+        }
       }
     } else if ((a.wait -= dt) <= 0) {
       if (a.lie > 0.5 && Math.random() < 0.6) { a.wait = 10 + Math.random() * 20; }
@@ -103,7 +131,7 @@ export class Pastures {
     }
     a.lie = damp(a.lie, !a.moving && a.wait > 18 ? 1 : 0, 0.6, dt);
     a.neck = damp(a.neck, a.moving ? 0 : 1, 2, dt);
-    a.pos.y = damp(a.pos.y, ground.floor(a.pos.x, a.pos.z, a.pos.y + 1), 10, dt);
+    a.pos.y = damp(a.pos.y, ground.floor(a.pos.x, a.pos.z, a.pos.y + 0.5), 10, dt);
     void _p;
   }
 }

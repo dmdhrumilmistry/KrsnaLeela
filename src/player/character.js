@@ -52,6 +52,35 @@ export function loadGLB(url, once = false) {
   return cache.get(url);
 }
 
+/**
+ * Let a loaded model go: its shapes, its materials (and their painted and
+ * dyed copies) and its pictures leave the graphics card, and the next who
+ * asks for it loads it afresh. Only for a model no one in the scene wears.
+ */
+export async function unloadGLB(url) {
+  const p = cache.get(url);
+  if (!p) return;
+  cache.delete(url);
+  let g = null;
+  try { g = await p; } catch { return; }
+  if (!g?.scene) return;
+  const mats = new Set(), geos = new Set(), texs = new Set();
+  g.scene.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+    for (const m of [].concat(o.material ?? [])) mats.add(m);
+  });
+  for (const m of [...mats]) {
+    const painted = PAINTED.get(m);
+    if (painted) mats.add(painted);
+    for (const [k, d] of DYED) if (k.startsWith(m.uuid)) { mats.add(d); DYED.delete(k); }
+  }
+  for (const geo of [...geos]) for (const [k, d] of DYED) if (k.startsWith(geo.uuid)) { geos.add(d); DYED.delete(k); }
+  for (const m of mats) for (const v of Object.values(m)) if (v?.isTexture) texs.add(v);
+  for (const x of [...geos, ...mats, ...texs]) x.dispose?.();
+  g.scene.clear();
+  g.animations = [];
+}
+
 export function boneName(n) {
   return n.replace(/^mixamorig[:_]?/i, '').replace(/^.*:/, '');
 }

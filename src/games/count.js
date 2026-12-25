@@ -2,7 +2,7 @@
 // params: animal (rig id: "calf" | "cow" | "cow_brown", default "calf"),
 //   total (default 7), question, rows (paths across the meadow, default 3)
 // result: { correct, won (= correct), score (1 right, 0.5 off by one, else 0.2), answer, total }
-import { withStage, el, icon, num, clamp, rand, shuffle } from './kit.js';
+import { withStage, el, icon, num, clamp, rand, shuffle, isAction } from './kit.js';
 import { animalSVG } from './icons.js';
 
 export default async function count(ctx, p = {}) {
@@ -18,7 +18,21 @@ export default async function count(ctx, p = {}) {
     const layout = () => { const r = meadow.getBoundingClientRect(); W = r.width; H = r.height; };
     layout(); S.onResize = layout;
 
-    await S.intro({ how: { desk: 'Watch and count - then pick the number (keys <kbd>1</kbd>-<kbd>4</kbd>)', touch: 'Watch and count - then tap the number' } });
+    await S.intro({ how: { desk: 'Watch and count - press <kbd>Space</kbd> for each one if you like - then pick the number', touch: 'Watch and count - tap for each one if you like - then tap the number' } });
+
+    // your own tally: a tap or Space for each animal you see (just a help - only the answer counts)
+    let mine = 0, phase = 'watch', pick = null;
+    const tick = () => {
+      if (phase !== 'watch') return false;
+      mine++;
+      tally.innerHTML = `Your count <b>${mine}</b>`;
+      tally.animate([{ transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%) scale(1)' }], { duration: 220, easing: 'ease-out' });
+      S.sfx('ui_click', 0.45, 1 + Math.min(mine, 20) * 0.03);
+      const c = S.center(tally); S.fx.burst(c.x, c.y - 10, { kind: 'spark', count: 5, speed: 140 });
+      return true;
+    };
+    S.pointer({ down: (e) => { if (phase === 'watch') { e.preventDefault(); tick(); } } });
+    S.keyDown((e) => (isAction(e) && !e.repeat ? tick() : false));
 
     const dir = Math.random() < 0.5 ? 1 : -1;
     const walkers = [];
@@ -35,7 +49,7 @@ export default async function count(ctx, p = {}) {
       e.style.setProperty('--gait', (0.5 * (1.2 - depth * 0.2) * (190 / speed)).toFixed(2) + 's');
       e.style.filter = `brightness(${0.78 + 0.22 * depth}) drop-shadow(0 6px 6px rgba(0,0,0,.4))`;
       meadow.appendChild(e);
-      const y = H * (0.12 + 0.62 * depth) + rand(-6, 6);
+      const y = Math.max(w * 0.7, H * (0.12 + 0.62 * depth) + rand(-6, 6));   // never clipped by the meadow's top edge
       const graze = Math.random() < 0.3 ? rand(0.35, 0.6) : -1;
       walkers.push({ el: e, x: dir > 0 ? -w - 20 : W + 20, y, w, v: speed * dir, graze, grazeT: rand(0.8, 1.5), state: 'walk', bob: rand(0, 6) });
       spawned++;
@@ -43,7 +57,6 @@ export default async function count(ctx, p = {}) {
       if (Math.random() < 0.25) S.sfx(kind === 'calf' ? 'calf_moo' : 'cow_moo', 0.25, rand(0.9, 1.15));
     };
     S.expose({ game: 'count', total, get phase() { return phase; }, answer: (v) => pick?.(v) });
-    let phase = 'watch', pick = null;
     await S.loop((dt) => {
       t += dt;
       gap -= dt;
@@ -65,7 +78,7 @@ export default async function count(ctx, p = {}) {
       return done < total && t < 60;
     });
     walkers.forEach((a) => a.el.remove());
-    tally.remove();
+    if (!mine) tally.remove();
 
     // the question
     phase = 'ask';
@@ -105,7 +118,7 @@ export default async function count(ctx, p = {}) {
     if (ok) S.fx.burst(c.x, c.y, { kind: 'petal', count: 24, speed: 380, up: 100 });
     S.sfx(ok ? 'chime' : 'miss', 0.5);
     await S.wait(1.1);
-    q.remove(); ans.remove();
+    q.remove(); ans.remove(); tally.remove();
     const score = ok ? 1 : Math.abs(chosen - total) === 1 ? 0.5 : 0.2;
     await S.result({ won: ok, score, title: ok ? `Yes! ${total}!` : `It was ${total}!`, sub: ok ? 'Counted every one' : `You said ${chosen}`, iconName: kind === 'calf' ? 'calf' : 'aff_cows' });
     return { correct: ok, won: ok, score, answer: chosen, total };
