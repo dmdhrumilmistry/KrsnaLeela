@@ -434,6 +434,13 @@ class Figure:
         self.log('skin texture')
         size = self.role.get('skin_size', 2048)
         col, nrm, rough = skin.paint(B, self.role['look'], size, min(size, 1024))
+        # The lining of the mouth, where it has its own place on the sheet, is
+        # a deep red-brown: lips parted by a shape show shadow, not pale skin.
+        n = 512
+        mouth = skin.rasterize(B.uvs['Mouth'] % 1.0, np.ones((len(B.tris['Mouth']), 3, 1)), n)[1]
+        bare = skin.rasterize(B.uvs['Skin'] % 1.0, np.ones((len(B.tris['Skin']), 3, 1)), n)[1]
+        m = ndimage.zoom((mouth & ~bare).astype(np.float32), col.shape[0] / n, order=1)[..., None]
+        col = col * (1 - m) + m * np.array([0.10, 0.025, 0.02])
         F = np.concatenate([B.tris['Skin'], B.tris['Mouth']])
         U = np.concatenate([B.uvs['Skin'], B.uvs['Mouth']])
         keep = ~covered[F].all(1)

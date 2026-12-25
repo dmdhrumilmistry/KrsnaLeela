@@ -110,7 +110,7 @@ const CAST = {
   draupadi: { clips: clipsOf('base', 'home'), body: woman({ age: 0.48, weight: 0.42, height: 0.52, proportions: 1, attractiveness: 1, african: 0.4, caucasian: 0.48, asian: 0.12, seed: 63, modifiers: FACE_F }) },
   jarasandha: { clips: clipsOf('base', 'fight'), body: man({ age: 0.62, muscle: 1, weight: 0.7, height: 0.75, proportions: 0.6, attractiveness: 0.55, seed: 64 }) },
   sisupala: { clips: clipsOf('base', 'fight'), body: man({ age: 0.48, muscle: 0.7, weight: 0.45, height: 0.58, proportions: 0.8, attractiveness: 0.7, seed: 65 }) },
-  king: { clips: clipsOf('base', 'fight'), body: man({ age: 0.6, muscle: 0.6, weight: 0.6, height: 0.55, attractiveness: 0.75, seed: 66 }) },
+  king: { clips: clipsOf('base', 'fight'), body: man({ age: 0.72, muscle: 0.45, weight: 0.72, height: 0.52, attractiveness: 0.75, seed: 66 }) },
   brahmana: { clips: clipsOf('base'), body: elder({ age: 0.7, weight: 0.4, height: 0.55, seed: 67 }) },
   soldier: { clips: clipsOf('base', 'fight'), body: man({ age: 0.45, muscle: 0.85, weight: 0.55, height: 0.55, attractiveness: 0.6, seed: 68 }) },
   demigod: { clips: clipsOf('base', 'fight'), body: man({ age: 0.45, muscle: 0.7, weight: 0.45, height: 0.6, proportions: 1, attractiveness: 0.95, caucasian: 0.75, african: 0.15, asian: 0.1, seed: 69 }) },

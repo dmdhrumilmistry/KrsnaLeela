@@ -717,7 +717,7 @@ def dress_gopa_elder(f):
 
 
 def royal(f, cloth, edge, cape, gem=RUBY, crown_h=1.0, hem=None, plates=5, wheel=False, beard_=None, mous=None, hair=('#0a0807', '#2e2219'), feather=False,
-          flowers=0.0, garland=True, thread=True, brows_=0.0040, wings=False, mane_len=0.24):
+          flowers=0.0, garland=True, thread=True, brows_=0.0040, wings=False, mane_len=0.24, mane_z=0.046):
     """Kings, princes and devas: silk to the ankles, a shawl, a crown, and gold."""
     J = f.J
     ankle = J['LeftFoot'][2]
@@ -744,7 +744,7 @@ def royal(f, cloth, edge, cape, gem=RUBY, crown_h=1.0, hem=None, plates=5, wheel
         f.smith.tube(P, r, 'Spine2', seg=5, closed=True, color=c_, W=W)
     f.log('hair')
     sheets(f, hair[0], hair[1], hair[0], hair[1])
-    mane(f, count=950, length=mane_len, zmax=0.046, wave=(0.008, 0.09))
+    mane(f, count=950, length=mane_len, zmax=mane_z, wave=(0.008, 0.09))
     if beard_:
         beard(f, **beard_)
     if mous:
@@ -904,7 +904,12 @@ def dress_demigod(f):
 
 
 def dress_king(f):
-    royal(f, '#7a1a2a', '#e0a830', '#c8862a', gem=RUBY, crown_h=0.95, mous=dict(reach=0.056, curl=80, count=150, thick=0.0040, droop=-20))
+    """An elder king of the court: no crown but a royal turban of saffron and
+    gold, a grey beard, cream silk and a blue shawl, so that he
+    is never taken for Śiśupāla."""
+    royal(f, '#efe4c8', '#c8902e', '#1a3a7a', gem=SAPPHIRE, crown_h=None, plates=3, hair=('#5a5450', '#b8b2a8'), mane_len=0.10, mane_z=0.0,
+          beard_=dict(count=1300, length=0.030, chin=480, long=0.11, point=0.5, wide=1.5), mous=dict(reach=0.060, curl=40, count=170, thick=0.0046, droop=-24))
+    pagri(f, '#e08a1a', gold='#f0c040', stripe=('#b8141c', 0.05, 0.005), fat=1.2)
 
 
 def dress_jarasandha(f):
@@ -1068,13 +1073,47 @@ def dot(color='#0a0808', r=0.005, z=0.026):
 
 
 def baby_smile(B):
-    """The corners of a small mouth drawn up into the cheeks, which rise
-    with them: baby_face smooths a smile away, so it is put back after."""
+    """baby_face leaves the mouth a flat line whose ends droop: bend the whole
+    mouth, lips and the skin round them, up at the corners into a happy smile,
+    and lift the round cheeks over them. The same bend, made again, is his
+    smile shape: the grown man's smile folds a mouth this small over itself."""
     L = B.rel(B.lips)
-    for d in (1, -1):
-        # The corners sit well behind the front of the lips.
-        child.move(B, L + np.array([d * 0.020, 0.014, 0.000]), (0.009, 0.020, 0.008), (d * 0.0010, 0.0010, 0.0050))
-        child.move(B, L + np.array([d * 0.034, 0.008, 0.020]), (0.016, 0.022, 0.014), (0, -0.0018, 0.0028))
+    r = B.rel(B.V)
+    x, dz = r[:, 0], r[:, 2] - L[2]
+    bend = np.clip(np.abs(x) / 0.026, 0, 1.15) ** 2.5
+    fall = np.exp(-(dz / 0.024) ** 2) * smooth(0.075, 0.042, np.abs(x)) * (r[:, 1] < L[1] + 0.06)
+    lift = sum(blob(r, L + np.array([d * 0.038, 0.004, 0.016]), (0.016, 0.020, 0.014)) for d in (1, -1))
+
+    def field(k):
+        D = np.zeros_like(B.V)
+        D[:, 0] = 0.0015 * np.sign(x) * bend * fall
+        D[:, 1] = 0.0015 * bend * fall - 0.0022 * lift
+        D[:, 2] = 0.0050 * bend * fall + 0.0030 * lift
+        return D * B.s * k
+    B.V = B.V + field(1.0)
+    # The other shapes were made for a grown mouth twice as wide: near the
+    # mouth they are kept to a third.
+    mouth = np.exp(-(dz / 0.032) ** 2) * smooth(0.085, 0.050, np.abs(x)) * (r[:, 1] < L[1] + 0.07)
+    keep = (1 - 0.67 * mouth)[:, None]
+    B.shapes = {n: d * keep for n, d in B.shapes.items()}
+    # His smile shape only lifts the cheeks: any more and the corners of so
+    # small a mouth part. Frowning takes the made smile away.
+    above = smooth(0.006, 0.016, dz)     # nothing at the lips themselves, or they part
+    B.shapes['mouthSmile'] = (0.0022 * lift * above)[:, None] * np.array([0, -0.6, 1.0]) * B.s
+    for n in ('eyeSquintLeft', 'eyeSquintRight'):
+        if n in B.shapes:
+            B.shapes[n] = B.shapes[n] * smooth(0.010, 0.030, dz)[:, None]
+    B.shapes['mouthFrown'] = field(-0.6)
+    # A baby has hardly any teeth: drawn small and well back. Neither they nor
+    # the tongue move with the face shapes.
+    inner = np.setdiff1d(np.unique(np.concatenate([B.tris[m].ravel() for m in ('Teeth', 'Tongue') if m in B.tris])), np.unique(B.tris['Skin']))
+    lip = B.lips + np.array([0, 0.012 * B.s, 0])
+    B.V[inner] = lip + (B.V[inner] - lip) * np.array([0.75, 0.9, 0.6]) + np.array([0, 0.006 * B.s, 0])
+    for d in B.shapes.values():
+        d[inner] = 0
+    if 'Teeth' in B.tris:
+        t = np.setdiff1d(np.unique(B.tris['Teeth'].ravel()), np.unique(B.tris['Skin']))
+        B.V[t] = lip + (B.V[t] - lip) * 0.05 + np.array([0, 0.030 * B.s, 0])
     B.refresh()
 
 
@@ -1110,7 +1149,8 @@ def man_look(skin='#a06a48', **o):
 
 
 # Kṛṣṇa's colour: the dark blue of a rain cloud, deep but luminous.
-KRSNA_SKIN = dict(skin='#36466c', reds=0.35, contrast=0.88, lips='#9a4a66', lips_w=0.55, warm='#7a5a9a', blush=0.45, kohl=0.75, shadow=0.25, iris='#2a1a10', brow='#050406', lash='#040305', lash_w=0.75, rough=0.46)
+# Śyāma: the deep blue-black of a monsoon cloud, with a soft sheen.
+KRSNA_SKIN = dict(skin='#2a3654', reds=0.30, contrast=0.80, lips='#a04c68', lips_w=0.60, warm='#5a5a9a', blush=0.40, kohl=0.70, shadow=0.20, iris='#2a1a10', brow='#050406', lash='#040305', lash_w=0.75, rough=0.40)
 
 GOPA = both(heroic(0.15, 0.0), sculpt(0.10, 0.01), boyish)
 GOPI = both(graceful(0.62, 0.9), lovely, VARMA)
@@ -1198,7 +1238,7 @@ ROLES = {
     'jarasandha': dict(expression=CRUEL, shape=both(heroic(1.0, 0.008), sculpt(1.0), noble, MANLY, demonic), dress=dress_jarasandha,
                        look=man_look('#7a5038', kohl=0.9, shadow=0.8, marks=[brow_shade('#050405', 0.0046, 0.8), tripundra()]), **BEARDED),
     'sisupala': dict(expression=CRUEL, shape=both(heroic(0.8, 0.003), sculpt(0.9), noble, MANLY), dress=dress_sisupala, look=man_look('#a87250'), **BEARDED),
-    'king': dict(expression=STERN, shape=both(heroic(0.6, 0.002), sculpt(0.7), noble, MANLY), dress=dress_king, look=man_look('#a06a48'), **BEARDED),
+    'king': dict(expression=STERN, shape=both(heroic(0.4, 0.002), sculpt(0.25), noble), dress=dress_king, look=man_look('#a06a48'), **BEARDED),
     'brahmana': dict(expression={'browInnerUp': 0.3, 'mouthSmile': 0.25}, shape=both(sculpt(0.3, 0.0)), dress=dress_brahmana, look=elder_look('#a87452', marks=[tilak()]), **SAGE),
     'soldier': dict(expression=STERN, shape=both(heroic(0.9, 0.005), sculpt(1.0), noble, MANLY), dress=dress_soldier,
                     look=man_look('#94694c', marks=[brow_shade('#0c0806', 0.0034, 0.7), stubble(w=0.35)], cap=('#0c0908', long_cap(0.060))), **BEARDED),

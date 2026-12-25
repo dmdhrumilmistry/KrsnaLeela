@@ -191,7 +191,7 @@
    "Hair",
    "Head"
   ],
-  "kb": 3271
+  "kb": 3263
  },
  "balarama": {
   "file": "balarama.glb",
@@ -400,7 +400,7 @@
    "Hair",
    "Head"
   ],
-  "kb": 2082
+  "kb": 2075
  },
  "rohini": {
   "file": "rohini.glb",
@@ -966,7 +966,7 @@
    "Hair",
    "Head"
   ],
-  "kb": 2634
+  "kb": 2624
  },
  "balarama_prince": {
   "file": "balarama_prince.glb",
@@ -2007,7 +2007,7 @@
  },
  "king": {
   "file": "king.glb",
-  "height": 1.82,
+  "height": 1.77,
   "scale": 1,
   "child": false,
   "gender": "m",
@@ -2058,7 +2058,7 @@
    "Hair",
    "Head"
   ],
-  "kb": 2038
+  "kb": 2217
  },
  "brahmana": {
   "file": "brahmana.glb",

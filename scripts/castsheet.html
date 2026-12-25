@@ -49,7 +49,7 @@ function fix(root) {
     o.castShadow = o.receiveShadow = true;
     o.frustumCulled = false;
     if (o.name === 'Far') { o.visible = false; return; }
-    if (o.morphTargetDictionary && q.get('face')) for (const kv of q.get('face').split(',')) { const [k, v] = kv.split(':'); const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = Number(v); }
+    if (o.morphTargetDictionary && q.get('face') && (!q.get('faceMesh') || q.get('faceMesh').split(',').includes(o.name))) for (const kv of q.get('face').split(',')) { const [k, v] = kv.split(':'); const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = Number(v); }
     const m = o.material;
     if (m.name === 'Hair' && q.get('blend')) { m.alphaTest = 0.05; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
     else if (m.name === 'Hair') { m.alphaTest = 0.4; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.roughness = 0.75; m.alphaToCoverage = true; }
