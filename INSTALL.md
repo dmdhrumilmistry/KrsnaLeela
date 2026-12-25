@@ -144,4 +144,4 @@ On GitHub: **Actions → Release → Run workflow**, type a version such as
 publishes the release and attaches the files above within ~10 minutes; the
 download page picks it up automatically. (Publishing a release by hand under
 **Releases → Draft a new release** triggers the same build.)
-The Android APK is signed with the project's release key (see the README).
+The Android APK and the Play Store bundle (`KrsnaLeela-android.aab`) are signed with the project's release key; the README explains uploading the bundle to Google Play.
