@@ -1,0 +1,25 @@
+{
+  "name": "krsna-leela",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Krsna Leela: a cinematic open-world third-person game of SB Canto 10, lived beside Krsna in Vraja.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "characters": "node scripts/characters.mjs",
+    "world": "node scripts/world.mjs",
+    "land": "node scripts/land.mjs",
+    "photos": "node scripts/photos.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/yatra-one": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.3"
+  }
+}

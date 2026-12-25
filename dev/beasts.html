@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krsna Leela - beasts</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0f14; color: #f2ead8; font: 14px/1.4 Georgia, serif; overflow: hidden; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 12px; top: 12px; background: rgba(12, 10, 8, 0.6); padding: 10px 12px; border-radius: 8px; max-width: 340px; }
+  #ui select, #ui button { font: inherit; margin: 2px; background: #2a2219; color: #f2ead8; border: 1px solid #6a5a40; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  #ui button.on { background: #8a6a2a; }
+  #title { position: fixed; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 22px; letter-spacing: 0.06em; text-shadow: 0 2px 6px #000; pointer-events: none; }
+  body.shot #ui { display: none; }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div><select id="rig"></select></div>
+  <div id="clips"></div>
+  <div id="stat" style="opacity:.7;font-size:12px"></div>
+</div>
+<div id="title"></div>
+<script type="module" src="./beasts.js"></script>
+</body>
+</html>

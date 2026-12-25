@@ -1,0 +1,124 @@
+<!doctype html>
+<!-- Dev only: a contact sheet of the cast, drawn with plain Three.js (no game
+     code), for scripts/castsheet.mjs to photograph.
+     castsheet.html?chars=krsna,yasoda&view=full|face|both&cols=6 -->
+<meta charset="utf-8"><title>cast sheet</title>
+<style>html,body{margin:0;background:#1b1a19}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = new URLSearchParams(location.search);
+const chars = (q.get('chars') || 'krsna').split(',');
+const view = q.get('view') || 'both';
+const cols = Number(q.get('cols') || Math.min(chars.length, 6));
+const W = Number(q.get('w') || 300), H = Number(q.get('h') || 560), FH = Number(q.get('fh') || 300);
+const clipWanted = (q.get('clip') || 'idle').toLowerCase();
+
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1);
+r.toneMapping = THREE.ACESFilmicToneMapping;
+r.toneMappingExposure = Number(q.get('exp') || 0.8);
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.shadowMap.enabled = true;
+r.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#6f7a86');
+const pm = new THREE.PMREMGenerator(r);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.4;
+const hemi = new THREE.HemisphereLight('#cfe0ff', '#6a5a48', 0.6);
+const sun = new THREE.DirectionalLight('#fff1dc', 2.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02;
+const rim = new THREE.DirectionalLight('#bcd4ff', 0.9);
+scene.add(hemi, sun, sun.target, rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(3, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#8a7c68', roughness: 0.95 }));
+floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.05, 50);
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+
+function fix(root) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    o.frustumCulled = false;
+    if (o.name === 'Far') { o.visible = false; return; }
+    if (o.morphTargetDictionary && q.get('face') && (!q.get('faceMesh') || q.get('faceMesh').split(',').includes(o.name))) for (const kv of q.get('face').split(',')) { const [k, v] = kv.split(':'); const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = Number(v); }
+    const m = o.material;
+    if (m.name === 'Hair' && q.get('blend')) { m.alphaTest = 0.05; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; }
+    else if (m.name === 'Hair') { m.alphaTest = 0.4; m.transparent = false; m.depthWrite = true; m.side = THREE.DoubleSide; m.roughness = 0.75; m.alphaToCoverage = true; }
+    if (m.name === 'Eyes') { m.roughness = 0.08; }
+    if (m.name === 'Gold') {
+      m.envMapIntensity = 2.0;
+      m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef USE_COLOR_ALPHA\nmetalnessFactor *= vColor.a;\n#endif'); };
+    }
+  });
+}
+
+const out = document.createElement('canvas');
+const rows = Math.ceil(chars.length / cols);
+const tileH = view === 'both' ? H + FH : view === 'face' ? FH : H;
+out.width = cols * W; out.height = rows * (tileH + 26);
+document.body.appendChild(out);
+const g = out.getContext('2d');
+g.fillStyle = '#1b1a19'; g.fillRect(0, 0, out.width, out.height);
+const info = {};
+
+function shoot(target, w, h, pos, look, fov) {
+  r.setSize(w, h, false);
+  cam.aspect = w / h; cam.fov = fov; cam.position.copy(pos); cam.lookAt(look); cam.updateProjectionMatrix();
+  sun.position.copy(look).add(new THREE.Vector3(2.2, 4.5, 3.6)); sun.target.position.copy(look);
+  const c = sun.shadow.camera; c.left = c.bottom = -1.4; c.right = c.top = 1.4; c.near = 0.1; c.far = 15; c.updateProjectionMatrix();
+  rim.position.copy(look).add(new THREE.Vector3(-3, 2, -3));
+  r.render(scene, cam);
+  return r.domElement;
+}
+
+for (let i = 0; i < chars.length; i++) {
+  const name = chars[i];
+  const x = (i % cols) * W, y = Math.floor(i / cols) * (tileH + 26);
+  try {
+    const gltf = await loader.loadAsync(`/public/characters/${name}.glb`);
+    const root = gltf.scene;
+    fix(root);
+    const mixer = new THREE.AnimationMixer(root);
+    const clips = gltf.animations.map((c) => { c.tracks = c.tracks.filter((t) => !t.name.startsWith('soft')); return c; });
+    const clip = clips.find((c) => c.name.toLowerCase() === clipWanted) || clips.find((c) => c.name.toLowerCase().includes(clipWanted));
+    if (clip) { mixer.clipAction(clip).play(); mixer.update(Number(q.get('t') || 1.2)); }
+    scene.add(root);
+    root.updateMatrixWorld(true);
+    const bones = {};
+    root.traverse((o) => { if (o.isBone) bones[o.name.replace(/^.*[:]/, '')] = o; });
+    const head = new THREE.Vector3();
+    (bones.Head || root).getWorldPosition(head);
+    const top = new THREE.Vector3();
+    (bones.HeadTop_End || bones.Head || root).getWorldPosition(top);
+    const tall = Math.max(top.y + 0.06, 0.5);
+    info[name] = { height: top.y, clips: clips.map((c) => c.name) };
+    if (view !== 'face') {
+      const look = new THREE.Vector3(0, tall * 0.52, 0);
+      const d = tall * 1.15 / Math.tan(THREE.MathUtils.degToRad(24) / 2) * 0.5 / (W / H > 0.6 ? 1 : 1);
+      const dir = new THREE.Vector3(0.38, 0.12, 1).normalize();
+      g.drawImage(shoot(root, W, H, look.clone().addScaledVector(dir, d * 1.05), look, 24), x, y);
+    }
+    if (view !== 'full') {
+      const look = head.clone().add(new THREE.Vector3(0, 0.07 * tall / 1.6, 0));
+      const dir = new THREE.Vector3(0.30, 0.02, 1).normalize();
+      g.drawImage(shoot(root, W, FH, look.clone().addScaledVector(dir, 0.95 * tall / 1.6), look, 22), x, y + (view === 'both' ? H : 0));
+    }
+    scene.remove(root);
+  } catch (e) {
+    g.fillStyle = '#a33'; g.fillRect(x, y, W, tileH);
+    info[name] = { error: String(e) };
+  }
+  g.fillStyle = '#e8e0d0'; g.font = '16px serif'; g.textAlign = 'center';
+  g.fillText(name, x + W / 2, y + tileH + 18);
+}
+window.SHEET = { data: out.toDataURL('image/png'), info };
+</script>

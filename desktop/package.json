@@ -1,0 +1,13 @@
+{
+  "name": "krsna-leela-desktop",
+  "productName": "Krsna Leela",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Krsna Leela for Windows, macOS and Linux: the web game in its own window.",
+  "main": "main.cjs",
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

@@ -3,9 +3,12 @@ name: Release
 # Builds every platform and attaches the packages to a GitHub release.
 # Two ways to release:
 #   - Actions → Release → Run workflow → enter a version (e.g. v0.2.0). The
-#     current main is built, tagged and published as that release.
+#     selected branch is built, tagged and published as that release.
 #   - Or publish a release on GitHub (Releases → Draft a new release).
 # The download page on the website always points at the latest release.
+#
+# The game is one web build (Three.js + Vite). The desktop apps wrap it with
+# Electron, the phone apps with Capacitor.
 on:
   release:
     types: [published]
@@ -19,7 +22,6 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: 4.7.2
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 concurrency:
@@ -27,81 +29,68 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  desktop-web:
-    name: Package ${{ matrix.preset }}
+  web:
+    name: Build the game
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - name: Package the web build
+        run: |
+          mkdir -p release
+          cp INSTALL.md LICENSE dist/
+          (cd dist && zip -qr "$GITHUB_WORKSPACE/release/KrsnaLeela-web.zip" .)
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist/ }
+      - uses: actions/upload-artifact@v4
+        with: { name: KrsnaLeela-web, path: release/ }
+
+  desktop:
+    name: Package ${{ matrix.name }}
+    needs: web
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { preset: Web, out: dist/web/index.html, pkg: KrsnaLeela-web }
-          - { preset: Linux, out: dist/linux/KrsnaLeela.x86_64, pkg: KrsnaLeela-linux-x86_64 }
-          - { preset: Windows, out: dist/windows/KrsnaLeela.exe, pkg: KrsnaLeela-windows-x86_64 }
-          - { preset: macOS, out: dist/macos/KrsnaLeela.zip, pkg: KrsnaLeela-macos-universal }
+          - { name: Linux, os: ubuntu-latest, platform: linux, arch: x64, pkg: KrsnaLeela-linux-x86_64 }
+          - { name: Windows, os: windows-latest, platform: win32, arch: x64, pkg: KrsnaLeela-windows-x86_64 }
+          - { name: macOS, os: macos-latest, platform: darwin, arch: universal, pkg: KrsnaLeela-macos-universal }
+    defaults:
+      run: { shell: bash }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
-      - name: Install Godot and export templates
-        run: |
-          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
-          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
-      - run: godot --headless --path . --import
-      - name: Export and package
-        run: |
-          mkdir -p "$(dirname '${{ matrix.out }}')" release
-          godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.out }}"
-          if [ "${{ matrix.preset }}" = "macOS" ]; then
-            # Godot already writes a zip containing "Krsna Leela.app"
-            cp dist/macos/KrsnaLeela.zip "release/${{ matrix.pkg }}.zip"
-          else
-            dir="$(dirname '${{ matrix.out }}')"
-            cp INSTALL.md LICENSE "$dir"/ 2>/dev/null || true
-            (cd "$dir" && zip -qr "$GITHUB_WORKSPACE/release/${{ matrix.pkg }}.zip" .)
-          fi
-          ls -la release
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: tools/desktop.sh "$TAG" ${{ matrix.platform }} ${{ matrix.arch }} "release/${{ matrix.pkg }}.zip"
       - uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.pkg }}', path: release/ }
 
   android:
     name: Package Android
+    needs: web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: '17' }
-      - name: Install Godot and export templates
-        run: |
-          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
-          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
-          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
-      - name: Keystore and editor settings
-        run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres <<EOT
-          [gd_resource type="EditorSettings" format=3]
-          [resource]
-          export/android/android_sdk_path = "$ANDROID_HOME"
-          export/android/java_sdk_path = "$JAVA_HOME"
-          export/android/debug_keystore = "$PWD/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOT
-      - run: godot --headless --path . --import
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
       # Signed with the project's permanent key from the ANDROID_KEYSTORE_BASE64
       # and ANDROID_KEYSTORE_PASSWORD secrets (alias: ANDROID_KEY_ALIAS, default
       # "krsnaleela"), so each release installs over the last one.
-      - name: Export APK
+      - name: Build and sign the APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -110,51 +99,35 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/release.keystore"
             export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
           fi
-          tools/android_export.sh dist/android/KrsnaLeela.apk
-          mkdir -p release
-          cp dist/android/KrsnaLeela.apk release/KrsnaLeela-android.apk
+          tools/android_apk.sh "$TAG" release/KrsnaLeela-android.apk
           rm -f "$RUNNER_TEMP/release.keystore"
       - uses: actions/upload-artifact@v4
         with: { name: KrsnaLeela-android, path: release/ }
 
   ios:
     name: Package iOS (.ipa and Xcode project)
+    needs: web
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
-      - name: Install Godot and export templates
-        run: |
-          curl -sSL -o godot.zip https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip
-          unzip -q godot.zip
-          curl -sSL -o tpl.tpz https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
-          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
-          unzip -q tpl.tpz -d /tmp/tpl && mv /tmp/tpl/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/"
-      - run: ./Godot.app/Contents/MacOS/Godot --headless --path . --import
-      - name: Export and package the Xcode project
-        env:
-          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
-        run: |
-          TEAM="${IOS_TEAM_ID:-ABCDE12345}"
-          sed -i '' "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"$TEAM\"/" export_presets.cfg
-          mkdir -p dist/ios release
-          ./Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" dist/ios/KrsnaLeela.ipa
-          test -d dist/ios/KrsnaLeela.xcodeproj
-          (cd dist && zip -qry "$GITHUB_WORKSPACE/release/KrsnaLeela-ios-xcode-project.zip" ios)
-      - name: Build the unsigned .ipa
-        run: tools/ios_ipa.sh dist/ios release/KrsnaLeela-ios.ipa
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - run: tools/ios_ipa.sh "$TAG" release/KrsnaLeela-ios.ipa release/KrsnaLeela-ios-xcode-project.zip
       - uses: actions/upload-artifact@v4
         with: { name: KrsnaLeela-ios, path: release/ }
 
   publish:
     name: Attach files to the release
-    needs: [desktop-web, android, ios]
+    needs: [web, desktop, android, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ github.event.release.tag_name || github.sha }}' }
       - uses: actions/download-artifact@v4
-        with: { path: release, merge-multiple: true }
+        with: { path: release, pattern: KrsnaLeela-*, merge-multiple: true }
       - name: Checksums
         run: |
           cp INSTALL.md release/

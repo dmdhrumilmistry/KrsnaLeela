@@ -1,0 +1,8 @@
+{
+  "appId": "org.krsnaleela.game",
+  "appName": "Krsna Leela",
+  "webDir": "dist",
+  "backgroundColor": "#140d12",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "ios": { "contentInset": "never", "backgroundColor": "#140d12" }
+}

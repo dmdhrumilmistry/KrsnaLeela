@@ -1,24 +1,8 @@
-# Godot
-.godot/
-*.translation
-export_credentials.cfg
-android/build/
-
-# Exports and local scratch
+node_modules/
 dist/
-build/
-*.tmp
+site/
+.cache/
 .DS_Store
-.env
-
-# Python
 __pycache__/
 *.pyc
-
-# Scratch test chapter used while developing minigames
-src/chapters/ch99.gd*
-
-# Web 3D slice
-web3d/node_modules/
-web3d/dist/
-
+.env

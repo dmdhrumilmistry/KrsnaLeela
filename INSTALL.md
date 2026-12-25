@@ -25,13 +25,14 @@ it safely.
 ## Web
 
 Open https://dmdhrumilmistry.github.io/KrsnaLeela/play/ in a recent Chrome, Edge,
-Firefox or Safari. The first load downloads about 70 MB; after that it is
-cached. Your progress is saved in the browser.
+Firefox or Safari (WebGL 2). The world loads first; people and places stream in
+as you reach them, and are cached after that. Your progress is saved in the
+browser. On a phone, landscape works best.
 
 ## Windows
 
 1. Unzip `KrsnaLeela-windows-x86_64.zip` anywhere (e.g. your Desktop).
-2. Double-click **KrsnaLeela.exe**.
+2. Double-click **Krsna Leela.exe**.
 3. If Windows shows *"Windows protected your PC"*, click **More info** →
    **Run anyway**. This appears once because the game isn't code-signed.
 
@@ -51,8 +52,6 @@ cached. Your progress is saved in the browser.
 3. Open the app normally. (Alternatively: right-click the app → **Open** →
    **Open**, or **System Settings → Privacy & Security → Open Anyway**.)
 
-On Macs the game uses Apple's Metal graphics.
-
 ## Linux
 
 ```bash
@@ -60,14 +59,12 @@ unzip KrsnaLeela-linux-x86_64.zip -d KrsnaLeela
 ```
 
 ```bash
-chmod +x KrsnaLeela/KrsnaLeela.x86_64
+./KrsnaLeela/"Krsna Leela"
 ```
 
-```bash
-./KrsnaLeela/KrsnaLeela.x86_64
-```
-
-Needs OpenGL 3.3 graphics drivers (any GPU from the last ~10 years).
+If it fails to start with a sandbox error on some distributions, run it with
+`--no-sandbox`. Needs graphics drivers with OpenGL or Vulkan (any GPU from the
+last ~10 years).
 
 ## Android
 
@@ -77,10 +74,11 @@ Needs OpenGL 3.3 graphics drivers (any GPU from the last ~10 years).
 3. If Play Protect warns about an unknown developer, tap **More details** →
    **Install anyway**.
 
-**Updating:** install the new APK over the old one; your progress is kept.
-The one exception is updating from 0.1.0 or 0.1.1. Those were signed with a
-temporary key, so Android says the app "conflicts with an existing package".
-Uninstall the old version first, once.
+**Updating:** install the new APK over the old one. The one exception is
+updating from 0.1.0 or 0.1.1. Those were signed with a temporary key, so
+Android says the app "conflicts with an existing package". Uninstall the old
+version first, once. (Saves from the old Godot versions 0.1.x don't carry over
+to 0.2, which is a new game engine.)
 
 ## iPhone and iPad
 
@@ -107,8 +105,8 @@ download page. Open it in AltStore from **My Apps → +**.
 **Build it yourself (Mac with Xcode):**
 
 1. Unzip `KrsnaLeela-ios-xcode-project.zip` and open
-   `ios/KrsnaLeela.xcodeproj` in **Xcode**.
-2. Select the **KrsnaLeela** target → **Signing & Capabilities** → tick
+   `ios/App/App.xcodeproj` (or `App.xcworkspace` if present) in **Xcode**.
+2. Select the **App** target → **Signing & Capabilities** → tick
    **Automatically manage signing** and choose your Apple ID team. If Xcode
    says the bundle identifier is taken, change `org.krsnaleela.game` to
    something unique such as `com.yourname.krsnaleela`.
@@ -122,19 +120,22 @@ A free Apple ID signature lasts 7 days, after which the app won't open until you
 
 ## Controls
 
-| | Keyboard | Mouse / touch | Gamepad |
+| | Keyboard and mouse | Touch | Gamepad |
 |---|---|---|---|
-| Move | WASD / arrows | click or tap the ground; on-screen joystick | left stick |
-| Talk, use, continue | Space / E / Enter | click or tap; the ✋ button | A |
-| Menu | Esc | ⚙ in the corner | B |
-| Leela Book | B / Tab | 📖 in the corner | LB |
+| Move | `W` `A` `S` `D` | floating stick (left side) | left stick |
+| Look | mouse (captured when you play; or drag) | drag on the right side | right stick |
+| Run | hold `Shift` | push the stick far | LT |
+| Jump | `Space` | jump button | A |
+| Climb a tree | walk into it; `W`/`S` up and down | push into it | left stick |
+| Talk, take, use | `F` or left click | the hand button | X |
+| Next line, pick a choice | `Space`, `Enter` or click; `1`-`4` | tap; tap a choice | A; stick |
+| Map | `M` or `Tab` | tap the minimap | Map button |
+| Menu and Leela Book | `Esc` | the menu button | Start |
 
 ## Where saves are kept
 
-- Windows: `%APPDATA%\Godot\app_userdata\Krsna Leela\`
-- macOS: `~/Library/Application Support/Godot/app_userdata/Krsna Leela/`
-- Linux: `~/.local/share/godot/app_userdata/Krsna Leela/`
-- Web: the browser's storage for the site
+Saves stay on your device: in the browser's storage for the site on the web,
+and in the app's own storage in the desktop and phone apps.
 
 ## Making a release (maintainers)
 
@@ -143,5 +144,4 @@ On GitHub: **Actions → Release → Run workflow**, type a version such as
 publishes the release and attaches the files above within ~10 minutes; the
 download page picks it up automatically. (Publishing a release by hand under
 **Releases → Draft a new release** triggers the same build.)
-To sign the iOS project with your team, add an `IOS_TEAM_ID` repository
-secret.
+The Android APK is signed with the project's release key (see the README).
