@@ -1,8 +1,8 @@
 {
-  "name": "ramayana-leap",
+  "name": "krsna-leela",
   "version": "0.1.0",
   "private": true,
-  "description": "Hanuman's Leap: an open-world, painterly, third-person leaping and swinging game set in the Ramayana.",
+  "description": "Krsna Leela: a cinematic open-world third-person game of SB Canto 10, lived beside Krsna in Vraja.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -1,18 +1,19 @@
 // The camera as a film would use it: shots for talk, chosen by who speaks and
-// how, and a slow opening view of each chapter's place.
+// how they feel.
 
 import * as THREE from 'three';
-import { clamp, smoothstep } from '../core/math.js';
+import { clamp } from '../core/math.js';
+import { ground } from '../core/ground.js';
 
 const _d = new THREE.Vector3();
 
 /** How much of the way from `look` to `pos` is open. */
-function open(g, look, pos) {
+export function open(look, pos) {
   _d.subVectors(pos, look);
   const L = _d.length();
   if (L < 0.3) return 1;
   _d.divideScalar(L);
-  const h = g.world.collider.raycast(look.x + _d.x * 0.3, look.y + _d.y * 0.3, look.z + _d.z * 0.3, _d.x, _d.y, _d.z, L);
+  const h = ground.collider.raycast(look.x + _d.x * 0.3, look.y + _d.y * 0.3, look.z + _d.z * 0.3, _d.x, _d.y, _d.z, L);
   return h ? clamp((h.t + 0.1) / L, 0, 1) : 1;
 }
 
@@ -28,7 +29,7 @@ export function headOf(char, pos, scale) {
  * n: which line of the talk this is; how: what the speaker feels.
  * side: which side of the line between them the camera keeps to.
  */
-export function shoot(g, A, B, { n, how = '', long = false, side = 1 }) {
+export function shoot(A, B, { n, how = '', long = false, side = 1 }) {
   const f = new THREE.Vector3(B.head.x - A.head.x, 0, B.head.z - A.head.z), dist = Math.max(0.6, f.length());
   f.normalize();
   const across = new THREE.Vector3(-f.z * side, 0, f.x * side), a = A.size, b = B.size;
@@ -45,80 +46,16 @@ export function shoot(g, A, B, { n, how = '', long = false, side = 1 }) {
     // From the waist up, square to him.
     mid: () => ({ pos: A.head.clone().addScaledVector(f, 2.3 * a).addScaledVector(across, 1.5 * a).add(new THREE.Vector3(0, 0.02, 0)), look: A.head.clone().add(new THREE.Vector3(0, -0.28 * a, 0)), fov: 36, push: 0.05 * a, blur: 0.9 }),
   };
-  const strong = /angry|resolve|stern|scorn/.test(how), tender = /sad|plead|fear|joy|wonder|heart/.test(how);
+  const strong = /angry|resolve|stern|scorn/.test(how), tender = /sad|plead|fear|joy|wonder|heart|cry|bliss|love|worried/.test(how);
   let order = n === 0 || how === "teller" ? ['two', 'mid', 'over'] : strong ? ['low', 'close', 'mid', 'over'] : tender ? ['close', 'mid', 'over'] : long ? [n % 2 ? 'mid' : 'close', 'over'] : [['over', 'close', 'mid', 'over', 'two'][n % 5], 'mid', 'close'];
   if (!alike) order = ['over', ...order];
   let best = null, bo = -1;
   for (const k of [...order, 'over', 'mid', 'close']) {
-    const s = S[k](), o = open(g, s.look, s.pos), low = g.m.groundAt(s.pos.x, s.pos.z, s.pos.y + 0.5) + 0.35;
+    const s = S[k](), o = open(s.look, s.pos), low = ground.floor(s.pos.x, s.pos.z, s.pos.y + 0.5) + 0.35;
     if (s.pos.y < low) s.pos.y = low;
     if (o > bo + 0.08) { best = s; bo = o; best.kind = k; }
     if (o >= 1) break;
   }
   if (bo < 1) best.pos.sub(best.look).multiplyScalar(Math.max(0.35, bo * 0.94)).add(best.look);
   return { ...best, cut: true, rate: 9 };
-}
-
-/** The first sight of a chapter: high and wide, coming down to him. */
-export class Opening {
-  constructor(g) { this.g = g; this.t = -1; }
-
-  begin() { this.stop(); this.t = -0.05; this.mine = null; this.pass = null; }
-
-  /** The take-off: the lens waits out in the air and he comes flying past it. */
-  launch() {
-    const g = this.g, m = g.m, f = new THREE.Vector3(-Math.sin(g.cam.yaw), 0, -Math.cos(g.cam.yaw)), chest = new THREE.Vector3(m.pos.x, m.pos.y + 1.2 * m.size, m.pos.z);
-    for (const [on, up, side] of [[95, 7, 5], [95, 7, -5], [95, 14, 6], [70, 20, 8]]) {
-      const p = chest.clone().addScaledVector(f, on).add(new THREE.Vector3(-f.z * side, up, f.x * side));
-      p.y = Math.max(p.y, m.groundAt(p.x, p.z, p.y + 40) + 4);
-      if (open(g, chest, p) < 1) continue;
-      this.t = 0; this.pass = { f, p };
-      this.mine = g.cam.cinematic = { pos: p, look: chest, rate: 9999, fov: 15, cut: true, blur: 0.4 };
-      return;
-    }
-  }
-
-  stop() { if (this.t === -1) return; this.t = -1; if (this.mine && this.g.cam.cinematic === this.mine) { this.g.cam.cinematic = null; this.g.cam.cut = false; } this.mine = null; }
-
-  get on() { return this.t !== -1 && !!this.mine; }
-
-  update(dt, I) {
-    const g = this.g, m = g.m;
-    if (this.t === -1) return;
-    if (this.pass) {
-      // Followed until he is by, then back behind him.
-      const c = this.mine, d = _d.subVectors(m.pos, this.pass.p), by = d.dot(this.pass.f) > 14;
-      this.t += dt;
-      if (this.t > 3.4 || by || m.mode !== 'fly' || g.dialogue.active || g.cam.cinematic !== c) { this.pass = null; const mine = g.cam.cinematic === c; this.t = -1; this.mine = null; if (mine) { g.cam.cinematic = null; g.cam.cut = true; } return; }
-      c.look.lerp(_d.set(m.pos.x, m.pos.y + 0.6 * m.size, m.pos.z), 1 - Math.exp(-dt * 18));
-      c.fov = 15 + 40 * smoothstep(80, 10, m.pos.distanceTo(this.pass.p));
-      return;
-    }
-    const moved = Math.abs(I.move.x) + Math.abs(I.move.y) > 0.3 || I.pressed.jump || I.pressed.act || I.pressed.swing || I.pressed.next;
-    if (g.dialogue.active || moved || m.mode === 'fly' || (g.cam.cinematic && g.cam.cinematic !== this.mine)) { this.stop(); return; }
-    const LONG = 6.2;
-    this.t += dt;
-    if (this.t > LONG) { this.stop(); return; }
-    const s = m.size, head = new THREE.Vector3(m.pos.x, m.pos.y + 1.5 * s, m.pos.z);
-    if (!this.mine) {
-      // The widest open view of him from behind and to one side.
-      let best = null, bs = -1;
-      for (const turn of [0.75, -0.75, 1.3, -1.3, 0.25, 2.2, -2.2]) for (const [far, up] of [[42, 20], [26, 13], [15, 8]]) {
-        const y = g.cam.yaw + turn, p = new THREE.Vector3(head.x + Math.sin(y) * far, head.y + up, head.z + Math.cos(y) * far);
-        const o = open(g, head, p), k = o < 1 ? o * 0.88 : 1, score = far * k * (1 - 0.1 * Math.abs(turn));
-        if (score > bs && far * k > 7) { bs = score; best = { turn, far: far * k, up: up * k }; }
-      }
-      if (!best) { this.t = -1; return; }
-      this.way = best;
-      this.mine = g.cam.cinematic = { pos: new THREE.Vector3(), look: head.clone(), rate: 9999, fov: 44, cut: true, blur: 0 };
-    }
-    // Down along a curve to where the lens rides behind him.
-    const k = smoothstep(0, 1, smoothstep(0, 1, this.t / LONG)), w = this.way;
-    const arm = 6.2 * Math.max(0.55, s ** 0.85), y = g.cam.yaw + w.turn * (1 - k), r = w.far * (1 - k) ** 1.4 + arm * Math.min(1, k * 1.2);
-    const c = this.mine, up = w.up * (1 - k) ** 1.2 + arm * Math.sin(g.cam.pitch) * k;
-    c.pos.set(head.x + Math.sin(y) * r, head.y + up, head.z + Math.cos(y) * r);
-    c.pos.y = Math.max(c.pos.y, m.groundAt(c.pos.x, c.pos.z, c.pos.y + 0.5) + 0.5);
-    c.look.copy(head).addScaledVector(_d.set(-Math.sin(g.cam.yaw), 0.10, -Math.cos(g.cam.yaw)), 9 * (1 - k));
-    c.fov = 44 + 8 * k;
-  }
 }

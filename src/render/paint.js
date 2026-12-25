@@ -772,22 +772,6 @@ export function paint(mat, opts = {}) {
         diffuseColor.rgb *= mix(vec3(1.), mix(vec3(.50, .49, .52), vec3(.86), uSkin), wet);
         roughnessFactor = mix(roughnessFactor, uSkin > .5 ? .24 : .30, wet * .85);
       }
-      #ifndef STRANDS
-      if (metalnessFactor < .5) {
-        // Wounds: torn at the edge, wet within, and run down from.
-        float torn = vnoise(vWPos.xz * 38. + vWPos.y * 47.) * .6 + vnoise(vWPos.xy * 120.) * .3, blood = 0., deep = 0.;
-        for (int i = 0; i < ${WOUNDS}; i++) {
-          vec4 w = uWound[i];
-          if (w.w <= 0.) continue;
-          vec3 q = (vBind - w.xyz) / w.w;
-          deep = max(deep, 1. - smoothstep(.10, .34, length(q) + torn * .22));
-          q.y *= q.y < 0. ? .36 : 1.3;
-          blood = max(blood, 1. - smoothstep(.50, .74, length(q) + torn * .34));
-        }
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.22, .008, .010), vec3(.075, .004, .006), deep), max(blood * .88, deep));
-        roughnessFactor = mix(roughnessFactor, .20, blood);
-      }
-      #endif
       #include <lights_physical_fragment>`);
     if (opts.sway) {
       // Foliage is not in the camera's collider, so open a hole through any

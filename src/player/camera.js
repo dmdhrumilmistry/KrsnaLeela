@@ -1,12 +1,14 @@
 // A sprung chase camera. Intent (yaw, pitch, zoom) belongs to the player;
 // the rendered angle adds the camera's own moods on top: the boom stretches
-// with speed, the lens widens in flight, the view banks into turns, comes
-// round behind the travel when left alone, and never sinks into a wall.
+// with speed, the view comes round behind the travel when left alone, and it
+// never sinks into a wall. A `cinematic` shot overrides it for the director.
 
 import * as THREE from 'three';
 import { clamp, damp, smoothstep, angleDelta } from '../core/math.js';
-import { heightAt } from '../world/terrain.js';
-import { FLY_LEVEL } from './motor.js';
+import { ground } from '../core/ground.js';
+
+const heightAt = (x, z) => ground.heightAt(x, z);
+const FLY_LEVEL = 0.22;
 
 // How far the lens keeps from anything solid: more than its near edge at the
 // widest view, so that it never cuts a wall or a tree open.
@@ -16,13 +18,12 @@ const WAYS = [[0, 0.4, 0.1], [0, 0.8, 0.25], [0.5, 0.2, 0.3], [-0.5, 0.2, 0.3], 
 const _e = new THREE.Vector3(), _u = new THREE.Vector3(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
 
 export class ChaseCam {
-  constructor(camera, collider) {
+  constructor(camera) {
     this.cam = camera;
-    this.collider = collider;
     this.yaw = Math.PI;
     this.pitch = 0.18;
-    this.zoom = 6;
-    this.arm = 6;
+    this.zoom = 4.6;
+    this.arm = 4.6;
     this.fov = 55;
     this.roll = 0;
     this.rest = 0;
@@ -42,6 +43,8 @@ export class ChaseCam {
   }
 
   /** How far the lens can stand off along `dir` with `gap` clear all round it. */
+  get collider() { return ground.collider; }
+
   reach(dir, far, gap) {
     const o = this.pivot, C = this.collider;
     let best = far;
@@ -68,7 +71,7 @@ export class ChaseCam {
     if (Math.abs(look.x) + Math.abs(look.y) > 1e-5) this.rest = 0; else this.rest += dt;
     this.yaw -= look.x;
     this.pitch = clamp(this.pitch + look.y, -1.0, 1.25);
-    this.zoom = clamp(this.zoom + zoom * 0.6, 2.5, 14);
+    this.zoom = clamp(this.zoom + zoom * 0.5, 2, 11);
 
     if (this.face) {
       this.face.t += dt / 0.3;
@@ -105,7 +108,7 @@ export class ChaseCam {
 
     // Pivot: the chest, lagging a little so steps and catches don't jolt.
     const s = m.size;
-    const target = this.fallen ? this.fallen.clone().setY(this.fallen.y + 0.5 * s) : new THREE.Vector3(m.pos.x, m.pos.y + 1.55 * s, m.pos.z);
+    const target = this.fallen ? this.fallen.clone().setY(this.fallen.y + 0.5 * s) : new THREE.Vector3(m.pos.x, m.pos.y + (m.tall ? m.tall * 0.9 : 1.55 * s), m.pos.z);
     const cut = this.cut;
     if (cut) { this.pivot.copy(target); this.cut = false; this.look_ = 0; }
     const lag = 1 - Math.exp(-dt * (16 + 14 * flight));
@@ -180,9 +183,11 @@ export class ChaseCam {
       c.t = (c.t || 0) + dt;
       // A slow move in, and the life of a hand on the camera.
       if (c.push) { _d.subVectors(c.look, c.pos); const l = _d.length(); if (l > 0.9) c.pos.addScaledVector(_d, (c.push * dt) / l); }
-      if (c.cut) { cam.position.copy(c.pos); cam.fov = c.fov || 50; c.cut = false; }
-      else cam.position.lerp(c.pos, 1 - Math.exp(-dt * (c.rate || 2)));
-      cam.lookAt(c.look);
+      this._look ??= c.look.clone();
+      if (c.cut) { cam.position.copy(c.pos); this._look.copy(c.look); cam.fov = c.fov || 50; c.cut = false; }
+      else { const k = 1 - Math.exp(-dt * (c.rate || 2)); cam.position.lerp(c.pos, k); this._look.lerp(c.look, Math.min(1, k * 1.4)); }
+      cam.lookAt(this._look);
+      if (sh > 0) { cam.position.x += Math.sin(t * 37) * sh * 0.25; cam.position.y += Math.sin(t * 41 + 1) * sh * 0.25; cam.rotateZ(Math.sin(t * 29) * sh * 0.02); }
       if (c.push) { cam.rotateY(Math.sin(c.t * 0.9) * 0.0022); cam.rotateX(Math.sin(c.t * 1.3 + 1) * 0.0016); }
       this.focus = cam.position.distanceTo(c.look);
       cam.fov = damp(cam.fov, c.fov || 50, 3, dt);

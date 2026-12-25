@@ -1,62 +1,56 @@
-// Sundara: Hanumān's Leap. Boot, world, cast, the fixed-step loop.
+// Kṛṣṇa Līlā: boot, the world, the player and the loop. The story itself is
+// run by src/story/director.js; the menus by src/ui/shell.js.
+//
+// URL parameters: ?chapter=N ?vignette=name ?interlude=N ?ending ?autoplay
+// ?demo ?gopi ?name=X ?q=low|medium|high ?all (every chapter open) ?fixed
 
 import * as THREE from 'three';
-import { Household } from './game/household.js';
-import { Indoors } from './world/indoors.js';
 import { FarShade } from './render/farshade.js';
 import { Clouds } from './render/clouds.js';
-import { U, lighting, setHour, setClock } from './render/look.js';
+import { U, lighting, setClock } from './render/look.js';
 import { makeSky, makeSurround } from './render/sky.js';
 import { pores, makeMaterials } from './render/paint.js';
-import { lendShapes, lendTo } from './render/lean.js';
+import { lendTo } from './render/lean.js';
 import { Post } from './render/post.js';
-import { Cover } from './world/cover.js';
-import { Meadow } from './world/meadow.js';
-import { makeWater, bakeHeightTexture, waveHeight, rippleSheet } from './render/water.js';
-import { buildTerrain, heightAt, landAt, normalAt } from './world/terrain.js';
-import { buildWorld, buildMoatWater } from './world/lanka.js';
-import { loadAssets, loadLandFile, assets } from './world/assets.js';
-import { treeRange } from './world/nature.js';
+import { makeWater, bakeHeightTexture, rippleSheet, WATER_DARK } from './render/water.js';
 import { Input } from './core/input.js';
 import { clamp, damp, smoothstep } from './core/math.js';
+import { ground, setGround } from './core/ground.js';
+import { buildStandin } from './core/standin.js';
 import { Motor } from './player/motor.js';
 import { ChaseCam } from './player/camera.js';
-import { Character, Tail, furMaterial, loadGLB, WOUNDS_ON } from './player/character.js';
-import { Opening } from './game/film.js';
-import { AIR, Particles, makeFlecks } from './fx/particles.js';
+import { Particles, AIR } from './fx/particles.js';
+import { StoryFx } from './fx/story.js';
 import { Audio } from './audio/audio.js';
 import { Hud } from './ui/hud.js';
-import { Cast } from './game/npcs.js';
-import { Combat, BLOWS } from './game/combat.js';
-import { Blood } from './fx/blood.js';
-import { Fire } from './game/fire.js';
-import { Rings, Mainaka, Surasa, Simhika } from './game/setpieces.js';
-import { Story, CHAPTERS, OPEN, indexOf } from './game/story.js';
-import { Deeds } from './game/deeds.js';
-import { Dialogue } from './game/dialogue.js';
-import { Contact } from './game/contact.js';
-import { Life } from './game/life.js';
-import { Folk } from './game/folk.js';
-import { loadCreatures } from './world/creatures.js';
-import { Waters } from './game/waters.js';
-import { loadWaterlife } from './world/waterlife.js';
+import { Shell } from './ui/shell.js';
+import { Game } from './story/state.js';
+import { Director } from './story/director.js';
+import { Interlude } from './story/interlude.js';
+import { vignetteMeta } from './story/catalog.js';
+import { animalsReady, preload } from './story/figure.js';
+import { PLACES } from './world/places.js';
+import { KALIYA, WATER_Y, WORLD } from './world/layout.js';
+import { pathAt } from './world/paths.js';
+import { Pastures } from './game/pastures.js';
+
+// The real world is optional at build time: the world worker's modules.
+const WORLD_MODS = import.meta.glob(['./world/vraja.js', './world/terrain.js', './world/assets.js', './world/cover.js', './world/meadow.js', './world/indoors.js', './world/nature.js']);
+const mod = (name) => WORLD_MODS[`./world/${name}.js`]?.();
 
 const canvas = document.getElementById('game');
-const hud = new Hud(document.getElementById('ui'));
+const uiRoot = document.getElementById('ui');
 const params = new URLSearchParams(location.search);
 const coarse = matchMedia('(pointer: coarse)').matches;
-// `ratio` caps the device pixel ratio; `minScale` is how far the automatic
-// resolution may drop below it to hold the frame rate.
+
+// ------------------------------------------------------------------ quality
 const QUALITY = {
   high: { ratio: 1.5, shadow: 2048, wide: 2048, terrain: 1, samples: 4, mirror: 20, minScale: 0.6, trees: 240, detail: 170, cover: { reach: 54, density: 1 }, meadow: { reach: 24, each: 50 } },
   medium: { ratio: 1.25, shadow: 1536, wide: 2048, terrain: 0.75, samples: 2, mirror: 14, minScale: 0.55, trees: 130, detail: 95, cover: { reach: 36, density: 0.7 }, meadow: { reach: 15, each: 42 } },
   low: { ratio: 1, shadow: 1024, wide: 1024, terrain: 0.5, samples: 0, mirror: 0, minScale: 0.5, trees: 64, detail: 70, cover: null },
 };
 const TIERS = ['low', 'medium', 'high'];
-const FLAMES = { low: 0.4, medium: 0.7, high: 1 };
 
-// 'auto' (the default) guesses a tier from what the device says about
-// itself, then moves it up or down from the measured frame time in play.
 function deviceTier() {
   let gpu = '';
   try {
@@ -64,7 +58,7 @@ function deviceTier() {
     const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
     gpu = String(gl ? gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : '');
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch { /* no WebGL info: judge by the rest */ }
+  } catch { /* judge by the rest */ }
   const cores = navigator.hardwareConcurrency || 4;
   const mem = navigator.deviceMemory || 8;
   const px = screen.width * screen.height * Math.min(devicePixelRatio, 2) ** 2;
@@ -74,38 +68,36 @@ function deviceTier() {
   if (strong.test(gpu)) tier = 2;
   if (weak.test(gpu) || cores <= 4 || mem <= 4) tier = 0;
   if (coarse) tier = Math.min(tier, cores >= 8 && mem >= 6 && !weak.test(gpu) ? 1 : 0);
-  if (px > 9e6 && tier === 2) tier = 1; // a 5K panel at full ratio costs as much as a weaker GPU
+  if (px > 9e6 && tier === 2) tier = 1;
   return { tier: TIERS[tier], gpu, cores, mem };
 }
 
-let qualitySetting = params.get('q') || localStorage.getItem('sundara.quality') || 'auto';
+let qualitySetting = params.get('q') || Game.settings.quality || 'auto';
 if (qualitySetting !== 'auto' && !QUALITY[qualitySetting]) qualitySetting = 'auto';
-const auto = qualitySetting === 'auto' && !params.has('fixed');
+let auto = qualitySetting === 'auto' && !params.has('fixed');
 const device = qualitySetting === 'auto' ? deviceTier() : null;
 let qualityName = device ? device.tier : qualitySetting;
 let Qs = QUALITY[qualityName];
-if (device) console.info('graphics: auto →', qualityName, device);
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
-// How far the story has been opened, as a place in CHAPTERS. The game once had
-// eight chapters and counted from Mahendra: those saves are read as they were.
-const unlocked = () => {
-  const v = localStorage.getItem('sundara.open');
-  if (v != null) return Number(v);
-  const old = Number(localStorage.getItem('sundara.unlocked') || 0);
-  return old > 0 ? old + OPEN : 0;
-};
-const mayPlay = (i) => i >= 0 && i < CHAPTERS.length && i <= Math.max(unlocked(), OPEN);
-const mayRoam = () => unlocked() > 0; // once any chapter has been finished
-
-let startChapter = null;
-hud.title({ onPlay: (i) => { startChapter = i; g.input?.lockMouse(); tryStart(); }, chapters: CHAPTERS, mayPlay, mayRoam: mayRoam() });
+const g = { ready: false, playing: false, paused: false, hour: 9, hourTarget: 9, hourRate: 0, dt: 1 / 60 };
+window.__leela = { done: false, errors: 0, log: [] };
 
 // ------------------------------------------------------------------ boot
-const g = { hud, flags: {}, sizes: [1], hour: 0.3, hourTarget: 0.3, hourRate: 0, ev: {}, pressed: {}, flash: 0, seen: 0, dt: 1 / 60 };
-let ready = false;
+const hud = new Hud(uiRoot);
+const shell = new Shell(uiRoot, {
+  newGame: (profile) => newGame(profile),
+  continueGame: () => continueGame(),
+  playChapter: (n) => { shell.hideTitle(); journey(n, { once: false }); },
+  toTitle: () => toTitle(),
+  settingsChanged: (k) => settingsChanged(k),
+  resume: () => setPaused(false),
+  sfx: (n) => g.audio?.sfx(n, 0.5),
+  playing: () => g.playing, // in play, Escape is the pause key (main loop)
+});
 
 async function boot() {
+  shell.loading();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, Qs.ratio));
   renderer.shadowMap.enabled = true;
@@ -113,74 +105,40 @@ async function boot() {
   renderer.toneMapping = THREE.NoToneMapping;
   g.renderer = renderer;
   const scene = (g.scene = new THREE.Scene());
-  const camera = (g.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.25, 14000));
+  const camera = (g.camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.2, 14000));
   const post = (g.post = new Post(renderer, { samples: Qs.samples, shade: qualityName !== 'low' }));
-
-  // The device took the graphics away and has given them back empty.
   renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
-
-  // Characters load while the world builds.
   lendTo(renderer, qualityName === 'low' ? 1024 : 4096);
-  const base = import.meta.env.BASE_URL + 'characters/';
-  const kinds = ['hanuman', 'sita', 'ravana', 'guard', 'rakshasi', 'angada', 'jambavan'];
-  const models = {};
-  const modelsReady = Promise.all(kinds.map((k) => loadGLB(base + k + '.glb').then((m) => (models[k] = m), (e) => { console.warn(`No ${k} model:`, e?.message || e); models[k] = null; })));
-
-  // So do the city's pieces and textures; the world waits for those.
-  const landReady = loadLandFile(import.meta.env.BASE_URL);
-  const beastsReady = loadCreatures(import.meta.env.BASE_URL + 'world/animals.glb');
-  const swimmersReady = loadWaterlife(import.meta.env.BASE_URL + 'world/waterlife.glb');
-  const worldReady = loadAssets(import.meta.env.BASE_URL, { half: qualityName === 'low' });
-  treeRange.near = Qs.trees;
   U.uMirror.value = Qs.mirror;
 
-  hud.progress(0.05, 'Painting the sky…');
+  // The player's body and the animals load while the world builds.
+  preload([Game.player_rig(), 'krsna', 'balarama', 'yasoda', 'nanda']);
+  const animals = animalsReady();
+
+  shell.progress(0.06, 'Painting the sky…');
   await nextFrame();
   const sky = makeSky();
   scene.add(sky);
 
-  hud.progress(0.12, 'Raising Trikuta and Mahendra…');
+  shell.progress(0.12, 'Laying the land of Vraja…');
   await nextFrame();
-  await landReady;
-  pores.on = qualityName !== 'low';
-  scene.add((g.terrain = buildTerrain(Qs.terrain)));
+  let world = null;
+  if (!params.has('standin')) {
+    try { world = await buildRealWorld(scene); }
+    catch (e) { console.warn('World not ready, using the stand-in land:', e); world = null; }
+  }
+  if (!world) {
+    shell.progress(0.4, 'Laying a simple Vraja…');
+    world = buildStandin(scene, qualityName);
+  }
+  g.world = world;
+  setGround(world);
+  ground.floor = (x, z, y = 1e4) => (world.groundAt ? world.groundAt(x, z, y) : Math.max(world.heightAt(x, z), world.collider.floorAt(x, z, y)));
+  world.drawMap ??= mapDrawer(world);
+  world.setWaterDark ??= (v) => { WATER_DARK.value.set(KALIYA.x, KALIYA.z, KALIYA.r * (KALIYA.rz ?? 1) * 0.95, v); };
 
-  hud.progress(0.3, 'Building Lanka…');
+  shell.progress(0.7, 'Lighting the lamps…');
   await nextFrame();
-  await worldReady;
-  const mats = (g.mats = makeMaterials(assets));
-  const world = (g.world = buildWorld(mats));
-  scene.add(world.group);
-  g.P = world.places;
-
-  if (Qs.cover) scene.add((g.cover = new Cover(mats, world.bare, Qs.cover)).group);
-
-  if (Qs.meadow) scene.add((g.meadow = new Meadow(world.bare, (x, z, y) => world.collider.floorAt(x, z, y), Qs.meadow)).mesh);
-
-  hud.progress(0.62, 'Filling the ocean…');
-  await nextFrame();
-  const heightTex = bakeHeightTexture(coarse ? 512 : 768);
-  const ocean = makeWater({ seg: qualityName === 'low' ? 130 : 190, level: 0, heightTex });
-  scene.add(ocean);
-  post.composite.uniforms.tSpark.value = rippleSheet();
-  // A calm far sea out to the horizon, under the near waves.
-  const farSea = makeWater({ level: -1.2, size: 40000, seg: 80, amp: 0, heightTex, hole: 1720 });
-  farSea.renderOrder = -1;
-  scene.add((g.farSea = farSea));
-  scene.add(buildMoatWater(world.moats, world.pools, (geo, y) => {
-    const m = makeWater({ level: y, size: 1, seg: 1, heightTex, still: true });
-    m.geometry.dispose();
-    m.geometry = geo;
-    return m;
-  }));
-  world.swell = (x, z) => waveHeight(x, z, U.uTime.value);
-
-  hud.progress(0.72, 'Mapping the city…');
-  await nextFrame();
-  hud.buildMap(world);
-  lendShapes(world.group.children.filter((o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh).map((o) => o.geometry));
-
-  // Light.
   const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
   const sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
@@ -188,14 +146,12 @@ async function boot() {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
   const sc = sun.shadow.camera;
-  sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 900;
+  sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 900;
   scene.add(hemi, sun, sun.target);
+  g.lights = { hemi, sun };
   g.far = new FarShade(scene, Qs.wide);
   g.clouds = new Clouds(renderer, qualityName === 'low' ? 640 : 1024, qualityName === 'low' ? 22 : 40);
-  g.lights = { hemi, sun };
-  g.indoors = new Indoors(world.places, world.glows);
 
-  // Image-based light from the painted sky, for gold and water.
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   const envSky = makeSky();
@@ -207,193 +163,164 @@ async function boot() {
     g.env = pmrem.fromScene(envScene, 0, 0.1, 20000);
     scene.environment = g.env.texture;
     g.envHour = g.hour;
-    (g.envSun ??= new THREE.Vector3()).copy(U.uSunDir.value);
   };
   scene.environmentIntensity = 0.3;
 
-  hud.progress(0.8, 'Waking Hanumān…');
-  await modelsReady;
-  const missing = kinds.filter((k) => !models[k]);
-  g.missing = missing;
-
-  // The player.
-  const m = (g.m = new Motor(world));
-  m.place(g.P.mahendra.clone(), 0);
-  const cam = (g.cam = new ChaseCam(camera, world.collider));
-  const hero = (g.hero = { char: null, tail: null });
-  if (models.hanuman) {
-    hero.char = new Character(models.hanuman, 'hanuman');
-    hero.char.root.rotation.order = 'YXZ';
-    scene.add(hero.char.root);
-    hero.tail = hero.char.tail;
-  } else {
-    hero.tail = new Tail(furMaterial(0xdc9a62));
-  }
-  scene.add(hero.tail.mesh);
-  hero.tailMat = hero.tail.mesh.material;
-  // He has other bodies than his own: the child he was, and a mendicant's when
-  // he goes disguised. Each is moved by everything that moves him.
-  const self = { ...hero };
-  hero.wear = (kind) => {
-    if ((kind ?? null) === (hero.worn ?? null)) return;
-    const gltf = kind && models[kind];
-    if (kind && !gltf) return;
-    if (hero.worn) { scene.remove(hero.char.root); if (hero.tail !== self.tail) scene.remove(hero.tail.mesh); hero.char.dispose(); }
-    hero.worn = gltf ? kind : null;
-    if (gltf) {
-      hero.char = new Character(gltf, kind);
-      hero.char.root.rotation.order = 'YXZ';
-      scene.add(hero.char.root);
-      hero.tail = hero.char.tail ?? self.tail;
-      if (hero.char.tail) scene.add(hero.tail.mesh);
-    } else { hero.char = self.char; hero.tail = self.tail; }
-    hero.tailMat = hero.tail.mesh.material;
-    if (self.char) self.char.root.visible = !gltf;
-    self.tail.mesh.visible = !gltf;
-    hero.tailless = !!gltf && !hero.char.tail; // a holy man has none
-    hero.tail.init = false;
-    soaked.mats = null;
-    cam.cut = true;
-  };
-
+  shell.progress(0.8, 'Calling the cows home…');
   g.fx = new Particles(coarse ? 3000 : 6000);
   scene.add(g.fx.mesh);
-  const flecks = makeFlecks(coarse ? 400 : 900);
-  scene.add(flecks);
-  g.flecks = flecks;
-  g.audio = new Audio();
-  g.cast = new Cast(g, models);
-  // Figures that only some places need are fetched when they are first wanted.
-  const coming = {};
-  g.fetch = (list) => Promise.all(list.map((k) => (k in models ? null : (coming[k] ??= loadGLB(base + k + '.glb').then((m) => (models[k] = m), (e) => { console.warn(`No ${k} model:`, e?.message || e); models[k] = null; })))));
-  g.deeds = new Deeds(g);
-  g.household = new Household(g);
-  g.combat = new Combat(g, new Blood(scene, g.fx, footing, (x, z, y) => (g.world.collider.floorAt(x, z, y + 0.3) > heightAt(x, z) + 0.05 ? UP : normalAt(x, z))));
-  if (coarse) g.combat.blood.share = 0.5;
-  await beastsReady;
-  g.life = new Life(g, qualityName);
-  g.contact = new Contact(g);
-  g.folk = new Folk(g, qualityName);
-  await swimmersReady;
-  g.waters = new Waters(g, qualityName);
-  g.fire = new Fire(g);
-  g.fire.share = FLAMES[qualityName] * (coarse ? 0.75 : 1);
-  g.rings = new Rings(scene);
-  g.mainaka = new Mainaka(scene);
-  g.surasa = new Surasa(scene);
-  g.simhika = new Simhika(scene);
-  g.input = new Input(canvas, document.getElementById('ui'));
-  g.input.onUnlock = () => { if (playing && !paused && !mapOpen && !choosing) setPaused(true); };
-  if (coarse) hud.enableTouch(g.input);
+  g.storyFx = new StoryFx(scene, g.fx);
+  g.audio = new Audio(Game.settings);
+  g.input = new Input(canvas, uiRoot);
+  g.input.sens = Game.settings.look ?? 1;
+  g.input.invertY = !!Game.settings.invert;
+  g.input.onUnlock = () => { if (g.playing && !g.paused && g.director?.controlOn) setPaused(true); };
+  if (coarse) hud.buildTouch(g.input);
+  hud.textSpeed = Game.settings.text_speed ?? 1;
 
-  // Story hooks.
-  g.story = new Story(g);
-  g.dialogue = new Dialogue(g, hud);
-  g.opening = new Opening(g);
-  g.talk = (script, cast = {}, done = null, opts) => g.dialogue.start(script, cast, done, opts);
-  // Choices made in conversation are remembered between visits.
-  const KEEP = ['resolve', 'mainaka', 'mandodari', 'trust', 'carry', 'jewel', 'havoc'];
-  try { Object.assign(g.flags, JSON.parse(localStorage.getItem('sundara.flags') || '{}')); } catch { /* fresh */ }
-  g.saveFlags = () => localStorage.setItem('sundara.flags', JSON.stringify(Object.fromEntries(KEEP.filter((k) => k in g.flags).map((k) => [k, g.flags[k]]))));
-  g.goal = (text, sub = '', target = null, label = '') => {
-    const c = g.story.chapter;
-    hud.objective(g.story.index < 0 ? c.title : `${g.story.index + 1} · ${c.title}`, text, sub);
-    g.goalTarget = target;
-    g.goalLabel = label;
-  };
-  g.objectiveSub = (t) => { const e = hud.obj.querySelector('.sub'); if (e.textContent !== t) e.textContent = t; };
-  g.say = (text, who, time) => hud.say(text, who, time);
-  // The teller's voice: he waits his turn, and falls silent when cut short.
-  const aloud = (who, text) => { const v = g.audio.voice.say(who, text, g.hero.worn === 'child'); telling = v; return v; };
-  let telling = null, titled = 0;
-  hud.busy = () => g.dialogue.active || (g.audio.voice.speaking && g.audio.voice.now !== telling) || (telling && !telling.over);
-  hud.tell = (n) => aloud(n.who, n.text);
-  hud.hushed = () => { clearTimeout(titled); if (telling && !telling.over) g.audio.voice.stop(); telling = null; };
-  hud.told = (line) => { clearTimeout(titled); if (line) titled = setTimeout(() => { if (!g.dialogue.active && !g.audio.voice.speaking) aloud('', line); }, 900); };
-  g.setHour = (h, rate = 0) => { g.hourTarget = h; g.hourRate = rate; if (!rate) g.hour = h; };
-  // A chapter is finished: some run straight into the next; after the others he
-  // may go on, or stay and wander.
-  g.next = () => {
-    const i = g.story.index;
-    if (g.story.waiting || choosing || i < 0) return;
-    g.unlock(Math.min(i + 1, CHAPTERS.length - 1));
-    if (i === CHAPTERS.length - 1) localStorage.setItem('sundara.done', '1');
-    if (CHAPTERS[i].flows) g.story.begin(i + 1, true);
-    else finished(i);
-  };
-  g.order = CHAPTERS.map((c) => c.id);
-  g.finished = () => localStorage.getItem('sundara.done') === '1';
-  g.unlocked = unlocked;
-  g.unlock = (i) => {
-    if (i > unlocked() || localStorage.getItem('sundara.open') == null) localStorage.setItem('sundara.open', String(Math.max(i, unlocked())));
-    localStorage.setItem('sundara.last', CHAPTERS[g.story.index]?.id ?? '');
-  };
-  g.fail = (msg) => {
-    if (g.failing) return;
-    g.failing = true;
-    g.audio.sting('lose');
-    hud.fadeTo(true);
-    hud.setStrip(msg);
-    setTimeout(() => { g.story.retry(); g.failing = false; hud.fadeTo(false); }, 900);
+  const motor = (g.motor = new Motor({ height: 1.42 }));
+  const o = PLACES.vrindavan.origin;
+  motor.place(new THREE.Vector3(o.x, ground.floor(o.x, o.z), o.z), 0);
+  g.cam = new ChaseCam(camera);
+  g.director = new Director({
+    scene, camera, cam: g.cam, hud, audio: g.audio, input: g.input, motor, sfx: g.storyFx, world, post,
+    light: { setHour: (h, dur) => setHour(h, dur) },
+    shell,
+    isPaused: () => g.paused,
+  });
+  hud.onBook = () => { if (g.playing) { setPaused(true, true); shell.book(); } };
+  hud.onPause = () => { if (g.playing) setPaused(true); };
+  hud.onAdvance = () => g.audio.sfx('ui_click', 0.25);
+  hud.onChose = () => g.audio.sfx('ui_click', 0.4);
+  hud.onHover = () => g.audio.sfx('ui_hover', 0.2);
+  hud.onCard = (on) => g.audio.setDuck(on ? 0.6 : 1);
+  hud.onLine = (who, text) => {
+    g.audio.setDuck(0.72);
+    const L = window.__leela.log;
+    L.push(`${who ? who + ': ' : ''}${String(text).slice(0, 80)}`);
+    if (L.length > 40) L.shift();
+    window.__leela.lines = (window.__leela.lines ?? 0) + 1;
+    // ?fastto=N: hurry through the first N lines, then play at the real pace (for stills).
+    if (params.has('fastto') && window.__leela.lines >= Number(params.get('fastto'))) Game.demo = true;
   };
 
-  g.setHour(0.12);
+  try { await animals; } catch { /* drawn as stand-ins */ }
+  g.pastures = new Pastures(scene, world, qualityName);
+
+  addEventListener('resize', resize);
+  resize();
+  setHour(17.4, 0);
   applyLight();
   g.refreshEnv();
-
-  // Warm up shaders so the first frame of play doesn't hitch.
-  hud.progress(0.92, 'Mixing paint…');
-  await nextFrame();
-  camera.position.set(g.P.mahendra.x + 60, g.P.mahendra.y + 30, g.P.mahendra.z + 90);
-  camera.lookAt(g.P.mahendra);
-  resize();
-  // One of each figure, briefly in view, so their shaders (and the near
-  // trees') are ready before they first appear in play.
-  const warm = [];
-  for (const k of kinds) {
-    if (!models[k] || k === 'hanuman') continue;
-    const c = new Character(models[k], k);
-    c.root.position.copy(camera.position).add(new THREE.Vector3(0, -1, -4).applyQuaternion(camera.quaternion));
-    scene.add(c.root);
-    warm.push(c);
-  }
-  world.forest?.traverse((o) => { if (o.isInstancedMesh) o.userData.wasVisible = o.visible, (o.visible = true); });
-  if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
-  else renderer.compile(scene, camera);
-  post.render(scene, camera);
-  for (const c of warm) { scene.remove(c.root); c.dispose(); }
-  world.forest?.traverse((o) => { if (o.isInstancedMesh) o.visible = o.userData.wasVisible; });
-
-  hud.progress(1, '');
-  g.notice = () => {
-    if (!missing.length) return;
-    hud.showNotice(`The character models (${missing.join(', ')}) haven’t been generated yet. Run <kbd>npm run characters</kbd> once, then reload. Until then the story plays without ${missing.includes('hanuman') ? 'a body for Hanumān (only his tail) and ' : ''}the missing cast.`);
-    setTimeout(() => hud.showNotice(''), 14000);
-  };
-  ready = true;
-  hud.ready(unlocked() > 0 ? 'Continue' : 'Begin');
-  addEventListener('resize', resize);
-  if (params.has('chapter')) { const c = params.get('chapter'); startChapter = c === 'roam' ? c : Number.isNaN(Number(c)) ? Math.max(0, indexOf(c)) : Number(c) - 1; }
-  tryStart();
+  g.ready = true;
+  shell.progress(1, 'Ready');
   requestAnimationFrame(frame);
+  // Sound needs a touch first.
+  const wake = () => { g.audio.start(); g.audio.applyVolumes(); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); };
+  addEventListener('pointerdown', wake);
+  addEventListener('keydown', wake);
+  setTimeout(() => shell.loaded(), 300);
+  start();
 }
 
+async function buildRealWorld(scene) {
+  const [vraja, terrain, assetsM, coverM, meadowM, indoorsM, natureM] = await Promise.all(['vraja', 'terrain', 'assets', 'cover', 'meadow', 'indoors', 'nature'].map(mod));
+  if (!vraja?.buildVraja || !terrain?.buildTerrain || !assetsM?.loadAssets) throw new Error('world modules missing');
+  const base = import.meta.env.BASE_URL;
+  shell.progress(0.16, 'Reading the land…');
+  await assetsM.loadLandFile?.(base);
+  shell.progress(0.22, 'Gathering the woods and the stones…');
+  await assetsM.loadAssets(base, { half: qualityName === 'low' });
+  if (natureM?.treeRange) natureM.treeRange.near = Qs.trees;
+  pores.on = qualityName !== 'low';
+  shell.progress(0.3, 'Raising the land…');
+  await nextFrame();
+  scene.add((g.terrain = terrain.buildTerrain(Qs.terrain)));
+  shell.progress(0.42, 'Building Gokula and Vṛndāvana…');
+  await nextFrame();
+  const mats = (g.mats = makeMaterials(assetsM.assets));
+  const world = vraja.buildVraja(mats, { quality: Qs.terrain });
+  scene.add(world.group);
+  if (Qs.cover && coverM?.Cover) scene.add((g.cover = new coverM.Cover(mats, world.bare, Qs.cover)).group);
+  if (Qs.meadow && meadowM?.Meadow) scene.add((g.meadow = new meadowM.Meadow(world.bare, (x, z, y) => world.collider.floorAt(x, z, y), Qs.meadow)).mesh);
+  shell.progress(0.6, 'Filling the Yamunā…');
+  await nextFrame();
+  const heightTex = bakeHeightTexture(coarse ? 512 : 768);
+  const river = makeWater({ seg: qualityName === 'low' ? 130 : 190, level: WATER_Y, heightTex });
+  scene.add(river);
+  g.post.composite.uniforms.tSpark.value = rippleSheet();
+  if (vraja.buildPoolWater && world.pools?.length) {
+    scene.add(vraja.buildPoolWater(world.pools, (geo, y) => {
+      const m = makeWater({ level: y, size: 1, seg: 1, heightTex, still: true });
+      m.geometry.dispose();
+      m.geometry = geo;
+      return m;
+    }));
+  }
+  if (indoorsM?.Indoors) g.indoors = new indoorsM.Indoors(world.places, world.glows);
+  world.update = (cam) => {
+    world.forest?.update(cam);
+    g.cover?.update(cam);
+    g.meadow?.update(cam);
+    world.detail?.update(cam, Qs.detail, qualityName !== 'low');
+  };
+  return world;
+}
+
+/** A minimap painter for a world that brings none: land, water and paths. */
+function mapDrawer(world) {
+  const cache = new Map();
+  const cell = 8; // metres a sample
+  const colour = (x, z) => {
+    const k = `${Math.round(x / cell)},${Math.round(z / cell)}`;
+    let c = cache.get(k);
+    if (c) return c;
+    const h = world.heightAt(x, z), wet = world.waterAt(x, z) > h;
+    c = wet ? '#2f6470' : pathAt(x, z) > 0.4 ? '#9a7a4e' : h > 25 ? '#7d6c58' : h > 8 ? '#5b7230' : '#4f6c2b';
+    if (cache.size > 60000) cache.clear();
+    cache.set(k, c);
+    return c;
+  };
+  return (ctx, cx, cz, scale, size) => {
+    const step = 6;
+    for (let y = -size; y < size; y += step) for (let x = -size; x < size; x += step) {
+      ctx.fillStyle = colour(cx + x / scale, cz + y / scale);
+      ctx.fillRect(x, y, step + 0.5, step + 0.5);
+    }
+  };
+}
+void WORLD;
+
+// ------------------------------------------------------------------ light
+function setHour(h, dur = 2) {
+  g.hourTarget = h;
+  if (!dur || Game.fast()) { g.hour = h; g.hourRate = 0; }
+  else g.hourRate = Math.abs(h - g.hour) / dur;
+}
+
+function applyLight() {
+  setClock(g.hour);
+  const { hemi, sun } = g.lights;
+  hemi.color.copy(lighting.hemiSky);
+  hemi.groundColor.copy(lighting.hemiGround);
+  hemi.intensity = lighting.ambient * Math.PI * 0.55;
+  sun.color.copy(lighting.keyColor);
+  sun.intensity = Math.PI * 0.46;
+}
+
+const night = () => U.uNight.value;
+const exposure = () => 0.62 + 0.16 * smoothstep(-0.05, 0.5, U.uSunDir.value.y) + 0.55 * night();
+
+// ------------------------------------------------------------------ sizing
 function resize() {
   const w = innerWidth, h = innerHeight;
   g.renderer.setSize(w, h, false);
   g.camera.aspect = w / h;
   g.camera.updateProjectionMatrix();
-  // Post applies the pixel ratio and its own render scale itself.
   g.post.setSize(w, h);
+  document.body.classList.toggle('portrait', h > w);
 }
 
-// Automatic resolution: when frames run long, render the scene at a lower
-// scale (the composite upsamples to the canvas); when there is headroom for
-// a while, climb back. A drop holds off any climb for a few seconds so it
-// does not oscillate around a vsync limit. On 'auto', a device still slow at
-// the lowest scale drops a tier (shadows, anti-aliasing, pixel ratio), and
-// one with lots of room at full scale for a long while climbs a tier, but
-// never back up to a tier it has already dropped from.
 const adapt = { t: 0, n: 0, sum: 0, good: 0, hold: 0, slow: 0, fast: 0, ceiling: 2 };
 function adaptResolution(dt) {
   if (params.has('fixed')) return;
@@ -404,12 +331,9 @@ function adaptResolution(dt) {
   adapt.t = adapt.sum = adapt.n = 0;
   const post = g.post;
   let scale = post.scale;
-  if (ms > 22 && scale > Qs.minScale) {
-    scale = Math.max(Qs.minScale, scale * (ms > 40 ? 0.75 : 0.88));
-    adapt.good = 0; adapt.hold = 6;
-  } else if (ms < 17.6 && scale < 1 && !adapt.hold) {
-    if (++adapt.good >= 3) { scale = Math.min(1, scale * 1.08); adapt.good = 0; }
-  } else adapt.good = 0;
+  if (ms > 22 && scale > Qs.minScale) { scale = Math.max(Qs.minScale, scale * (ms > 40 ? 0.75 : 0.88)); adapt.good = 0; adapt.hold = 6; }
+  else if (ms < 17.6 && scale < 1 && !adapt.hold) { if (++adapt.good >= 3) { scale = Math.min(1, scale * 1.08); adapt.good = 0; } }
+  else adapt.good = 0;
   if (scale !== post.scale) { post.scale = scale; resize(); }
   if (!auto) return;
   const i = TIERS.indexOf(qualityName);
@@ -419,147 +343,134 @@ function adaptResolution(dt) {
   else if (adapt.fast >= 15 && i < adapt.ceiling) setTier(TIERS[i + 1]);
 }
 
-// Apply a tier to the running game. Terrain density is fixed at boot; the
-// rest changes live.
-g.setTier = setTier;
-let shadowBeat = 0;
 function setTier(name) {
   qualityName = name;
   Qs = QUALITY[name];
-  treeRange.near = Qs.trees;
   U.uMirror.value = Qs.mirror;
-  g.cover?.setOptions(Qs.cover ?? { reach: 0, density: 0 });
+  g.cover?.setOptions?.(Qs.cover ?? { reach: 0, density: 0 });
+  if (g.meadow) { g.meadow.on = !!Qs.meadow; if (Qs.meadow && g.meadow.uReach) g.meadow.uReach.value = Math.min(Qs.meadow.reach, g.meadow.R * 3); }
   adapt.slow = adapt.fast = adapt.good = 0; adapt.hold = 6;
-  const { renderer, post, lights } = g;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Qs.ratio));
-  const sh = lights.sun.shadow;
-  if (sh.mapSize.x !== Qs.shadow) {
-    sh.mapSize.set(Qs.shadow, Qs.shadow);
-    sh.map?.dispose(); sh.map = null;
-  }
-  if (g.meadow) { g.meadow.on = !!Qs.meadow; if (Qs.meadow) g.meadow.uReach.value = Math.min(Qs.meadow.reach, g.meadow.R * 3); }
+  g.renderer.setPixelRatio(Math.min(devicePixelRatio, Qs.ratio));
+  const sh = g.lights.sun.shadow;
+  if (sh.mapSize.x !== Qs.shadow) { sh.mapSize.set(Qs.shadow, Qs.shadow); sh.map?.dispose(); sh.map = null; }
   g.far.setSize(Qs.wide);
-  g.life?.setTier(name);
-  if (g.fire) g.fire.share = FLAMES[name] * (coarse ? 0.75 : 1);
-  g.waters?.setTier(name);
-  g.folk?.setTier(name);
-  post.setSamples(Qs.samples);
-  post.shade = name !== 'low';
-  post.scale = 1;
+  g.post.setSamples(Qs.samples);
+  g.post.shade = name !== 'low';
+  g.post.scale = 1;
+  g.pastures?.setTier(name);
   resize();
-  if (paused) hud.showPause(true, pauseState());
 }
 
-let playing = false, paused = false;
-// A browser gives no sound before the first touch: the music waits for it, not for the game.
-for (const e of ['click', 'keydown', 'touchend']) addEventListener(e, () => { if (!playing && g.audio && !g.audio.ctx) { g.audio.music('dawn'); g.audio.start(); } });
-function tryStart() {
-  if (!ready || startChapter == null) return;
-  let to = startChapter;
-  startChapter = null;
-  hud.hideTitle();
-  g.audio.start();
-  playing = true;
-  hud.layer.classList.add('on');
-  g.notice();
-  // Going on from where he left off.
-  if (to === 'go') { const i = indexOf(localStorage.getItem('sundara.last')); to = i >= 0 ? i : unlocked(); }
-  g.story.begin(typeof to === 'number' ? clamp(to, 0, CHAPTERS.length - 1) : to);
-}
-
-// The end of a chapter: what now?
-let choosing = false;
-function finished(i) {
-  choosing = true;
-  g.audio.sting('win');
-  g.hud.clearSay();
-  document.exitPointerLock?.();
-  g.input.clearAll();
-  const next = CHAPTERS[i + 1];
-  if (CHAPTERS[i].close) hud.told(CHAPTERS[i].close);
-  hud.showDone({ title: CHAPTERS[i].title, end: CHAPTERS[i].close ?? '', next: next && `${i + 2}. ${next.title}` }, (a) => {
-    choosing = false;
-    hud.showDone(null);
-    g.input.clearAll();
-    g.input.lockMouse();
-    if (a === 'next') g.story.begin(i + 1);
-    else if (a === 'again') g.story.begin(i);
-    else g.story.begin('roam', true);
-  });
-}
-
-// The full map stops the game while it is open, like the pause menu.
-let mapOpen = false;
-function setMap(v) {
-  if (v === mapOpen || !playing || choosing) return;
-  mapOpen = v;
-  if (v) { setPaused(false); document.exitPointerLock?.(); }
-  hud.showBigMap(v, g.m.pos);
-  g.input.clearAll();
-  if (!v) g.input.lockMouse();
-}
-hud.onMap = () => setMap(!mapOpen);
-const roaming = () => g.story?.id === 'roam' && g.wander;
-hud.onTravel = (pl) => { if (!roaming() || g.wander.fightOn) return; setMap(false); hud.fadeTo(true); setTimeout(() => { if (g.wander.course) g.wander.quit(); g.wander.goTo(pl); hud.fadeTo(false); }, 600); };
-
-hud.onPause = (a, el) => {
-  if (a === 'resume') { setPaused(false); g.input.lockMouse(); }
-  if (a === 'map') setMap(true);
-  if (a === 'music') { g.audio.setMusic(!g.audio.musicOn); hud.showPause(true, pauseState()); }
-  if (a === 'voice') { g.audio.setVoice(!g.audio.voice.on); hud.showPause(true, pauseState()); }
-  if (a === 'sound') { g.audio.setOn(!g.audio.on); hud.showPause(true, pauseState()); }
-  if (a === 'sens') {
-    const steps = [0.5, 0.75, 1, 1.25, 1.5, 2];
-    g.input.sens = steps[(steps.indexOf(g.input.sens) + 1) % steps.length] ?? 1;
-    localStorage.setItem('sundara.sens', String(g.input.sens));
-    hud.showPause(true, pauseState());
+function settingsChanged(k) {
+  const S = Game.settings;
+  if (k === 'music' || k === 'sfx') g.audio?.applyVolumes();
+  if (k === 'text_speed') hud.textSpeed = S.text_speed;
+  if (k === 'look') g.input.sens = S.look;
+  if (k === 'invert') g.input.invertY = !!S.invert;
+  if (k === 'quality') {
+    qualitySetting = S.quality;
+    auto = S.quality === 'auto';
+    setTier(auto ? deviceTier().tier : S.quality);
   }
-  if (a === 'blood') { const on = !g.combat.blood.on; WOUNDS_ON.on = on; g.combat.blood.set(on); for (const n of [g.hero, ...g.cast.list]) n.char?.bleed?.(1); hud.showPause(true, pauseState()); }
-  if (a === 'invert') {
-    g.input.invertY = !g.input.invertY;
-    localStorage.setItem('sundara.invertY', g.input.invertY ? '1' : '0');
-    hud.showPause(true, pauseState());
-  }
-  if (a === 'quality') {
-    const order = ['auto', 'high', 'medium', 'low'];
-    localStorage.setItem('sundara.quality', order[(order.indexOf(qualitySetting) + 1) % order.length]);
-    location.reload();
-  }
-  const go = (to) => { setPaused(false); g.input.lockMouse(); g.story.begin(to); };
-  if (a === 'restart') go(g.story.index < 0 ? 'roam' : g.story.index);
-  if (a === 'chapter') { const i = Number(el.dataset.i); if (mayPlay(i)) go(i); }
-  if (a === 'prev' || a === 'next') { const i = (g.story.index < 0 ? OPEN : g.story.index) + (a === 'next' ? 1 : -1); if (mayPlay(i)) go(i); }
-  if (a === 'roam' && mayRoam()) go('roam');
-  if (a === 'hour') { setPaused(false); g.input.lockMouse(); g.story.now.wait?.(g, el.dataset.h); }
-  if (a === 'title') location.reload();
-};
-const pauseState = () => ({ index: g.story.index, chapters: CHAPTERS, mayPlay, mayRoam: mayRoam(), blood: g.combat.blood.on, sound: g.audio.on, music: g.audio.musicOn, voice: g.audio.voice.on, sens: g.input.sens, invertY: g.input.invertY, quality: qualitySetting === 'auto' ? `auto (${qualityName})` : qualitySetting });
-function setPaused(v) {
-  if (v === paused) return;
-  paused = v;
-  hud.showPause(v, pauseState());
-  g.audio.voice.hold(v);
-  if (v) document.exitPointerLock?.();
-  g.input.clearAll();
 }
 
-// ------------------------------------------------------------------ light
-function applyLight() {
-  // In a chapter the story sets the hour; in the open world the clock runs.
-  if (g.clock != null) { setClock(g.clock); g.hour = g.hourTarget = lighting.hour; } else setHour(g.hour);
-  const { hemi, sun } = g.lights;
-  hemi.color.copy(lighting.hemiSky);
-  hemi.groundColor.copy(lighting.hemiGround);
-  hemi.intensity = lighting.ambient * Math.PI * 0.55;
-  sun.color.copy(lighting.keyColor);
-  sun.intensity = Math.PI * 0.46;
+// ------------------------------------------------------------------ the flow
+function setPaused(v, silent = false) {
+  if (v === g.paused) return;
+  g.paused = v;
+  g.audio?.setDuck(v ? 0.5 : 1);
+  if (v && !silent) shell.pause();
+  if (!v) shell.close(true);
+  if (v && document.pointerLockElement) document.exitPointerLock?.();
 }
 
-// ------------------------------------------------------------------ loop
-const STEP = 1 / 60;
-let acc = 0, last = performance.now(), mapT = 0;
-const prev = new THREE.Vector3();
-const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _a = new THREE.Vector3(), _t = new THREE.Vector3();
+function start() {
+  Game.autoplay = params.has('autoplay');
+  Game.demo = params.has('demo');
+  const ch = Number(params.get('chapter'));
+  const quick = ch || params.has('vignette') || params.has('interlude') || params.has('ending');
+  if (quick) {
+    Game.reset();
+    Game.profile = { name: params.get('name') || (params.has('gopi') ? 'Lalitā' : 'Madhu'), role: params.has('gopi') ? 'gopi' : 'gopa' };
+    if (params.has('all')) Game.next_chapter = 90;
+    if (ch) journey(ch, { once: Game.autoplay || params.has('once') });
+    else if (params.has('vignette')) {
+      const name = params.get('vignette');
+      vignetteMeta(name).then((m) => dayInVraja(Number(params.get('at')) || Math.max(5, m?.from ?? 20), name)).then(finished);
+    }
+    else if (params.has('interlude')) dayInVraja(Number(params.get('interlude')) || 20).then(finished);
+    else g.director.runEnding().then(finished);
+    g.playing = true;
+    return;
+  }
+  shell.title();
+}
+
+function finished() {
+  window.__leela.done = true;
+  window.__leela.errors = g.director.errors ?? 0;
+  window.__leela.lastError = g.director.lastError ?? '';
+}
+
+function newGame(profile) {
+  Game.reset();
+  Game.profile = { name: profile.name, role: profile.role };
+  Game.save_game();
+  shell.hideTitle();
+  preload([Game.player_rig()]);
+  journey(1);
+}
+
+function continueGame() {
+  if (!Game.load_game()) return newGame({ name: '', role: 'gopa' });
+  shell.hideTitle();
+  journey(Math.min(90, Game.next_chapter));
+}
+
+async function toTitle() {
+  g.abort = true;
+  g.paused = false;
+  await hud.fadeOut(0.5);
+  g.director.control(false);
+  g.director.stage.clear();
+  hud.hideDialogue();
+  hud.showHud(false);
+  g.playing = false;
+  g.cam.cinematic = null;
+  setHour(17.4, 0);
+  g.director.setMood('warm', 0);
+  location.reload();
+}
+
+/** Play from chapter n on: each chapter, then a day in Vraja, then the next. */
+async function journey(n, { once = false } = {}) {
+  g.playing = true;
+  g.abort = false;
+  hud.showHud(true);
+  for (let c = n; c <= 90 && !g.abort; c++) {
+    const ok = await g.director.runChapter(c);
+    if (!ok) continue;
+    Game.complete_chapter(c);
+    window.__leela.chapter = c;
+    if (once || g.abort) break;
+    if (c === 90) { await g.director.runEnding(); break; }
+    if (c + 1 > 4) { Game.day++; await dayInVraja(c + 1); }
+    Game.save_game();
+  }
+  finished();
+  if (once) return;
+  if (!g.abort) setTimeout(() => location.reload(), 1500);
+}
+
+async function dayInVraja(chapter, force = '') {
+  const I = new Interlude(force);
+  await g.director.runScript(I, chapter);
+}
+
+// ------------------------------------------------------------------ the loop
+let last = performance.now(), mapT = 0, stepT = 0;
+const _t = new THREE.Vector3(), _focus = new THREE.Vector3();
+const TITLE = { at: null };
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -568,537 +479,130 @@ function frame(now) {
   U.uTime.value += dt;
   const I = g.input;
   I.poll(dt);
-  if (choosing) I.consume();
-  if (I.pressed.map && playing && !paused) { setMap(!mapOpen); I.consume(); }
-  if (I.pressed.pause && playing) { if (mapOpen) setMap(false); else setPaused(!paused); I.consume(); }
-  if (mapOpen) hud.drawBigMap(g.m.pos, g.m.heading, g.target, g.fire.count ? g.fire.burning : null, roaming() ? g.wander : null);
-  if (playing && !paused && !mapOpen && !choosing) tick(dt);
-  else I.consume();
-  render(dt);
-  if (ready && !document.hidden) adaptResolution(dt);
+  if (I.pressed.pause && g.playing) setPaused(!g.paused);
+  if (!g.paused) tick(dt);
+  // Automated fast runs draw only now and then, so the story is not held up by the picture.
+  if (!Game.fast() || now - (g.drawn ?? 0) > 5000) { g.drawn = now; render(dt); }
+  I.consume();
+  if (g.ready && !document.hidden) adaptResolution(dt);
 }
 
 function tick(dt) {
-  const I = g.input, m = g.m, cam = g.cam;
-  // A heavy blow is felt: for a few frames everything all but stops.
-  if (g.combat.slow > 0) { g.combat.slow -= dt; dt *= 0.07; }
-  g.dt = dt;
-  hud.setPrompt('');
-  // Size, face, restart.
-  if (I.pressed.size) {
-    if (g.sizes.length > 1) {
-      const i = g.sizes.findIndex((s) => Math.abs(s - m.sizeTarget) < 0.05);
-      const next = g.sizes[(i + 1) % g.sizes.length];
-      if (m.mode !== 'fly' && !m.roomFor(next)) hud.setStrip('There is no room here to grow.');
-      else { m.sizeTarget = next; g.audio.play('whip', 0.5, next < 1 ? 1.6 : 0.6); }
-    } else hud.setStrip('Not now: this is no moment to change size.');
+  const I = g.input, m = g.motor, cam = g.cam, D = g.director;
+  // The hour moves toward the story's.
+  if (g.hour !== g.hourTarget) {
+    const d = g.hourTarget - g.hour, s = g.hourRate * dt;
+    g.hour = Math.abs(d) <= s || !g.hourRate ? g.hourTarget : g.hour + Math.sign(d) * s;
   }
-  if (I.pressed.face && g.target) cam.faceTo(g.target, m.pos);
-  if (I.pressed.restart) { g.story.retry(); }
-
-  // Someone to talk to: walk up to them and press F.
-  if (!g.dialogue.active && (m.mode === 'ground' || m.mode === 'swim') && !m.locked) {
-    let near = null, nd = 1e9;
-    for (const n of [...g.cast.list, ...g.folk.talkers]) {
-      if (!(n.talk || n.look) || n.behave === 'flung' || n.behave === 'down') continue;
-      const d = n.pos.distanceTo(m.pos);
-      if (d < 3.6 * Math.max(1, n.scale, m.size) && d < nd) { nd = d; near = n; }
-    }
-    if (near) {
-      if (near.look) hud.setPrompt(`${coarse ? 'Mace button:' : '<kbd>F</kbd>'} ${near.looked ? 'Look again' : 'Look closer'}`);
-      else hud.setPrompt(`${coarse ? 'Mace button:' : '<kbd>F</kbd>'} Talk to ${near.o ? 'the ' + (near.o.kind === 'vanara' ? near.name : near.name.toLowerCase()) : near.name || 'them'}`);
-      if (I.pressed.act) {
-        const script = (near.look ?? near.talk)(g);
-        if (script) { I.pressed.act = false; g.talk(script, near.look ? {} : { [near.name]: near }); }
-      }
-    } else if (m.mode === 'ground' && m.speed < 3) {
-      const a = g.life.beside(m);
-      if (a) {
-        hud.setPrompt(`${coarse ? 'Mace button:' : '<kbd>F</kbd>'} ${a.kind === 'elephant' ? 'Greet the elephant' : a.young ? 'Stroke the calf' : a.kind === 'goat' ? 'Stroke the goat' : 'Stroke the cow'}`);
-        if (I.pressed.act) { I.pressed.act = false; g.life.greet(a); }
-      }
-    }
-  }
-
-  // Physics at a fixed 60 Hz.
-  acc += dt;
-  g.ev = {};
-  g.setEv = null;
-  g.ringPassed = false;
-  g.pressed = { ...I.pressed };
-  const intent = { move: I.move, camYaw: cam.yaw, camPitch: cam.pitch, held: I.held, pressed: I.pressed, released: I.released };
-  let first = true;
-  if (I.pressed.act || !m.blow) g.combat.aim(I.move, cam.yaw);
-  while (acc >= STEP) {
-    acc -= STEP;
-    prev.copy(m.pos);
-    m.step(STEP, intent);
-    for (const e of m.events) g.ev[e.name] = Math.max(g.ev[e.name] || 0, e.k);
-    if (first) { I.consume(); first = false; }
-    // Set pieces.
-    g.mainaka.update(STEP, m, g.fx);
-    const se = g.surasa.update(STEP, m, prev, U.uTime.value);
-    const sh = g.simhika.update(STEP, m, g.fx);
-    g.setEv = se || sh || g.setEv;
-    if (g.rings.update(STEP, prev, m.pos, U.uTime.value)) {
-      g.ringPassed = true;
-      g.audio.chime(g.rings.next);
-      g.fx.burst('spark', m.pos, 30, 14, 0.8, 0.3, 1);
-    }
-  }
-  if (first) I.consume();
-
-  g.dialogue.update(dt, { move: I.move, pressed: g.pressed });
-
-  // Story first, so it can set the target and hour.
-  g.target = null;
-  g.targetLabel = '';
-  g.story.update(dt);
-  if (!g.target && g.goalTarget) { g.target = g.goalTarget; g.targetLabel = g.goalLabel; }
-
-  // Hour.
-  if (g.clock != null) g.clock = (g.clock + (dt * 24) / (g.dayLength ?? 1200)) % 24;
-  else if (g.hourRate) g.hour = g.hour + clamp(g.hourTarget - g.hour, -g.hourRate * dt, g.hourRate * dt);
-  else g.hour = g.hourTarget;
   applyLight();
-  if (Math.abs(g.hour - g.envHour) > 0.04 || (g.clock != null && U.uSunDir.value.angleTo(g.envSun) > 0.10)) g.refreshEnv();
+  if (Math.abs(g.hour - g.envHour) > 0.35) g.refreshEnv();
 
-  // Stealth.
-  if (g.stealth && !g.dialogue.active) {
-    let rate = 0;
-    const night = g.hour > 0.7;
-    for (const n of g.cast.list) if (n.kind === 'guard' && !n.peace) rate += n.notice(m.pos, m.size, night);
-    g.seen = rate > 0 ? Math.min(1.2, g.seen + rate * dt * 0.9) : Math.max(0, g.seen - dt * 0.3);
-    if (g.seen >= 1) { g.seen = 0; g.audio.play('roar', 0.6, 1.3); g.fail('A Rākṣasa guard saw you. Keep to the shadows, and stay small.'); }
-  } else g.seen = Math.max(0, g.seen - dt);
-
-  // Fell off the world.
-  if (m.pos.y < -80) g.story.retry();
-
-  // Audio for what happened.
-  const A = g.audio, ev = g.ev;
-  if (ev.catch) { A.play('whip', 0.35 + 0.4 * ev.catch, 0.9 + ev.catch * 0.3); I.rumble(0.3, 50); }
-  if (ev.release) A.play('whip', 0.25, 1.4 + ev.release * 0.4);
-  const dust = (n, v, r, k) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = r * (0.5 + Math.random() * 0.5); g.fx.spawn('dust', m.pos.x + Math.cos(a) * q, m.pos.y + 0.12 * m.size, m.pos.z + Math.sin(a) * q, Math.cos(a) * v + m.vel.x * k, 0.5 + Math.random() * 0.9, Math.sin(a) * v + m.vel.z * k, 0.7 + Math.random() * 0.7, (0.28 + Math.random() * 0.3) * m.size, 2.2); } };
-  if (ev.crash) { A.play('thud', 0.6 + 0.4 * ev.crash, 0.75); A.play('grunt', 0.6, 1.05); cam.shake = 0.9 * ev.crash; I.rumble(ev.crash, 180); dust(24, 6, 0.4 * m.size, 0.1); g.hero.char?.reel.hit(_a.copy(m.vel).setY(0).normalize(), 1.2); }
-  if (ev.land) { A.play('thud', 0.3 + ev.land * 0.7, 1.1 - ev.land * 0.3); if (ev.land > 0.5) { cam.shake = ev.land * 0.6; I.rumble(ev.land, 120); } }
-  // Dust: off his heels as he digs in, from under him as he lands, and a
-  // little at each footfall of a sprint. None from water or wet sand.
-  const dry = m.mode === 'ground' && !(m.wade > 0.02) && m.pos.y > 1.4 && !g.indoors.has(m.pos);
-  if (dry && ev.land > 0.15) dust(Math.round(6 + 30 * ev.land), 1.5 + 5 * ev.land, 0.35 * m.size, 0.1);
-  if (ev.skid) { A.play('scrape', 0.35 + 0.4 * ev.skid, 0.9 + Math.random() * 0.2); if (dry) { dust(10, 1, 0.25 * m.size, 0.5); g.dig = 0.35; } }
-  if (g.dig > 0) { g.dig -= dt; if (dry && m.speed > 3) dust(1, 0.6, 0.2 * m.size, 0.45); }
-  if (dry && m.speed > 14 * Math.sqrt(m.size)) { g.kick = (g.kick ?? 0) - dt; if (g.kick <= 0) { g.kick = 0.16; dust(2, 0.5, 0.15 * m.size, 0.12); } }
-  if (ev.splash) {
-    A.play('splash', 0.35 + ev.splash * 0.65, 1.15 - ev.splash * 0.3);
-    const y = Math.max(m.waterY, m.pos.y);
-    for (let i = 0; i < 26 + 90 * ev.splash; i++) {
-      const a = Math.random() * 6.28, r = (0.3 + Math.random() * 0.5) * m.size, v = (1 + 5 * ev.splash) * (0.4 + Math.random());
-      g.fx.spawn('splash', m.pos.x + Math.cos(a) * r, y, m.pos.z + Math.sin(a) * r, Math.cos(a) * v * 0.5, v * 1.15 + 1, Math.sin(a) * v * 0.5, 0.5 + 0.5 * ev.splash + Math.random() * 0.3, (0.03 + 0.09 * Math.random() ** 2) * m.size * (1 + ev.splash), 0.5);
-    }
-  }
-  wake(dt);
-  g.combat.update(dt);
-  if (ev.strike) A.play('whip', 0.5, ev.strike > 0.9 ? 0.55 : 0.75);
-  if (ev.dodge) A.play('whip', 0.25, 1.5);
-  if (ev.slam) { A.play('thud', 1, 0.55); cam.shake = 0.9; I.rumble(1, 160); }
-  if (ev.burst) { A.play('thud', 0.9, 0.7); cam.shake = 0.5; dust(30, 5, 0.45 * m.size, 0.1); }
-  if (ev.leap) { A.play('thud', 0.9, 0.6); cam.shake = 0.5 * ev.leap; }
-  if (ev.flight) A.play('conch', 0.5, 1);
-  if (ev.zip || ev.spring) A.play('whip', 0.3, 1.8);
-  footfalls(A);
-  around(dt);
-  A.mix({ sea: air.sea, grass: air.grass, night: U.uNight.value, speed: m.speed, flow: m.flow, fire: U.uFire.value,
-    // Stillness, then the run, the swing and the fight: the drums follow him.
-    drive: clamp(Math.max(m.speed / 42, m.flow * 1.1, g.cast.list.some((n) => n.behave === 'chase' && !n.dead) ? 0.85 : 0, g.seen ?? 0), 0, 1) * (g.stealth ? 0.35 : 1),
-    quiet: g.talkingTo || m.locked ? 1 : 0 });
-
-  // The burning tail.
-  const tail = g.hero.tail;
-  tail.fire = damp(tail.fire, g.tailFire ? 1 : 0, 3, dt);
-  g.hero.tailMat.emissive?.setRGB(0.55 * tail.fire, 0.10 * tail.fire, 0.012 * tail.fire);
-  if (tail.fire > 0.3) {
-    for (let i = Math.floor(tail.n * 0.3); i < tail.n; i++) {
-      if (Math.random() < dt * 34) {
-        const p = tail.p[i];
-        g.fx.spawn('flame', p.x, p.y, p.z, (Math.random() - 0.5) * 0.5, 0.5 + Math.random() * 0.8, (Math.random() - 0.5) * 0.5, 0.3 + Math.random() * 0.3, (0.22 + 0.3 * Math.random() * (i / tail.n)) * m.size, 0.3);
-        if (Math.random() < 0.05) g.fx.spawn('smoke', p.x, p.y + 0.4, p.z, 0, 1.6, 0, 1.6, 0.35 * m.size, 2.2);
-      }
-    }
-    g.fire.touch(tail.tip, 2.5 * m.size);
-    g.fire.touch(m.pos, 1.5 * m.size);
-  }
-  if (g.fire.count > 0) g.fire.update(dt);
-
-  g.deeds.update(dt);
-  g.cast.update(dt, { player: m.pos, playerSize: m.size, talking: g.dialogue.active, lens: g.camera.position });
-  g.household.update();
-  g.folk.update(dt, { player: m.pos, playerSize: m.size, speed: m.speed, landed: ev.land || 0, talking: g.dialogue.active, time: U.uTime.value });
-  g.life.update(dt, { player: m.pos, playerSize: m.size, speed: m.speed, landed: ev.land || 0, talking: g.dialogue.active });
-  g.contact.update(dt);
-
-  g.waters.update(dt, { speed: m.speed });
-
-  // Camera.
-  g.opening.update(dt, I);
-  cam.update(dt, I.takeLook(), I.zoom, m);
-  I.zoom = 0;
-  g.flash = Math.max(0, g.flash - dt * 1.5);
-}
-
-/** What he does to the water he is in: rings, wake, drops, and the sound. */
-let kick = 0;
-function wake(dt) {
-  const m = g.m, hs = Math.hypot(m.vel.x, m.vel.z), rt = Math.sqrt(m.size);
-  const inIt = m.wade > 0.03 && m.under < 0.8 * m.size;
-  const w = U.uWake.value, d = U.uWakeDir.value;
-  w.set(m.pos.x, m.pos.z, m.size, damp(w.w, inIt ? clamp(0.3 + hs / (4 * rt), 0, 1) : 0, 5, dt));
-  const go = clamp(hs / (5 * rt), 0, 1);
-  if (hs > 0.3) { d.x = m.vel.x / hs; d.y = m.vel.z / hs; }
-  d.z = damp(d.z, go, 5, dt);
-  kick += dt * (0.6 + go * 1.9);
-  if (!inIt || go < 0.12) return;
-  const y = m.waterY + 0.03;
-  const swim = m.mode === 'swim';
-  if (Math.random() < dt * 34 * go) {
-    const s = Math.random() < 0.5 ? -1 : 1, b = swim ? (Math.random() < 0.6 ? -0.85 : 0.75) * m.size : 0.1 * m.size;
-    g.fx.spawn('splash', m.pos.x + d.x * b - d.y * s * 0.3 * m.size, y, m.pos.z + d.y * b + d.x * s * 0.3 * m.size,
-      m.vel.x * 0.5 + (Math.random() - 0.5) * 1.6, 1.2 + Math.random() * 1.8, m.vel.z * 0.5 + (Math.random() - 0.5) * 1.6, 0.45 + Math.random() * 0.2, (0.04 + 0.06 * Math.random()) * m.size, 0.4);
-  }
-  if (kick > 1) { kick = 0; g.audio.play('splash', 0.10 + 0.12 * go, 1.5 + Math.random() * 0.4); }
-}
-
-const UP = new THREE.Vector3(0, 1, 0), FORE = new THREE.Vector3(0, 0, 1), ACROSS = new THREE.Vector3(1, 0, 0), _ql = new THREE.Quaternion();
-const footing = (x, z, y) => Math.max(heightAt(x, z), g.world.collider.floorAt(x, z, y));
-const _eye = new THREE.Vector3();
-/** Whom Hanumān looks at: the one he talks with, or someone close before him. */
-function heroGaze() {
-  const m = g.m;
-  if (m.mode !== 'ground' || m.speed > 3) return null;
-  let best = g.talkingTo ?? null, d = 6;
-  if (!best) for (const n of g.cast.list) { const e = n.pos.distanceTo(m.pos); if (e < d && n.behave !== 'down') { d = e; best = n; } }
-  const head = best?.char.bones.Head;
-  return head ? head.getWorldPosition(_eye) : null;
-}
-
-/** Left standing a while, he looks about him. */
-let still = 0;
-function idling(dt, talk) {
-  const m = g.m;
-  still = talk || m.speed > 0.1 || m.charge || m.strike > 0 || !g.hero.char.actions.look ? 0 : still + dt;
-  return still > 9 && still % 16 > 10.5;
-}
-
-/** Each foot as it comes down is heard: a slap on stone, a rustle on grass. */
-function footfalls(A) {
-  const m = g.m, c = g.hero.char, pace = hs0(m) / m.size;
-  if (!c || m.mode !== 'ground' || c.ragdoll || pace < 0.5) return;
-  for (const l of c.body.legs) {
-    const up = (l.at.y - m.pos.y) / m.size;
-    if (up > 0.17) l.high = true;
-    else if (l.high && up < 0.135) {
-      l.high = false;
-      const k = (0.10 + 0.034 * Math.min(pace, 14)) * (0.7 + 0.3 * m.size), rate = (1.06 + Math.random() * 0.16) / Math.sqrt(Math.max(0.4, m.size)) ** 0.7;
-      if (m.wade > 0.03) A.play('splash', k * 0.5, 1.5 + Math.random() * 0.4);
-      else A.play(m.groundTag === 'earth' && landAt(m.pos.x, m.pos.z).paved < 1 ? 'stepSoft' : 'step', k, rate);
-    }
-  }
-}
-
-/** What there is to hear about him: how near the sea is, how green the land. */
-const air = { t: 0, sea: 0, grass: 0 };
-function around(dt) {
-  if ((air.t -= dt) > 0) return;
-  air.t = 0.6;
-  const p = g.camera.position;
-  let wet = 0, dry = 0;
-  for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 12 + i * 11; if (heightAt(p.x + Math.cos(a) * r, p.z + Math.sin(a) * r) < 0.2) wet++; else dry++; }
-  const low = Math.exp(-Math.max(0, p.y - 4) / 45), under = p.y < -0.3 ? 0.25 : 1;
-  air.sea = (wet / 12) * low * under * (0.35 + 0.65 * Math.min(1, dry / 3));
-  const here = heightAt(p.x, p.z), L = here > 1 ? landAt(p.x, p.z) : null;
-  air.grass = L && !g.indoors.has(g.m.pos) ? (1 - L.rock) * (L.paved ? 0.35 : 1) * Math.exp(-Math.max(0, p.y - here - 6) / 25) : 0;
-}
-
-const _lup = new THREE.Vector3();
-const hold = { at: new THREE.Vector3(), up: new THREE.Vector3(), right: new THREE.Vector3(), n: new THREE.Vector3(), phase: 0, touch: null };
-/** What his hands and feet find on steep ground. */
-function rockHold(m, N) {
-  const H = hold;
-  H.at.copy(m.pos); H.n.copy(N).normalize();
-  H.right.crossVectors(H.n, UP).normalize().negate(); H.up.crossVectors(H.n, H.right).negate();
-  if (H.up.y < 0) H.up.negate();
-  H.right.set(-Math.cos(m.heading), 0, Math.sin(m.heading));
-  H.phase = m.reached * 3.1;
-  H.touch = (p) => { const d = (p.y - heightAt(p.x, p.z)) * H.n.y; if (Math.abs(d) > 1.2 * m.size) return false; p.addScaledVector(H.n, -d); return true; };
-  return H;
-}
-/** And on a wall: whatever stands out of it is what they take hold of. */
-function wallHold(m) {
-  const H = hold, W = m.wall;
-  H.at.copy(m.pos); H.n.set(W.nx, 0, W.nz).normalize(); H.up.copy(UP);
-  H.right.set(-Math.cos(m.heading), 0, Math.sin(m.heading));
-  H.phase = m.reached * 3.1;
-  H.touch = (p) => {
-    const s = m.size, h = g.world.collider.raycast(p.x + H.n.x * 0.25 * s, p.y, p.z + H.n.z * 0.25 * s, -H.n.x, 0, -H.n.z, 1.15 * s);
-    if (!h) return false;
-    p.addScaledVector(H.n, 0.25 * s - h.t); return true;
-  };
-  return H;
-}
-/** Those near enough for what he carries to touch. */
-const _by = [];
-function beside() {
-  const m = g.m, r = 2.6 * Math.max(1, m.size);
-  _by.length = 0;
-  for (const L of [g.cast.list, g.folk.list]) for (const n of L) if (!n.char.ragdoll && n.root.visible && n.pos.distanceToSquared(m.pos) < (r + n.scale) ** 2) _by.push({ char: n.char });
-  return _by;
-}
-const hs0 = (m) => Math.hypot(m.vel.x, m.vel.z);
-function poseHero(dt) {
-  const m = g.m, hero = g.hero;
-  const h = m.heading;
-  _f.set(Math.sin(h), 0, Math.cos(h));
-  _r.set(-Math.cos(h), 0, Math.sin(h));
-  const c = hero.char;
-  let root;
-  if (c) {
-    c.root.position.copy(m.pos);
-    c.root.rotation.set(0, h, 0);
-    c.root.scale.setScalar(m.size);
-    // On rock too steep to stand on, he lies along it: his feet where he is,
-    // his head up the slope.
-    const N = (hero.rock ??= new THREE.Vector3(0, 1, 0));
-    N.lerp(m.groundNormal, 1 - Math.exp(-9 * dt));
-    hero.flat = damp(hero.flat ?? 0, m.scaling ? 1 : 0, 9, dt);
-    if (hero.flat > 0.01) {
-      c.root.rotation.x = hero.flat * Math.asin(clamp(N.y, 0, 1)) * 0.94;
-      c.root.position.addScaledVector(N, 0.36 * m.size * hero.flat);
-    }
-    const cling = hero.flat > 0.02 ? rockHold(m, N) : m.mode === 'climb' && !m.tree && m.wall ? wallHold(m) : null;
-    // Lean into flight and swings.
-    if (m.mode === 'fly') {
-      // Stretched out along his path when the air bears him, upright when it
-      // does not; rolled into the turn.
-      const sp = m.vel.length() || 1, laid = (hero.laid = damp(hero.laid ?? 0, m.lift ?? 1, 5, dt));
-      const tilt = (Math.asin(clamp(-m.vel.y / sp, -1, 1)) * 0.75 + 1.18) * laid + (m.braking ? -0.18 : 0.12) * (1 - laid);
-      c.root.quaternion.setFromAxisAngle(UP, h).multiply(_ql.setFromAxisAngle(FORE, -m.bank * laid)).multiply(_ql.setFromAxisAngle(ACROSS, tilt));
-    } else hero.laid = 0;
-    const W = {};
-    const hs = Math.hypot(m.vel.x, m.vel.z);
-    const P = c.pose;
-    const set = (k, v) => (P[k] = damp(P[k], v, 10, dt));
-    set('swing', m.mode === 'swing' || m.mode === 'zip' ? 1 : 0);
-    set('fly', m.mode === 'fly' ? m.lift ?? 1 : 0);
-    set('climb', m.mode === 'climb' ? 1 : m.scaling ? 1 : 0);
-    c.reached = m.reached;
-    c.climbed = m.tree ? m.swayed * 7 : null;
-    set('crouch', m.charge);
-    set('fall', m.mode === 'air' && m.vel.y < -12 ? 1 : 0);
-    P.strike = m.blow ? 1 : damp(P.strike, 0, 12, dt);
-    c.blow = m.blow ? { B: BLOWS[m.blow.kind], u: m.slam ? Math.min(0.36, m.blow.t / 1.2) : m.blow.t / m.blow.len, stop: m.blow.stop, pitch: m.foe ? clamp(Math.atan2(m.foe.y - m.pos.y - 1.4 * m.size, Math.max(0.8, Math.hypot(m.foe.x - m.pos.x, m.foe.z - m.pos.z))), -0.8, 0.6) : 0 } : null;
-    const hurtK = clamp((g.combat.max - g.combat.health) / 25, 0, 1);
-    if (Math.abs(hurtK - (c.shown ?? 0)) > 0.03) { c.shown = hurtK; if (hurtK < 0.03) c.heal(); else c.bleed(hurtK); }
-    // In talk the mace goes on his back, so that both hands can speak.
-    const talk = g.dialogue.active && m.mode === 'ground';
-    const fighting = !talk && m.mode === 'ground' && (g.combat.calm < 5 || (m.foe && g.combat.foes().some((n) => n.pos.distanceTo(m.pos) < 9 * m.size)));
-    set('carry', c.mace && ((m.mode === 'ground' && !talk) || m.mode === 'air') && !fighting && !g.deeds.load && !g.deeds.riders.length ? 1 : 0);
-    set('arms', fighting && hs0(m) < 5 * m.size ? 1 : 0);
-    // What he is doing shows on his face.
-    c.act.flash = c.pain.mood ? c.pain.mood : m.strike > 0 || fighting ? 'angry' : m.charge > 0.15 ? 'effort' : m.mode === 'fly' ? 'joy' : m.mode === 'swing' || (m.mode === 'air' && m.vel.y > 6) ? 'joy' : m.mode === 'air' && m.vel.y < -16 ? 'wonder' : m.mode === 'climb' || m.scaling || m.mode === 'wallrun' ? 'effort' : null;
-    // Out of his depth: the crawl when he has somewhere to go, else he treads
-    // water. Either way the mace is slung on his back and both arms work.
-    const swim = m.mode === 'swim', prone = swim ? m.prone : 0;
-    set('tread', swim ? 1 - prone : 0);
-    // So is it when he stands so close to a wall that it would pass through.
-    if (c.mace && !swim) {
-      const head = c.maceHead(_t), r = 0.16 * m.size;
-      g.maceClear = g.world.collider.resolveSphere(head, r).length ? 0 : (g.maceClear ?? 1) + dt;
-    }
-    set('hold', g.deeds.load ? 1 : 0);
-    c.stowed = swim || talk || g.deeds.load || g.deeds.riders.length || m.mode === 'climb' || m.scaling || (g.maceClear < 0.5 && m.strike <= 0);
-    hero.lift = damp(hero.lift ?? 0, 0, swim ? 0 : 9, dt);
-    if (swim) {
-      // Laid out, his back rides just under the surface: the clip moves the
-      // hips, so the body is raised to where they should be.
-      const hips = c.bones.Hips.getWorldPosition(_t).y - m.pos.y;
-      const want = (m.under > 0.5 * m.size ? m.pos.y + 1.1 * m.size : m.waterY - 0.05 * m.size) - m.pos.y - hips;
-      hero.lift = damp(hero.lift, prone * want, 9, dt);
-      const tilt = clamp(Math.atan2(-m.vel.y, Math.max(hs0(m), 1.5)), -1.1, 1.2);
-      hero.tilt = damp(hero.tilt ?? 0, prone * tilt, 5, dt);
-      c.root.rotation.x = hero.tilt;
-    } else hero.tilt = 0;
-    c.root.position.y += hero.lift;
-    switch (m.mode) {
-      case 'ground':
-        if (m.scaling) W[c.actions.hang ? 'hang' : 'air'] = 1;
-        else if (m.roll > 0 && c.actions.roll) W.roll = 1;
-        else if (hs < 0.4) W[talk && c.act.speaking && c.actions.talk ? 'talk' : fighting && c.actions.fight ? 'fight' : idling(dt, talk) ? 'look' : 'idle'] = 1;
-        else if (hs < 2.8 * m.size) W.walk = 1;
-        else W.run = 1;
-        break;
-      case 'air': W[m.vel.y > 2 && c.actions.jump ? 'jump' : c.actions.air ? 'air' : 'fall'] = 1; break;
-      case 'swing': case 'zip': case 'climb': W[c.actions.hang ? 'hang' : 'air'] = 1; break;
-      case 'wallrun': W.run = 1; break;
-      case 'swim': W[c.actions.swim ? 'swim' : 'idle'] = m.prone; W.idle = (W.idle || 0) + 1 - m.prone; break;
-      case 'fly': W[c.actions.air ? 'air' : 'idle'] = 0.6; break;
-    }
-    // Steps as long as the ground they cover, so that no foot skates.
-    if (c.actions.run) c.actions.run.timeScale = m.mode === 'wallrun' ? 1.6 : clamp(hs / (c.gait.run * m.size), 0.7, 1.9);
-    if (c.actions.swim) c.actions.swim.timeScale = clamp(0.75 + hs / (7 * Math.sqrt(m.size)), 0.75, 1.7);
-    if (c.actions.walk) c.actions.walk.timeScale = clamp(hs / (c.gait.walk * m.size), 0.6, 1.9);
-    if (g.ev.land) c.body.land(g.ev.land);
-    if (c.ragdoll) {
-      c.ragdoll.update(dt, footing, g.world.collider);
-      const h = c.ragdoll.pt.hips.p;
-      g.cam.fallen = (g.cam.fallen ?? new THREE.Vector3()).copy(h);
-    } else g.cam.fallen = null;
-    const planted = m.mode === 'ground' && !(m.roll > 0) && !m.scaling ? 1 : 0;
-    c.setWeights(W, dt, 10);
-    const toAnchor = m.anchor ? _a.set(m.anchor.x - m.pos.x, m.anchor.y - m.pos.y - 1.4 * m.size, m.anchor.z - m.pos.z).normalize() : null;
-    soak(c, dt);
-    const lie = c.root.rotation.x * hero.flat, rolled = m.mode === 'fly' && Math.abs(m.bank) > 0.02;
-    const up = hero.flat > 0.01 ? _lup.set(_f.x * Math.sin(lie), Math.cos(lie), _f.z * Math.sin(lie)) : rolled ? _lup.copy(UP) : null;
-    if (rolled) { const b = m.bank * hero.laid, cb = Math.cos(b), sb = Math.sin(b); _lup.multiplyScalar(cb).addScaledVector(_r, -sb); _r.multiplyScalar(cb).addScaledVector(UP, sb); }
-    else if (up) { _f.multiplyScalar(Math.cos(lie)); _f.y = -Math.sin(lie); }
-    c.update(dt, { others: beside(), fwd: _f, right: _r, up, cling, toAnchor, time: U.uTime.value, planted, lean: planted, ground: footing, gaze: heroGaze() });
-    const hips = c.bones.Hips;
-    root = hips ? hips.getWorldPosition(_t) : _t.copy(m.pos).setY(m.pos.y + 0.95 * m.size);
-    root.addScaledVector(_f, -0.12 * m.size).y -= 0.05 * m.size;
+  if (D.controlOn) {
+    const intent = { move: I.move, camYaw: cam.yaw, held: I.held, pressed: I.pressed, released: I.released };
+    const n = Math.max(1, Math.ceil(dt / (1 / 60) - 0.01)), h = dt / n;
+    for (let i = 0; i < n; i++) { m.step(h, intent); if (i === 0) for (const k in I.pressed) I.pressed[k] = false; }
+    const look = I.takeLook();
+    cam.update(dt, look, I.zoom, m);
+    I.zoom = 0;
+    footsteps(dt, m);
   } else {
-    root = _t.copy(m.pos).addScaledVector(_f, -0.15 * m.size);
-    root.y += 0.95 * m.size;
+    I.takeLook();
+    if (cam.cinematic) cam.update(dt, { x: 0, y: 0 }, 0, m);
+    else titleOrbit(dt);
   }
-  const zipTo = m.zip?.to && !m.zip.arrived;
-  const anchor = m.anchor ? _a.set(m.anchor.x, m.anchor.y, m.anchor.z) : (m.zip?.to && !m.zip.arrived ? m.zip.to : null);
-  const dirBack = _r.copy(_f).negate();
-  g.hero.tail.update(dt, root, dirBack, m.size, anchor, m.anchor || zipTo ? 1 : 0);
+  D.constrainCamera(g.camera);
+  D.update(dt, I);
+  g.storyFx.update(dt, U.uTime.value);
 }
 
-/** Water leaves its mark: wet as high as it reached, and slow to dry. */
-const soaked = { amount: 0, line: 0 };
-function soak(c, dt) {
-  const m = g.m, deep = m.waterY - m.pos.y;
-  if (deep > 0.05 * m.size) {
-    soaked.line = Math.max(soaked.amount > 0.03 ? soaked.line : 0, m.mode === 'swim' ? 4 * m.size : deep);
-    soaked.amount = 1;
-  } else soaked.amount = Math.max(0, soaked.amount - dt / (m.mode === 'fly' ? 12 : 30)); // the wind dries him sooner
-  if (c.soft) { c.soft.water = m.waterY; c.soft.wet = soaked.line > 0.9 * m.size ? soaked.amount : 0; }
-  for (const u of (soaked.mats ??= wearables(c))) { u.uWet.value = smoothstep(0, 0.7, soaked.amount); u.uWetTop.value = m.pos.y + soaked.line; }
+function titleOrbit() {
+  // Over Vṛndāvana at the golden hour, slowly round.
+  const P = PLACES.vrindavan.origin;
+  TITLE.at ??= new THREE.Vector3(P.x, ground.floor(P.x, P.z), P.z);
+  const t = U.uTime.value * 0.035, r = 70, c = g.camera;
+  const x = TITLE.at.x + Math.cos(t) * r, z = TITLE.at.z + Math.sin(t) * r;
+  c.position.set(x, Math.max(TITLE.at.y + 26, ground.floor(x, z) + 12), z);
+  c.lookAt(TITLE.at.x, TITLE.at.y + 4, TITLE.at.z);
+  c.fov = 50;
+  c.updateProjectionMatrix();
 }
-const wearables = (c) => (c.onHurt ??= () => { soaked.mats = null; }, 1) && [...new Set(c.near.map((o) => o.material.userData.wet).filter(Boolean))];
 
-/** The eye's opening: narrow in the sun, wide after dark. */
-const exposure = () => 0.60 + 0.17 * smoothstep(0.25, 0.6, g.hour) + 0.55 * U.uNight.value;
+function footsteps(dt, m) {
+  const hs = Math.hypot(m.vel.x, m.vel.z);
+  if (m.mode !== 'ground' || hs < 0.6) { stepT = 0; return; }
+  stepT += dt * hs / 1.25;
+  if (stepT > 1) { stepT = 0; g.audio.sfx(pathAt(m.pos.x, m.pos.z) > 0.4 ? 'step_dirt' : 'step_grass', 0.25, 0.9 + Math.random() * 0.2); }
+  for (const e of m.events) {
+    if (e.name === 'land') g.audio.sfx('step_dirt', 0.5);
+    if (e.name === 'splash') g.audio.sfx('splash', 0.5);
+  }
+}
 
 function render(dt) {
-  if (!ready) return;
-  const { scene, camera, post, m } = g;
-  if (playing) {
-    poseHero(dt);
-    g.deeds.pose();
-  }
-  // Shadow frustum follows the player.
+  if (!g.ready) return;
+  const { scene, camera, post } = g;
+  const D = g.director, m = g.motor;
+  // The shadows and the far shade follow whatever is being looked at.
+  if (D.controlOn) _focus.copy(m.pos);
+  else if (g.cam.cinematic) _focus.copy(g.cam.cinematic.look);
+  else _focus.copy(camera.position).addScaledVector(camera.getWorldDirection(_t), 30);
   const sun = g.lights.sun;
-  const fpos = playing ? m.pos : g.P.mahendra;
-  const s = Math.max(1, m.size);
-  const sc = sun.shadow.camera;
-  const ext = 55 * s;
-  if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
-  sun.target.position.copy(fpos);
-  sun.position.copy(fpos).addScaledVector(lighting.keyDir, 400);
-  g.far.update(g.renderer, fpos, Math.max(0, camera.position.y - Math.max(0, heightAt(camera.position.x, camera.position.z))));
+  sun.target.position.copy(_focus);
+  sun.position.copy(_focus).addScaledVector(lighting.keyDir, 400);
+  g.far.update(g.renderer, _focus, Math.max(0, camera.position.y - Math.max(0, ground.heightAt(camera.position.x, camera.position.z))));
   g.clouds.update(camera.position);
-  U.uPlayer.value.copy(fpos);
-  // Squeezed right up to him, the lens looks past him, not into him.
-  if (g.hero?.char) { const near = playing && !g.cam.cinematic && g.cam.gap < 0.9 * g.m.size; g.hero.char.root.visible = !near; g.hero.tail.mesh.visible = !near && !g.hero.tailless; }
-  U.uSeeThrough.value = playing && !g.cam.cinematic ? 1 : 0;
-  // Ocean follows the camera on its own grid.
+  U.uPlayer.value.copy(D.controlOn ? m.pos : _focus);
+  U.uSeeThrough.value = D.controlOn ? 1 : 0;
   for (const o of scene.children) {
     if (o.userData.follow) { const st = o.userData.follow; o.position.x = Math.round(camera.position.x / st) * st; o.position.z = Math.round(camera.position.z / st) * st; }
   }
-  // Film: bars above and below, and a long lens on whoever speaks.
-  const C = playing ? g.cam.cinematic : null, P_ = g.post.composite.uniforms;
-  hud.layer.classList.toggle('film', !!C);
-  P_.uBlur.value = C?.blur && (qualityName === 'high' || qualityName === 'medium' && !coarse) ? C.blur : 0;
+  g.world.update?.(camera.position);
+  g.pastures?.update(dt, camera.position, U.uTime.value);
+  const C = D.controlOn ? null : g.cam.cinematic, P_ = post.composite.uniforms;
+  P_.uBlur.value = C?.blur && !Game.settings.reduce_motion && (qualityName === 'high' || (qualityName === 'medium' && !coarse)) ? C.blur : 0;
   P_.uFocus.value = Math.max(0.6, g.cam.focus ?? 3);
-  // Flecks and post moods.
-  const u = g.flecks.material.uniforms;
-  u.uVel.value.copy(m.vel);
-  u.uCam.value.copy(camera.position);
-  u.uAmt.value = playing ? smoothstep(28, 80, m.speed) : 0;
-  const pc = post.composite.uniforms;
-  pc.uSpeed.value = playing ? smoothstep(40, 110, m.speed) : 0;
-  pc.uFlash.value = g.flash;
-  // Looking into the sun, the eye narrows.
-  const glare = Math.max(0, camera.getWorldDirection(_t).dot(U.uSunDir.value)) ** 6 * (1 - U.uNight.value) * smoothstep(-0.05, 0.05, U.uSunDir.value.y);
+  P_.uSpeed.value = 0;
+  const glare = Math.max(0, camera.getWorldDirection(_t).dot(U.uSunDir.value)) ** 6 * (1 - night()) * smoothstep(-0.05, 0.05, U.uSunDir.value.y);
   g.squint = damp(g.squint ?? 0, glare, 2.2, dt || 1);
-  g.indoors.update(dt || 1, camera.position, camera.getWorldDirection(_t));
-  pc.uExposure.value = (exposure() + (1.15 - exposure()) * g.indoors.eye) * (1 - 0.34 * g.squint);
-  // Under water: how far the lens is below the surface it is in.
-  const wy = playing ? m.waterAt(camera.position.x, camera.position.z) : -1e9;
-  pc.uUnder.value = wy > camera.position.y && wy > heightAt(camera.position.x, camera.position.z) ? 1 : 0;
-  pc.uWaterY.value = wy;
-  g.farSea.visible = !pc.uUnder.value;
-  if (g.hero) AIR.uHero.value.set(m.pos.x, m.pos.y + 1.1 * m.size, m.pos.z);
+  let eye = 0;
+  if (g.indoors) { g.indoors.update(dt || 1, camera.position, camera.getWorldDirection(_t)); eye = g.indoors.eye ?? 0; }
+  P_.uExposure.value = (exposure() + (1.15 - exposure()) * eye) * (1 - 0.3 * g.squint);
+  const wy = ground.waterAt(camera.position.x, camera.position.z);
+  P_.uUnder.value = wy > camera.position.y && wy > ground.heightAt(camera.position.x, camera.position.z) ? 1 : 0;
+  P_.uWaterY.value = wy;
+  AIR.uHero.value.set(m.pos.x, m.pos.y + 1, m.pos.z);
+  // Swimmer's wake on the water.
+  if (D.controlOn && m.wade > 0.05) U.uWake.value.set(m.pos.x, m.pos.z, 1, clamp(m.wade * 2, 0, 1));
+  else U.uWake.value.w = 0;
   g.fx.update();
-  if (!playing) {
-    // The title view: a slow orbit of Mahendra's summit.
-    const t = U.uTime.value * 0.05;
-    const P = g.P.mahendra;
-    camera.position.set(P.x + Math.cos(t) * 140, P.y + 45, P.z + Math.sin(t) * 140);
-    camera.lookAt(P.x, P.y + 10, P.z - 200);
-  }
-  g.world.forest?.update(camera.position);
-  g.cover?.update(camera.position);
-  g.meadow?.update(camera.position);
-  g.world.detail.update(camera.position, Qs.detail, qualityName !== 'low');
-  if (g.hero.char) g.hero.char.lod(camera.position.distanceTo(m.pos) / Math.max(1, m.size));
-  // The light tier redraws the shadows every other frame.
   const sm = g.renderer.shadowMap;
   sm.autoUpdate = qualityName !== 'low';
-  if (!sm.autoUpdate) sm.needsUpdate = (shadowBeat ^= 1) === 1;
+  if (!sm.autoUpdate) sm.needsUpdate = (g.shadowBeat ^= 1) === 1;
   post.render(scene, camera);
 
-  if (playing) {
-    hud.update(dt, { charge: m.charge, flow: m.flow, seen: g.seen, health: g.combat.health / g.combat.max, fight: g.combat.foes().length > 0 && !g.dialogue.active, boss: g.combat.boss?.hp > 0 ? { name: g.combat.boss.name, k: g.combat.boss.hp / g.combat.boss.full } : null });
-    hud.lives(dt, g.cast.list, camera, m.pos);
-    hud.pointAt(g.target, camera, m.pos, g.targetLabel);
+  hud.project(camera, D.controlOn ? m.pos : null);
+  if (coarse) { hud.touch.style.display = D.controlOn && !g.paused && !D.overlayGame ? '' : 'none'; hud.updateTouch(m); }
+  if (D.controlOn) {
     mapT -= dt;
     if (mapT <= 0) {
-      mapT = 1 / 12;
-      hud.drawMap(m.pos, g.cam.yaw, [g.target], g.fire.count ? g.fire.burning : null);
+      mapT = 1 / 10;
+      const targets = D.spots ? D.spots.list.map((s) => s.pos) : [];
+      hud.drawMap(g.world, m.pos, g.cam.yaw - Math.PI, targets, D.stage.actors.filter((f) => f !== D.player && f.info?.kind === 'person').map((f) => f.root.position));
     }
   }
 }
 
-// A test hook: step the game without waiting on frames (dev builds only).
-if (import.meta.env.DEV) {
-  window.sundara = {
-    g,
-    /** Light the scene for a still taken at `at`. */
-    light(at, ext = 55) {
-      applyLight();
-      if (Math.abs(g.hour - g.envHour) > 0.01) g.refreshEnv();
-      const { sun } = g.lights, sc = sun.shadow.camera;
-      sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix();
-      sun.target.position.copy(at); sun.position.copy(at).addScaledVector(lighting.keyDir, 400);
-      sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
-    },
-    THREE,
-    heightAt,
-    exposure,
-    run(seconds, keys = {}) {
-      const I = g.input;
-      for (const [k, v] of Object.entries(keys)) { if (k === 'move') Object.assign(I.move, v); else I.held[k] = v; }
-      const n = Math.round(seconds * 60);
-      for (let i = 0; i < n; i++) { U.uTime.value += STEP; I.poll(STEP); Object.assign(I.move, keys.move || {}); tick(STEP); poseHero(STEP); }
-    },
-    press(b) { g.input.press(b, 'test'); },
-    release(b) { g.input.release(b, 'test'); },
-  };
-}
+// A test hook (also handy in the console).
+window.leela = {
+  g, Game, THREE, ground, PLACES,
+  get director() { return g.director; },
+  hour: (h) => setHour(h, 0),
+  tier: (t) => setTier(t),
+  chapter: (n) => journey(n, { once: true }),
+};
 
 boot().catch((e) => {
   console.error(e);
-  hud.progress(0, 'Something went wrong while building the world. Check the console.');
+  shell.progress(0, 'Something went wrong while building the world. Check the console.');
+  window.__leela.bootError = String(e?.stack ?? e);
 });

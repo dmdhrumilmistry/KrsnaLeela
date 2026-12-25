@@ -1,12 +1,12 @@
 // Billboard particles on the GPU: one instanced quad per particle, animated in
 // the vertex shader from birth time, so the CPU only writes a particle once.
-// Used for flames, embers, smoke, flower petals, splashes and catch bursts.
+// Used for flames, embers, smoke, flower petals, leaves, splashes, dust and sparkles.
 
 import * as THREE from 'three';
 import { WATER } from '../render/post.js';
 import { U } from '../render/look.js';
 
-const KIND = { flame: 0, ember: 1, smoke: 2, petal: 3, splash: 4, spark: 5, bubble: 6, blood: 7, mist: 8, dust: 9, plume: 10 };
+const KIND = { flame: 0, ember: 1, smoke: 2, petal: 3, splash: 4, spark: 5, bubble: 6, drip: 7, mist: 8, dust: 9, plume: 10, leaf: 11 };
 // Smoke is drawn before all else that floats, so that flame and spark show through it.
 const SMOKY = { smoke: 1, plume: 1 };
 
@@ -51,6 +51,7 @@ export class Particles {
           float t = uTime - aPos.w;
           vec3 p = aPos.xyz + aVel.xyz * t;
           float k = aMisc.y;
+          if (k > 10.5) k = 3.; // a leaf flutters down as a petal does
           if (k > 9.5) { // the smoke of a burning house: up while it is hot, then off on the wind, rolling
             p.y = aPos.y + aVel.y * (1. - exp(-t * .16)) / .16;
             p.xz = aPos.xz + aVel.xz * t + uWind.xz * (t * .30 + t * t * .040);
@@ -60,7 +61,7 @@ export class Particles {
           else if (k < 1.5) p += vec3(sin(t*3.+aMisc.z*9.), 1.2, cos(t*2.6+aMisc.z*7.)) * t * 2.; // ember
           else if (k < 2.5) p.y += t * 3.;            // smoke rises
           else if (k < 3.5) { p.y -= t * 1.6; p.x += sin(t*2.+aMisc.z*20.)*1.5; p.z += cos(t*1.7+aMisc.z*13.)*1.5; } // petal flutter
-          else if (k < 4.5 || (k > 6.5 && k < 7.5)) p.y -= 9.8 * t * t * .5;  // splash and blood fall
+          else if (k < 4.5 || (k > 6.5 && k < 7.5)) p.y -= 9.8 * t * t * .5;  // splash and drops fall
           else if (k > 8.5 && k < 9.5) p = aPos.xyz + aVel.xyz * (1. - exp(-t * 3.2)) / 3.2; // dust: soon spent on the air
           else if (k > 7.5 && k < 8.5) p.y -= t * t;
           else if (k > 5.5 && k < 6.5) { p.y += t * .5; p.x += sin(t * 7. + aMisc.z * 30.) * .05 * min(t, 1.); p.z += cos(t * 6. + aMisc.z * 17.) * .05 * min(t, 1.); } // a bubble wavers up
@@ -108,6 +109,8 @@ export class Particles {
           vec2 q = vUv * 2. - 1.;
           float r = length(q);
           float k = vKind;
+          bool leaf = k > 10.5;
+          if (leaf) k = 3.;
           vec4 c;
           // Fire and smoke end softly against whatever they touch.
           float meet = 1.;
@@ -151,7 +154,7 @@ export class Particles {
             c = vec4(col * a, a) * meet * vClear;
           } else if (k < 3.5) {
             float a = smoothstep(1., .7, r) * (1. - smoothstep(.8, 1., vAge));
-            vec3 col = mix(vec3(1., .35, .3), vec3(1., .8, .9), vSeed);
+            vec3 col = leaf ? mix(vec3(.30, .46, .10), vec3(.78, .60, .18), vSeed) : mix(vec3(1., .35, .3), vec3(1., .8, .9), vSeed);
             c = vec4(col * a * (1. - uNight * .6), a);
           } else if (k < 4.5) {
             // Torn water: thin at the edges, holes through it, gone as it falls.
@@ -162,12 +165,12 @@ export class Particles {
             c = vec4(vec3(.46, .40, .32) * a * (1. - uNight * .8), a);
           } else if (k > 7.5) {
             float a = smoothstep(1., .1, r) * (.5 + .5 * n(q * 2.4 + vSeed * 13.)) * (1. - vAge) * .42;
-            c = vec4(vec3(.20, .006, .008) * a * (1. - uNight * .55), a);
+            c = vec4(vec3(.85, .86, .9) * a * (1. - uNight * .55), a);
           } else if (k > 6.5) {
-            // A drop of blood: dark, with one wet glint.
-            float a = smoothstep(1., .72, r) * smoothstep(1., .9, vAge);
+            // A drop of water: clear, with one bright glint.
+            float a = smoothstep(1., .72, r) * smoothstep(1., .9, vAge) * .6;
             float wet = smoothstep(.34, .1, length(q - vec2(-.25, .3)));
-            c = vec4((vec3(.24, .008, .010) + wet * .22) * a * (1. - uNight * .6), a);
+            c = vec4((vec3(.55, .70, .78) + wet * .5) * a * (1. - uNight * .6), a);
           } else if (k > 5.5) {
             // Air in water: a bright rim, a dark heart, and a spot of sky.
             float rim = smoothstep(.55, .92, r) * smoothstep(1., .94, r), spot = smoothstep(.28, .1, length(q - vec2(-.35, .4)));

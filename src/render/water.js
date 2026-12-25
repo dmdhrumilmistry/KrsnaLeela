@@ -107,6 +107,9 @@ export function rippleSheet() {
  * `still`: a moat or pool, whose geometry carries the depth of its water in a
  * `bed` attribute. `hole`: leave out the middle, where the near sea lies.
  */
+/** Where the water is poisoned and how much (shared by every water surface). */
+export const WATER_DARK = { value: new THREE.Vector4(0, 0, 1, 0) }; // x, z, radius, strength
+
 export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTex, still = false, hole = 0 } = {}) {
   const uniforms = {
     ...U,
@@ -116,6 +119,7 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
     tRipple: { value: rippleSheet() },
     uWorld: { value: new THREE.Vector4(X0, Z0, WORLD.size, 0) },
     uHole: { value: hole },
+    uDark: WATER_DARK,
     uCell: { value: (size / seg) * NEAR },
     uWarp: { value: still || hole ? 0 : (12 * (1 - NEAR)) / NEAR / (size * size) },
   };
@@ -161,7 +165,7 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uTime, uNight, uFogDensity, uFire, uHole;
+      uniform float uTime, uNight, uFogDensity, uFire, uHole; uniform vec4 uDark;
       uniform vec3 uSunDir, uMoonDir, uSkyTop, uSkyHorizon, uSkyGlow, uSunColor, uFogColor, uWhirl;
       uniform vec4 uWake, uWakeDir;
       uniform sampler2D tRipple, uBehind;
@@ -388,6 +392,9 @@ export function makeWater({ level = 0, size = 3600, seg = 220, amp = 1, heightTe
         foam = clamp(foam + froth, 0., .92);
         vec3 foamC = mix(vec3(.72, .73, .71), vec3(.13, .16, .23), uNight) * (.75 + .25 * lace);
         col = mix(col, foamC, foam);
+        // Kāliya's poison: the water goes black-green, dull and oily.
+        float venom = uDark.w * (1. - smoothstep(uDark.z * .7, uDark.z * 1.4, distance(vW.xz, uDark.xy)));
+        col = mix(col, (mix(vec3(.010, .026, .012), sky * .16, fres * .6) + vec3(.02, .05, .0) * pow(max(crest, 0.), 2.)) * light, .92 * venom);
         // Burning Lanka reflected.
         col += vec3(1.2, .4, .1) * uFire * fres * .5;
         float f = 1. - exp(-dist * uFogDensity * .7);

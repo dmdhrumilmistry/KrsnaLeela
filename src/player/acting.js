@@ -26,16 +26,28 @@ export const MOODS = {
   ache: { sad: 0.60, angry: 0.30, ee: 0.32, shut: 0.30 },
   sleep: { shut: 1 },
   effort: { angry: 0.55, ee: 0.25 },
+  // The story's own words for a face.
+  smile: { smile: 0.55 },
+  happy: { smile: 0.95, wide: 0.12 },
+  worried: { sad: 0.5, brow: 0.55, wide: 0.15 },
+  surprised: { wide: 0.9, aa: 0.45, brow: 0.6 },
+  mischief: { smile: 0.75, brow: 0.35, angry: 0.12 },
+  bliss: { smile: 0.62, shut: 0.55 },
+  cry: { sad: 1, shut: 0.45, ee: 0.25, brow: 0.5 },
+  love: { smile: 0.7, sad: 0.12, shut: 0.2 },
+  scared: { wide: 0.85, sad: 0.6, aa: 0.15 },
 };
+/** A story expression, as one of the faces above. */
+export const FACE = { smile: 'smile', happy: 'happy', sad: 'sad', worried: 'worried', surprised: 'surprised', angry: 'angry', calm: 'calm', mischief: 'mischief', bliss: 'bliss', cry: 'cry', joy: 'joy', fear: 'fear', scared: 'scared', love: 'love', wonder: 'wonder', tender: 'tender', stern: 'stern', proud: 'proud', think: 'think', plead: 'plead', gasp: 'gasp', sleep: 'sleep', warm: 'warm', pain: 'ache' };
 
 // How the one who listens takes it.
 const ANSWER = { warm: 'warm', joy: 'joy', tender: 'tender', proud: 'warm', wonder: 'wonder', plead: 'tender', sad: 'sad', fear: 'plead', stern: 'resolve', angry: 'resolve', scorn: 'stern', resolve: 'proud' };
 
 // What each is like when nothing moves him.
-const NATURE = { hanuman: 'warm', child: 'wonder', sita: 'plead', ravana: 'stern', guard: 'stern', rakshasi: 'scorn', angada: 'warm', jambavan: 'calm', citizen: 'warm', lady: 'warm', sage: 'calm', vanara: 'warm', rama: 'warm', lakshmana: 'resolve', sugriva: 'warm', vibhishana: 'warm', mandodari: 'calm' };
+const NATURE = { krsna: 'mischief', krsna_baby: 'happy', balarama: 'warm', yasoda: 'warm', nanda: 'warm', kamsa: 'stern', putana: 'smile', guard: 'stern', soldier: 'stern', sage: 'calm', narada: 'smile', brahma: 'calm' };
 
 // Which hands are free: the guards carry a spear and a lantern, Rāvaṇa a sword.
-const FREE = { guard: '', ravana: 'L' };
+const FREE = {};
 
 // Arms, as directions to his outward side, up and forward: upper arm, forearm,
 // fingers, the way the palm faces; and how far the fingers close.
@@ -52,7 +64,7 @@ const ARMS = {
 };
 
 const LETTER = { a: 'aa', ā: 'aa', o: 'ou', u: 'ou', ū: 'ou', w: 'ou', e: 'ee', i: 'ee', ī: 'ee', y: 'ee' };
-const SHUT = 'mbpfv.,;:?!—… ';
+const SHUT = 'mbpfv.,;:?!-… ';
 const PACE = 15; // letters spoken a second
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
@@ -65,6 +77,7 @@ export class Acting {
     this.nature = NATURE[char.kind] ?? 'calm';
     this.free = FREE[char.kind] ?? 'LR';
     this.mood = null;      // what he feels now, or null for his nature
+    this.feel = null;      // what the story has put on his face until it says otherwise
     this.flash = null;     // what the moment puts on his face (a blow, a leap)
     this.face = { blink: 0, aa: 0, ou: 0, ee: 0, smile: 0, brow: 0, angry: 0, sad: 0, wide: 0 };
     this.blinkT = 1 + Math.random() * 3;
@@ -195,11 +208,11 @@ export class Acting {
   /** The face: blinks, feeling, and the shapes of the words. */
   show(dt, meshes) {
     const f = this.face;
-    const want = MOODS[this.flash ?? this.mood ?? this.nature] ?? MOODS.calm;
+    const want = MOODS[this.flash ?? this.mood ?? this.feel ?? this.nature] ?? MOODS.calm;
     const k = this.flash || this.speaking ? 1 : this.heed > 0 ? 0.7 : 0.6;
     this.blinkT -= dt;
     if (this.blinkT < -0.17) this.blinkT = Math.random() < 0.15 ? 0.12 : 1.4 + Math.random() * 3.8;
-    this.shut = damp(this.shut ?? 0, (want.shut ?? 0) * (this.flash ? 1 : 0), 16, dt);
+    this.shut = damp(this.shut ?? 0, (want.shut ?? 0) * (this.flash || (this.feel && !this.mood) ? 1 : 0), 16, dt);
     f.blink = this.blinkT < 0 ? Math.sin((-this.blinkT / 0.17) * Math.PI) : 0;
     f.blink = Math.max(f.blink, this.shut); // screwed shut, or asleep
     let aa = (want.aa ?? 0) * k, ou = 0, ee = (want.ee ?? 0) * k, accent = 0;

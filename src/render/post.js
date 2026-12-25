@@ -188,7 +188,7 @@ export class Post {
       uniform vec3 uSunColor, uSkyGlow, uSunDir, uEye;
       uniform mat4 uInv; uniform float uWaterY;
       uniform float uNear, uFar, uTime, uNight, uExposure, uBloom, uSpeed, uFlash, uUnder, uBlur, uFocus;
-      uniform vec3 uShadowTint;
+      uniform vec3 uShadowTint, uGrade, uLift, uFlashColor; uniform float uSat, uVision, uFade;
       varying vec2 vUv;
 
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -278,7 +278,17 @@ export class Post {
         col = mix(col, col * col * (3. - 2. * col), .28); // a little more depth between light and dark
         col *= mix(vec3(1.), vec3(1.03, 1., .955), smoothstep(.45, 1., l));
         col *= 1. - edgeK * .42;
-        col += vec3(1., .95, .8) * uFlash;
+        // The story's mood: a tint in the lights, a lift in the shade, the colour's strength.
+        float lm = dot(col, vec3(.2126, .7152, .0722));
+        col = mix(vec3(lm), col, uSat);
+        col = col * uGrade + uLift * (1. - lm);
+        // A told story, remembered: soft, warm and pale at the edges.
+        if (uVision > .001) {
+          vec3 sep = vec3(lm) * vec3(1.08, .95, .74) + vec3(.05, .035, .01);
+          col = mix(col, mix(col, sep, .55) * (1. - edgeK * .9) + vec3(1., .9, .7) * edgeK * .55, uVision);
+        }
+        col += uFlashColor * uFlash;
+        col *= 1. - uFade;
         col = pow(clamp(col, 0., 1.), vec3(1. / 2.2));
         // The least grain, to keep the sky from banding.
         col += (hash(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * .012;
@@ -290,6 +300,7 @@ export class Post {
       tShaft: { value: null }, tSpark: { value: null }, uSunAt: { value: new THREE.Vector4() }, uSunColor: U.uSunColor, uSkyGlow: U.uSkyGlow, uSunDir: U.uSunDir,
       uEye: { value: new THREE.Vector3() }, uInv: { value: new THREE.Matrix4() }, uWaterY: { value: 0 },
       uSpeed: { value: 0 }, uFlash: { value: 0 }, uShadowTint: U.uShadowTint, uUnder: { value: 0 }, uBlur: { value: 0 }, uFocus: { value: 3 },
+      uGrade: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: new THREE.Vector3() }, uFlashColor: { value: new THREE.Vector3(1, 0.95, 0.8) }, uSat: { value: 1 }, uVision: { value: 0 }, uFade: { value: 0 },
     });
 
     // Edges the multisampling missed (bright against dark, cut-out leaves):

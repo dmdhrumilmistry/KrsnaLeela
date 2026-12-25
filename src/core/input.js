@@ -21,8 +21,8 @@ export class Input {
     this.touch = { stick: null, look: null, buttons: new Map() };
     this.enabled = true;
     // Look settings, from the pause menu.
-    this.sens = Number(localStorage.getItem('sundara.sens')) || 1;
-    this.invertY = localStorage.getItem('sundara.invertY') === '1';
+    this.sens = Number(localStorage.getItem('krsnaleela.sens')) || 1;
+    this.invertY = localStorage.getItem('krsnaleela.invertY') === '1';
     this.listen(canvas, ui);
   }
 
