@@ -87,6 +87,7 @@ function frame(b) {
   const box = new THREE.Box3().setFromObject(b.object);
   const size = box.getSize(new THREE.Vector3());
   const c = box.getCenter(new THREE.Vector3());
+  if (q.get('ty')) c.y = box.min.y + size.y * Number(q.get('ty')); // look at a height (0 feet .. 1 top)
   const r = Math.max(size.x, size.y, size.z) * 0.5;
   const az = THREE.MathUtils.degToRad(Number(q.get('az') ?? 35));
   const el = THREE.MathUtils.degToRad(Number(q.get('el') ?? 12));

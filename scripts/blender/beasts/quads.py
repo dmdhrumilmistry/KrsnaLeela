@@ -508,11 +508,43 @@ def bovine(name, S, kind, coat, eye_col, glow, horns=None, size=2048):
         dew = tf(dew, 1.0, 1.35)
         body = tf(body, 1.0, 1.07)
     elif kind == 'calf':
-        body = tf(body, 1.0, 0.86)
-        hump = [(k[0], 0, k[2] - 0.06, k[3] * 0.6, k[4] * 0.4) for k in hump]
-        neck = tf(neck, 1.0, 0.9)
+        body = tf(body, 1.0, 0.88)
+        hump = [(k[0], 0, k[2] - 0.085, k[3] * 0.6, k[4] * 0.32) for k in hump]
+        neck = tf(neck, 1.0, 0.92)
         dew = [(k[0], 0, k[2], k[3] * 0.4, k[4] * 0.4) for k in dew]
-        hk = 1.15
+        # A blunt, broad young muzzle with a wet nose pad.
+        head = [(k[0], 0, k[2], k[3] * (1.0 + 0.3 * smooth(1.2, 1.4, k[0])), k[4] * (1.0 + 0.12 * smooth(1.2, 1.4, k[0]))) for k in head]
+        jaw = [(k[0], 0, k[2], k[3] * 1.25, k[4]) for k in jaw]
+        A = dict(A, ear=[(1.035, .08, 1.44, .03, .02), (1.03, .15, 1.395, .05, .012), (1.022, .205, 1.32, .058, .01), (1.012, .225, 1.245, .04, .008), (1.005, .228, 1.205, .012, .004)])
+        hk = 1.12
+    warp = unwarp = None
+    if kind == 'calf':
+        # A calf: everything shorter fore and aft, and the head carried low and forward.
+        PF, PZ, AB, FK = 0.40, 1.12, 0.12, 0.82
+
+        def bend(f, z, sgn=1.0):
+            a = sgn * AB * smooth(0.35, 0.95, f)
+            return PF + (f - PF) * np.cos(a) + (z - PZ) * np.sin(a), PZ - (f - PF) * np.sin(a) + (z - PZ) * np.cos(a)
+
+        def warp(V):
+            V = np.array(V, float)
+            f, z = bend(-V[:, 1] / S, V[:, 2] / S)
+            V[:, 1], V[:, 2] = -f * FK * S, z * S
+            return V
+
+        def unwarp(V):
+            V = np.array(V, float)
+            f1, z1 = -V[:, 1] / S / FK, V[:, 2] / S
+            f, z = f1.copy(), z1.copy()
+            for _ in range(6):          # undo the bend, whose angle depends on f
+                a = -AB * smooth(0.35, 0.95, f)
+                f = PF + (f1 - PF) * np.cos(a) + (z1 - PZ) * np.sin(a)
+                z = PZ - (f1 - PF) * np.sin(a) + (z1 - PZ) * np.cos(a)
+            V[:, 1], V[:, 2] = -f * S, z * S
+            return V
+
+    def wp(p):
+        return warp(np.asarray(p, float)[None])[0] if warp else np.asarray(p, float)
     c = Clay()
     c.loft(scaled(body, S), 60, 36, square=2.25)
     c.loft(scaled(hump, S), 24, 20)
@@ -545,16 +577,18 @@ def bovine(name, S, kind, coat, eye_col, glow, horns=None, size=2048):
     def legk(K):
         if not calf:
             return K
-        return [(k[0], k[1] * 0.84, k[2], k[3] * (0.78 if i < 3 else 1.0), k[4] * (0.78 if i < 3 else 1.0)) for i, k in enumerate(K)]
+        return [(k[0], k[1] * (0.74 if i < 3 else 0.84), k[2], k[3] * (0.62 if i < 2 else 0.8 if i < 3 else 1.0), k[4] * (0.7 if i < 3 else 1.0)) for i, k in enumerate(K)]
     both(lambda sd: c.loft(scaled([(k[0], sd * k[1], k[2], k[3], k[4]) for k in legk(A['fleg'])], S), 50, 18))
     both(lambda sd: c.loft(scaled([(k[0], sd * k[1], k[2], k[3], k[4]) for k in legk(A['hleg'])], S), 54, 18))
+    if warp:
+        c.V = [warp(v) for v in c.V]
     V, F = c.melt(0.0075 * S, 4, faces=36000)
     b.add(V, F, 'skin')
     ef, ex, ez, er = A['eye']
     ef, ex, ez, er = (ef - hb[0]) * hk * mk + hb[0], ex * hk, (ez - hb[2]) * hk * mk + hb[2], er * hk * (1.25 if kind == 'calf' else 1.0)
     for sd in (1, -1):
         Mx = np.stack([[sd, 0, 0], [0, -1, 0], [0, 0, 1]], 1).astype(float)
-        eye_shell(b, Pt(ef, sd * ex, ez, S), np.array([0.55, 0.85, 0.8]) * er * S, Mx)
+        eye_shell(b, wp(Pt(ef, sd * ex, ez, S)), np.array([0.55, 0.85, 0.8]) * er * S, Mx)
     # Horns.
     if horns:
         hc = Clay()
@@ -562,7 +596,7 @@ def bovine(name, S, kind, coat, eye_col, glow, horns=None, size=2048):
             K = [(k[0], sd * k[1], k[2], k[3], k[3]) for k in horns]
             hc.loft(scaled(hscale(K) if kind != 'calf' else hscale(K), S), 30, 14)
         Vh, Fh = hc.mesh()
-        b.add(Vh, Fh, 'horn', bone='head', hz=lambda V: np.zeros(len(V)))
+        b.add(warp(Vh) if warp else Vh, Fh, 'horn', bone='head')
     # Tail with a switch.
     T = np.asarray(A['tail'], float)
     tc = Clay()
@@ -574,30 +608,36 @@ def bovine(name, S, kind, coat, eye_col, glow, horns=None, size=2048):
         q0 = pts[-1] + np.array([0, 0, 0.12 * S])
         tc.add(*sweep_mesh(spline(np.array([q0, q0 + np.array([a[0] * 0.02, a[1] * 0.02, -0.1]) * S, q0 + np.array([a[0] * 0.035, a[1] * 0.035, -0.24]) * S]), 10),
                            np.linspace(0.025, 0.005, 10) * S, np.linspace(0.025, 0.005, 10) * S, (1, 0, 0), 8))
-    b.add(*tc.mesh(), 'hair')
+    Vt, Ft = tc.mesh()
+    b.add(warp(Vt) if warp else Vt, Ft, 'hair')
 
     hj = [hb, np.array([1.0 + (1.42 - 1.0) * hk * mk, 0, 1.44 + (1.14 - 1.44) * hk * mk])]
     xk = 0.84 if calf else 1.0
-    q = Quad(b, {'fl': [Pt(j[0], xk * j[1], j[2], S) for j in A['FJ']], 'fr': [Pt(j[0], -xk * j[1], j[2], S) for j in A['FJ']],
-                 'hl': [Pt(j[0], xk * j[1], j[2], S) for j in A['HJ']], 'hr': [Pt(j[0], -xk * j[1], j[2], S) for j in A['HJ']]},
-             [Pt(f, 0, z, S) for f, z in A['spine']], [Pt(f, 0, z, S) for f, z in A['neckJ']], [Pt(p[0], 0, p[2], S) for p in hj],
-             [Pt(f, 0, z, S) for f, z in A['tail']],
-             ears=[(Pt(*hscale([A['ear'][0]])[0][:3], S), Pt(*hscale([A['ear'][-1]])[0][:3], S)),
-                   (Pt(hscale([A['ear'][0]])[0][0], -hscale([A['ear'][0]])[0][1], hscale([A['ear'][0]])[0][2], S),
-                    Pt(hscale([A['ear'][-1]])[0][0], -hscale([A['ear'][-1]])[0][1], hscale([A['ear'][-1]])[0][2], S))])
+    q = Quad(b, {'fl': [wp(Pt(j[0], xk * j[1], j[2], S)) for j in A['FJ']], 'fr': [wp(Pt(j[0], -xk * j[1], j[2], S)) for j in A['FJ']],
+                 'hl': [wp(Pt(j[0], xk * j[1], j[2], S)) for j in A['HJ']], 'hr': [wp(Pt(j[0], -xk * j[1], j[2], S)) for j in A['HJ']]},
+             [wp(Pt(f, 0, z, S)) for f, z in A['spine']], [wp(Pt(f, 0, z, S)) for f, z in A['neckJ']], [wp(Pt(p[0], 0, p[2], S)) for p in hj],
+             [wp(Pt(f, 0, z, S)) for f, z in A['tail']],
+             ears=[(wp(Pt(*hscale([A['ear'][0]])[0][:3], S)), wp(Pt(*hscale([A['ear'][-1]])[0][:3], S))),
+                   (wp(Pt(hscale([A['ear'][0]])[0][0], -hscale([A['ear'][0]])[0][1], hscale([A['ear'][0]])[0][2], S)),
+                    wp(Pt(hscale([A['ear'][-1]])[0][0], -hscale([A['ear'][-1]])[0][1], hscale([A['ear'][-1]])[0][2], S)))])
     e0 = hscale([A['ear'][0]])[0]
 
     def ear_fn(V):
+        if unwarp:
+            V = unwarp(V)
         f, x, z = -V[:, 1] / S, V[:, 0] / S, V[:, 2] / S
-        m = (np.abs(x) > e0[1] + 0.01 * hk) & (np.abs(f - 1.01) < 0.08 * hk) & (z > 1.24) & (z < 1.47)
+        m = (np.abs(x) > e0[1] + 0.01 * hk) & (np.abs(f - 1.01) < 0.08 * hk) & (z > (1.15 if calf else 1.24)) & (z < 1.47)
         return np.where(m, np.where(x > 0, 1, 2), 0)
-    b.label = q.labeller(lambda f: np.full_like(f, A['belly'] * S * 1.08), A['tail_f'] * S, ear_fn=ear_fn, head_f=A['head_f'] * S)
+    tail_f = -wp(Pt(A['tail_f'], 0, 1.0, S))[1]
+    head_f = -wp(Pt(A['head_f'], 0, 1.42, S))[1]
+    b.label = q.labeller(lambda f: np.full_like(f, A['belly'] * S * 1.08), tail_f, ear_fn=ear_fn, head_f=head_f)
     b.quad = q
     b.S = S
 
     def paint(tx):
         P = tx.P
-        f, x, z = -P[:, 1] / S, P[:, 0] / S, P[:, 2] / S
+        Pc = unwarp(P) if unwarp else P           # canonical (cow) coordinates
+        f, x, z = -Pc[:, 1] / S, Pc[:, 0] / S, Pc[:, 2] / S
         hair = kind_mask(tx, b, 'hair')
         eye = kind_mask(tx, b, 'eye')
         horn = kind_mask(tx, b, 'horn')
@@ -702,23 +742,25 @@ def arista():
 # -- Vatsasura -------------------------------------------------------------------------------------
 
 def vatsasura():
+    """The demon who slipped in among the calves as a calf (SB 10.11.41): a
+    sweet pale zebu calf, betrayed only by the red glint in its eyes."""
     S = 1.2
 
     def coat(f, x, z, P, tx):
-        n = noise3(P, 6, 11)
-        c = mix(srgb('#3a1a10'), srgb('#5e2c18'), smooth(-0.5, 0.6, n))
-        # A pale blaze on the brow, a dark muzzle, dark legs, a black line down the back.
-        blaze = smooth(0.035, 0.015, np.abs(x)) * smooth(1.06, 1.1, f) * smooth(1.32, 1.26, f) * (z > 1.3)
-        c = mix(c, srgb('#c8b8a0'), 0.8 * blaze)
-        c = mix(c, srgb('#120806'), smooth(1.22, 1.3, f) * 0.8)
-        c = mix(c, srgb('#160a06'), smooth(0.55, 0.3, z) * 0.75)
-        c = mix(c, srgb('#140a06'), smooth(0.04, 0.01, np.abs(x)) * smooth(1.1, 1.2, z) * (f < 0.9))
+        n = noise3(P, 5, 11)
+        c = mix(srgb('#b8946a'), srgb('#d8bf98'), smooth(-0.5, 0.6, n + 0.4 * (0.9 - z)))
+        c = mix(c, srgb('#a8957a'), 0.45 * smooth(1.18, 1.34, z) * smooth(0.0, 0.3, f) * (f < 0.75))   # a greyer hump
+        c = mix(c, srgb('#efe6d6'), smooth(0.75, 0.5, z) * 0.75)                                           # pale belly and legs
+        c = mix(c, srgb('#8a7660'), 0.35 * smooth(1.33, 1.25, z) * (f > 1.02) * smooth(0.06, 0.02, np.abs(x)))
+        c = mix(c, srgb('#3a3230'), smooth(1.33, 1.38, f))                                                 # the nose pad
+        c = mix(c, srgb('#6a5a4c'), 0.6 * smooth(0.3, 0.12, z))                                            # dusty fetlocks
         return c
-    horns = [(1.035, .05, 1.49, .028), (1.025, .07, 1.53, .022), (1.02, .08, 1.565, .004)]
-    b, q = bovine('vatsasura', S, 'calf', coat, srgb('#ff2a0a'), 1.3, horns)
-    b.horn_col = lambda f, x, z: srgb('#3a2a20')
-    H = 1.2 * S
-    b.extras = dict(kind='calf', withers=round(1.1 * S, 2))
+    horns = [(1.03, .052, 1.49, .022), (1.03, .058, 1.515, .015), (1.03, .06, 1.53, .003)]
+    b, q = bovine('vatsasura', S, 'calf', coat, srgb('#b0180a'), 0.9, horns)
+    b.horn_col = lambda f, x, z: srgb('#5a4a3a')
+    b.switch = srgb('#7a6650')
+    H = 1.15 * S
+    b.extras = dict(kind='calf', withers=round(1.05 * S, 2))
     b.anim = lambda cl, beast: bovine_clips(cl, b, q, H, 'calf', ('attack', 'defeated'))
     return b
 

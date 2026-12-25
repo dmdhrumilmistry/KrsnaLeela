@@ -1,10 +1,10 @@
 """Birds: Bakasura the giant crane (SB 10.11), Hamsa the swan and Garuda.
 
-The folded wings are sculpted into the body. The spread wings are their own
-feathered meshes (a covert slab and separate flight feathers) on three arm
-bones; at rest they lie folded back against the body and are scaled down to
-nothing at the shoulder, so that standing birds keep a clean outline and the
-wings sweep open as they grow for flight, menace or a roar.
+Each wing is a slim leading edge on three arm bones (humerus, forearm, hand)
+with its flight feathers and coverts as separate vanes in groups, each group
+on a small bone of its own. Folded, the arm makes its Z against the flank and
+every group turns to lie back along the body; opening, the joints unfold one
+after another and the feathers fan out with them.
 
 Landmarks are canonical metres (f forward, x to the left, z up) times S.
 """
@@ -121,48 +121,68 @@ class Bird:
             b.add(V, F, 'leg', lab=float(lab))
 
     def wings_mesh(self):
+        """Each wing: a slim leading edge skinned to the three arm bones, and
+        flight feathers and coverts as separate vanes in groups, each group on
+        its own small bone so that it can turn back along the body as the
+        arm folds."""
         b, S, A = self.b, self.S, self.A
         W = A['wing']
         sh, el, wr, tp = (np.array(p, float) for p in W['joints'])
-        self.wing_groups = {}
+        self.groups = {}
+        self.lead = {}
         for sd, side, lab in ((1, 'L', 10), (-1, 'R', 11)):
             P = lambda p: Pt(p[0], sd * p[1], p[2], S)  # noqa: E731
+            self.lead[side] = (P(sh), P(el), P(wr), P(tp))
             lead = spline(np.array([P(sh), P(el), P(wr), P(tp)]), 60)
             u = np.linspace(0, 1, 60)
-            ch = np.interp(u, [0, 0.33, 0.66, 1.0], W['covert']) * S
-            thk = np.interp(u, [0, 0.33, 0.66, 1.0], [0.03, 0.022, 0.014, 0.004]) * S
+            thk = np.interp(u, [0, 0.33, 0.66, 1.0], [0.032, 0.024, 0.016, 0.005]) * S
             back = np.array([0, 1.0, 0])
-            C = lead + back * (ch / 2)[:, None]
-            V, F = sweep_mesh(C, ch / 2, thk, back, 16)
+            V, F = sweep_mesh(lead + back * thk[:, None] * 0.8, thk * 1.6, thk, back, 14)
             b.add(V, F, 'covert', lab=float(lab), fu=0.0, fv=0.0, fid=0.0)
-            cards = []
             n = np.array([0, 0, 1.0])
-            # Tertials and secondaries along the arm, primaries fanned from the hand.
             ns, npr, nt = W['n']
             Ls, Lp, Lt = W['len']
             ws, wp = W['width']
+            cov = W['covert']
+            cards = []          # (group, arm, root, dir, length, width, fid, kind)
+
+            def gname(kind, j):
+                return f'{kind}{side}{j}'
             for i in range(nt):
                 q = i / max(nt - 1, 1)
-                root = lerp(P(sh), P(el), 0.15 + 0.7 * q) + back * W['covert'][0] * 0.3 * S + np.array([0, 0, 0.004 * S * i])
+                root = lerp(P(sh), P(el), 0.15 + 0.7 * q) + back * cov[0] * 0.3 * S + np.array([0, 0, 0.004 * S * i])
                 d = unit(back + np.array([-sd * 0.25 * (1 - q), 0, -0.05]))
-                cards.append(('ter', root, d, Lt * (0.8 + 0.2 * q) * S, ws * S, 0.2 * q))
+                cards.append((gname('ter', 0), 0, root, d, Lt * (0.8 + 0.2 * q) * S, ws * S, 0.2 * q, 'feather'))
             for i in range(ns):
                 q = i / max(ns - 1, 1)
-                root = lerp(P(el), P(wr), q) + back * W['covert'][1] * 0.35 * S + np.array([0, 0, 0.003 * S * (ns - i)])
+                root = lerp(P(el), P(wr), q) + back * cov[1] * 0.35 * S + np.array([0, 0, 0.003 * S * (ns - i)])
                 d = unit(back + np.array([sd * 0.08 * q, 0, -0.02]))
-                cards.append(('sec', root, d, Ls * (1.0 - 0.1 * q) * S, ws * S, 0.25 + 0.4 * q))
+                g = gname('sec', min(2, int(q * 3)))
+                cards.append((g, 1, root, d, Ls * (1.0 - 0.1 * q) * S, ws * S, 0.25 + 0.4 * q, 'feather'))
+                # A greater covert over its root.
+                cards.append((g, 1, lerp(P(el), P(wr), q) + np.array([0, 0, 0.012 * S]), d, cov[1] * 0.62 * S, ws * 1.3 * S, 0.0, 'covert'))
             for i in range(npr):
                 q = i / max(npr - 1, 1)
-                root = lerp(P(wr), P(tp), 0.75 * q) + back * W['covert'][2] * 0.25 * (1 - q) * S + np.array([0, 0, 0.003 * S * i])
+                root = lerp(P(wr), P(tp), 0.75 * q) + back * cov[2] * 0.25 * (1 - q) * S + np.array([0, 0, 0.003 * S * i])
                 a = lerp(0.2, 1.25, q ** 0.9)
                 d = unit(np.array([sd * np.sin(a), np.cos(a), -0.03]))
-                cards.append(('pri', root, d, Lp * np.interp(q, [0, 0.6, 0.85, 1.0], [0.75, 1.0, 1.0, 0.85]) * S, wp * S * (1.0 - 0.2 * q), 0.7 + 0.3 * q))
-            for j, (grp, root, d, L, w, fid) in enumerate(cards):
+                g = gname('pri', min(2, int(q * 3)))
+                cards.append((g, 2, root, d, Lp * np.interp(q, [0, 0.6, 0.85, 1.0], [0.75, 1.0, 1.0, 0.85]) * S, wp * S * (1.0 - 0.2 * q), 0.7 + 0.3 * q, 'feather'))
+                if q < 0.8:
+                    cards.append((g, 2, lerp(P(wr), P(tp), 0.75 * q) + np.array([0, 0, 0.012 * S]), d, cov[2] * 0.7 * S, wp * 1.2 * S, 0.0, 'covert'))
+            # Lesser coverts along the arm, on the arm bones themselves.
+            for i in range(10):
+                q = i / 9
+                arm = 0 if q < 0.45 else 1
+                root = (lerp(P(sh), P(el), q / 0.45) if arm == 0 else lerp(P(el), P(wr), (q - 0.45) / 0.55)) + np.array([0, 0, 0.02 * S])
+                cards.append((gname('cov', arm), arm, root, unit(back + np.array([-sd * 0.1, 0, -0.05])), cov[0] * 0.5 * S, ws * 1.5 * S, 0.0, 'covert'))
+            for g, arm, root, d, L, w, fid, kind in cards:
                 V, F, k, across = feather_card(root, d, n, L, w, 0.003 * S)
-                bone = {'ter': f'wing{side}0', 'sec': f'wing{side}1', 'pri': f'wing{side}2'}[grp]
-                b.add(V, F, 'feather', bone=bone, fu=k, fv=across, fid=fid + 0.0 * j)
-            self.lead = getattr(self, 'lead', {})
-            self.lead[side] = (P(sh), P(el), P(wr), P(tp))
+                b.add(V, F, kind, bone=g, fu=k, fv=across, fid=fid)
+                G = self.groups.setdefault(g, dict(arm=arm, side=side, sd=sd, roots=[], dirs=[], lens=[], kind=g[:3]))
+                G['roots'].append(root)
+                G['dirs'].append(d)
+                G['lens'].append(L)
 
     def tail_mesh(self):
         b, S, A = self.b, self.S, self.A
@@ -209,7 +229,12 @@ class Bird:
             a = rg.add(f'wing{side}0', sh, el, 'body', allow={lab}, roll_to=(0, 0, 1))
             a = rg.add(f'wing{side}1', el, wr, a, allow={lab}, roll_to=(0, 0, 1))
             rg.add(f'wing{side}2', wr, tp, a, allow={lab}, roll_to=(0, 0, 1))
-        b.scaled = ['wingL0', 'wingR0']
+        for g, G in self.groups.items():
+            h = np.mean(G['roots'], 0)
+            d = unit(np.mean(G['dirs'], 0))
+            G['dir'] = d
+            rg.add(g, h, h + d * np.mean(G['lens']) * 0.6, f"wing{G['side']}{G['arm']}", allow={-1}, roll_to=(0, 0, 1))
+        self.fold_frames()
 
         def label(V):
             f, z = -V[:, 1] / S, V[:, 2] / S
@@ -257,23 +282,61 @@ class Bird:
             out[f'toes{side}'] = RX(-pitch - lo)
         return out
 
-    def wings(self, open_=1.0, flap=0.0, sweep=0.0, fold=0.0, raise_=0.0):
-        """open_ 0: folded back against the body and shrunk away; 1: spread.
-        flap: + down; sweep: + back; fold: + bends the hand back."""
-        out = {}
+    def fold_frames(self):
+        """Folded: the humerus back along the body, the forearm forward, the
+        hand back, and every feather group turned to lie back along the flank,
+        flight feathers lowest and coverts on top."""
+        A, S = self.A, self.S
+        slope = A['wing'].get('slope', -0.15)
+        z = np.array([0, 0, 1.0])
+        self.fold = {}
         for side, sd in (('L', 1), ('R', -1)):
             sh, el, wr, tp = self.lead[side]
-            # Folded: the arm swung back along the body, lying flat on it.
-            dirs = unit(el - sh)
-            R_fold = align(dirs, np.array([0, 0, 1.0]), unit(np.array([sd * 0.15, 1.0, -0.1])), np.array([sd * 0.5, 0, 1.0]))
-            R_open = RZ(sd * sweep) @ RY(sd * (flap - raise_))
-            k = ease(open_)
-            R0 = slerp(R_fold, R_open, k)
-            s = lerp(0.02, 1.0, smooth(0.0, 0.6, open_))
-            out[f'wing{side}0'] = dict(R=R0, s=(s, s, s))
-            out[f'wing{side}1'] = RZ(sd * 0.25 * fold) @ RY(sd * 0.35 * flap * 0.5)
-            out[f'wing{side}2'] = RZ(sd * 0.6 * fold) @ RY(sd * 0.25 * flap)
+            nt = unit(np.array([sd * 0.35, 0, 0.94]))
+            tgt = [unit(np.array([sd * 0.14, 1.0, slope])), unit(np.array([sd * 0.45, -1.0, -slope + 0.05])), unit(np.array([-sd * 0.05, 1.0, slope - 0.05]))]
+            Wf = [align(unit(e - a), z, t, nt) for (a, e), t in zip(((sh, el), (el, wr), (wr, tp)), tgt)]
+            L = [Wf[0], Wf[0].T @ Wf[1], Wf[1].T @ Wf[2]]
+            groups = {}
+            lift = {'pri': 0.0, 'sec': 1.0, 'ter': 2.0, 'cov': 3.0}
+            for g, G in self.groups.items():
+                if G['side'] != side:
+                    continue
+                spread = {'pri': -0.08, 'sec': -0.04, 'ter': -0.02, 'cov': 0.0}[G['kind']]
+                dt = unit(np.array([sd * spread, 1.0, slope - 0.04]))
+                Wg = align(G['dir'], z, dt, nt)
+                Wa = Wf[G['arm']]
+                off = Wa.T @ nt * (0.004 * S * lift[G['kind']] + 0.004 * S)
+                groups[g] = (Wa.T @ Wg, off)
+            self.fold[side] = (L, groups)
+
+    def wings(self, open_=1.0, flap=0.0, sweep=0.0, fold=0.0, raise_=0.0):
+        """open_ 0: folded against the body; 1: spread (the joints open one
+        by one as it grows). flap: + down; sweep: + back; fold: + bends the
+        hand back."""
+        out = {}
+        k0, k1, k2 = (ease(np.clip(open_ * 1.6 - o, 0, 1)) for o in (0.0, 0.3, 0.6))
+        for side, sd in (('L', 1), ('R', -1)):
+            (L0f, L1f, L2f), groups = self.fold[side]
+            L0o = RZ(sd * sweep) @ RY(sd * (flap - raise_))
+            L1o = RZ(sd * 0.25 * fold) @ RY(sd * 0.175 * flap)
+            L2o = RZ(sd * 0.6 * fold) @ RY(sd * 0.25 * flap)
+            out[f'wing{side}0'] = mirror(slerp(mirror(L0f, sd), mirror(L0o, sd), k0), sd)
+            out[f'wing{side}1'] = mirror(slerp(mirror(L1f, sd), mirror(L1o, sd), k1), sd)
+            out[f'wing{side}2'] = mirror(slerp(mirror(L2f, sd), mirror(L2o, sd), k2), sd)
+            for g, (Lg, off) in groups.items():
+                kk = (k0, k1, k2)[self.groups[g]['arm']]
+                kk = max(kk, k2) if self.groups[g]['kind'] == 'pri' else kk
+                out[g] = (mirror(slerp(mirror(Lg, sd), np.eye(3), kk), sd), off * (1 - kk))
         return out
+
+
+def mirror(R, sd):
+    """A rotation seen in the mirror (x -> -x) for the right side, so both
+    wings take the same path when they fold and open."""
+    if sd > 0:
+        return R
+    M = np.diag([-1.0, 1.0, 1.0])
+    return M @ R @ M
 
 
 def slerp(A, B, t):
@@ -438,12 +501,15 @@ def bakasura():
         cl.clip('fly', Pf, fly)
 
         def defeated(t):
-            k = curve(t, [(0, 0), (1.0, 1), (3.2, 1)])
-            k2 = curve(t, [(0, 0), (0.8, 0), (2.0, 1), (3.2, 1)])
-            R = RY(1.1 * k2) @ RX(0.25 * k)
-            d = np.array([0.0, 0, -0.42 * H * k2 - 0.05 * H * k])
-            p = merge(body_p(R, d), bd.legs(tuck=0.6 * k2) if k2 > 0.05 else bd.legs(R, d), bd.wings(k, flap=0.6 * k2 - 0.3 * k * (1 - k2), fold=0.3 * k2),
-                      neck_pose(bd, pitch=0.8 * k2 - 0.4 * k * (1 - k2), yaw=0.6 * k2, head_pitch=0.5 * k2, jaw=0.2 * k2))
+            # The legs give, the body pitches forward onto the breast, the neck
+            # sinks to the earth and the wings slump open on the ground.
+            k = curve(t, [(0, 0), (0.35, 0.12), (1.5, 1), (3.2, 1)])
+            kn = curve(t, [(0, 0), (0.6, 0), (2.0, 1), (3.2, 1)])
+            kw = curve(t, [(0, 0), (0.3, 0.5), (1.6, 0.92), (3.2, 0.88)])
+            R = RX(0.42 * k)
+            d = np.array([0, -0.06 * H * k, -0.36 * H * k])
+            p = merge(body_p(R, d), bd.legs(R, d), bd.wings(kw, flap=0.25 + 0.55 * k, fold=0.25 * k, sweep=0.15 * k),
+                      neck_pose(bd, pitch=0.5 * k + 0.9 * kn, yaw=0.25 * kn, head_pitch=0.35 * kn - 0.2 * k, jaw=0.15 * kn), {'tail': RX(-0.2 * k)})
             return p
         cl.clip('defeated', 3.2, defeated, loop=False)
     b.anim = anim
@@ -469,7 +535,7 @@ SWAN = dict(
     beak_l=[(0.48, 0, 0.928, .016, .008), (0.56, 0, 0.912, .014, .006), (0.615, 0, 0.902, .01, .004)],
     eye=((0.47, .033, 0.952), .0085),
     wing=dict(joints=[(0.14, .13, 0.25), (-0.02, .45, 0.3), (0.08, .85, 0.32), (0.0, 1.2, 0.3)], covert=[0.3, 0.26, 0.17, 0.05],
-              n=(14, 10, 5), len=(0.3, 0.44, 0.3), width=(0.06, 0.055)),
+              n=(14, 10, 5), len=(0.3, 0.44, 0.3), width=(0.06, 0.055), slope=0.12),
     tail=((-0.5, 0, 0.29), 10, 0.14, 0.035, 0.6),
     tail_root=(-0.48, 0, 0.28), centre=(0.0, 0, 0.17), voxel=0.005, neck_f=0.28, tail_f=-0.46, head_f=0.43, neck_bones=5, faces=26000,
 )
@@ -535,7 +601,7 @@ EAGLE = dict(
     leg=[(0.04, .09, 0.6), (0.09, .1, 0.4), (0.05, .09, 0.22), (0.06, .09, 0.03)], leg_r=(.045, .028, .024),
     toes=[(-30, 0.09), (0, 0.1), (30, 0.09), (180, 0.06)], claw=0.035,
     wing=dict(joints=[(0.16, .14, 0.98), (0.0, .5, 1.02), (0.1, .95, 1.04), (0.0, 1.35, 1.02)], covert=[0.34, 0.3, 0.2, 0.06],
-              n=(14, 9, 5), len=(0.36, 0.5, 0.34), width=(0.07, 0.065)),
+              n=(14, 9, 5), len=(0.36, 0.5, 0.34), width=(0.07, 0.065), slope=-0.55),
     tail=((-0.32, 0, 0.6), 12, 0.36, 0.05, 0.45),
     tail_root=(-0.3, 0, 0.6), centre=(0.02, 0, 0.82), voxel=0.007, neck_f=0.22, tail_f=-0.3, head_f=0.3, neck_bones=3, faces=30000,
 )

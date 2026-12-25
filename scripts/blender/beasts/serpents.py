@@ -125,6 +125,7 @@ def scutes(u):
 # -- Kaliya ----------------------------------------------------------------------------------------
 
 NH = 7          # hoods
+MAIN = 3        # the middle, kingly head, whose jaw opens
 
 
 def kaliya():
@@ -247,6 +248,22 @@ def kaliya():
         b.add(Vt, Ft, 'tongue', bone=f'tongue{i}')
         I['crown'] = hd_.at(hd_.L * 0.22)[0] + up * (hd_.at(hd_.L * 0.22)[5] + 0.01)
         I['tongue'] = (t0c, t1c)
+        if i == MAIN:
+            # The king's own head has a lower jaw that drops open, and fangs.
+            ss = np.linspace(hd_.L * 0.12, hd_.L * 0.98, 26)
+            fr = [hd_.at(x) for x in ss]
+            C = np.array([c - up * d * 0.62 for c, _, _, _, w, d in fr])
+            jw = np.array([w * 0.84 for c, _, _, _, w, d in fr]) * np.interp(ss / hd_.L, [0.12, 0.25, 0.9, 0.98], [0.75, 1.0, 0.85, 0.5])
+            jd = np.array([d * 0.42 for c, _, _, _, w, d in fr]) * np.interp(ss / hd_.L, [0.12, 0.25, 0.98], [0.8, 1.0, 0.7])
+            Vj, Fj = sweep_mesh(C, jw, jd, lt, 20)
+            b.add(Vj, Fj, 'jaw', bone=f'jaw{i}')
+            fc = Clay()
+            c, _, _, _, w, d = hd_.at(hd_.L * 0.84)
+            for sd in (-1, 1):
+                r0 = c + lt * sd * w * 0.42 - up * d * 0.7
+                fc.add(*sweep_mesh(np.array([r0, r0 - up * 0.025 - fw * 0.005, r0 - up * 0.045 - fw * 0.015]), np.array([0.014, 0.009, 0.001]), np.array([0.014, 0.009, 0.001]), fw, 8))
+            b.add(*fc.mesh(), 'fang', bone=f'head{i}')
+            I['jaw'] = (hd_.at(hd_.L * 0.12)[0] - up * hd_.at(hd_.L * 0.12)[5] * 0.45, hd_.at(hd_.L * 0.98)[0] - up * hd_.at(hd_.L * 0.98)[5] * 0.6)
 
     # -- rig
     rg = b.rig
@@ -267,6 +284,8 @@ def kaliya():
         h = rg.add(f'head{i}', hd_.at(0.25)[0], hd_.at(hd_.L)[0], a, allow={i + 1}, roll_to=I['up'])
         rg.add(f'tongue{i}', I['tongue'][0], I['tongue'][1], h, roll_to=I['up'])
         rg.add(f'hood_{i}', I['crown'], I['crown'] + I['up'] * 0.4, h, deform=False)
+        if i == MAIN:
+            rg.add(f'jaw{i}', I['jaw'][0], I['jaw'][1], h, roll_to=I['up'])
     b.scaled = [f'flare{i}' for i in range(NH)]
     b.extras = dict(hoods=NH, water=0.0)
 
@@ -291,6 +310,15 @@ def kaliya():
         uu = s / ell
         vv = th * (hw + hd) * 0.5 / ell
         rel, cid, edge = scale_relief(uu, vv * 1.1)
+        # Where the necks part from the body the scale rows of the separate
+        # centre lines meet: there the scales fade into smooth, unbroken skin
+        # (sheened like the rest) so that no seam shows.
+        wf = smooth(1.0, 0.55, np.linalg.norm(P - (F0 + [0, 0, 0.2]), axis=1)) * (sid <= NH)
+        if is_neck.any():
+            wf = wf * (1 - smooth(L - 2.2, L - 1.9, s) * is_neck)
+        nz = 0.5 + 0.5 * noise3(P, 9, 21, 2)
+        rel = lerp(rel, 0.55 + 0.3 * nz, wf * 0.85)
+        edge = lerp(edge, 1.0, wf * 0.85)
         at = np.abs(th)
         ventral = np.where(sid == 0, smooth(0.70 * PI, 0.74 * PI, at) * smooth(L - 0.2, L - 1.0, s), smooth(0.68 * PI, 0.72 * PI, at) * smooth(0.3, 0.8, s))
         front = hood * smooth(0.50 * PI, 0.56 * PI, at)
@@ -308,9 +336,14 @@ def kaliya():
         hrel = 0.6 + 0.4 * smooth(0, 0.25, pe)
         h = np.where(is_head, 0.006 * hrel - 0.012 * mouth, (1 - ventral) * ell * 0.10 * rel + ventral * ell * 0.09 * sc)
         h = h + 0.0015 * noise3(P, 60, 3, 2)
-        k_eye, k_gem, k_gold, k_tng = (kind == b.kinds.index(x) if x in b.kinds else np.zeros(n, bool) for x in ('eye', 'gem', 'gold', 'tongue'))
-        skin = ~(k_eye | k_gem | k_gold | k_tng)
+        k_eye, k_gem, k_gold, k_tng, k_jaw, k_fang = (kind == b.kinds.index(x) if x in b.kinds else np.zeros(n, bool) for x in ('eye', 'gem', 'gold', 'tongue', 'jaw', 'fang'))
+        skin = ~(k_eye | k_gem | k_gold | k_tng | k_fang)
         h = np.where(skin, h, 0.0)
+        # The mouth of the main head: lining on the jaw's top and on the roof.
+        up3 = info[MAIN]['up']
+        nu = tx.N @ up3
+        lining = (k_jaw & (nu > 0.2)) | ((sid == NH + 1 + MAIN) & (nu < -0.45) & (np.abs(lc['lat']) < 0.8 * hw) & (s / L > 0.2) & ~k_jaw & skin)
+        h = np.where(lining, 0.002 * np.sin(s * 120), h)
         h = h + k_gold * 0.003 * np.sin(P[:, 0] * 300 + P[:, 2] * 200)
         if tx.need == 'height':
             return dict(height=h)
@@ -362,6 +395,10 @@ def kaliya():
         rough = np.where(k_gold, 0.22, rough)
         c = np.where(k_tng[:, None], pal['tongue'], c)
         rough = np.where(k_tng, 0.35, rough)
+        c = np.where(lining[:, None], srgb('#4a1820') * (0.8 + 0.2 * np.sin(s * 120))[:, None], c)
+        rough = np.where(lining, 0.4, rough)
+        c = np.where(k_fang[:, None], srgb('#e8e0cc'), c)
+        rough = np.where(k_fang, 0.25, rough)
         ao = lerp(0.22, 1.0, tx.ao ** 1.3)
         c = c * np.where(k_eye | k_gem, 1.0, ao)[:, None]
         return dict(color=c, height=h, rough=rough, metal=metal, emit=emit)
@@ -370,8 +407,8 @@ def kaliya():
     # -- clips
     hood_dirs = [I['fw'] for I in info]
 
-    def pose(t, up_pitch=0.0, up_yaw=0.0, tail_amp=0.04, tail_ph=0.0, neck=None, head=None, flare=None, tongue=None, body=(0, 0, 0)):
-        p = {'body': (np.eye(3), np.asarray(body, float))}
+    def pose(t, up_pitch=0.0, up_yaw=0.0, tail_amp=0.04, tail_ph=0.0, neck=None, head=None, flare=None, tongue=None, body=(0, 0, 0), jaw=0.0):
+        p = {'body': (np.eye(3), np.asarray(body, float)), f'jaw{MAIN}': RX(jaw)}
         for j, k in enumerate(up_names):
             p[k] = RX(up_pitch[j] if np.ndim(up_pitch) else up_pitch) @ RZ(up_yaw[j] if np.ndim(up_yaw) else up_yaw)
         for j, k in enumerate(tail_names):
@@ -417,7 +454,8 @@ def kaliya():
                         head=lambda i: RX(0.22 * back),
                         flare=lambda i: fl,
                         tongue=lambda i: 0.45 * curve(t, [(0, 0), (0.5, 0), (0.7, 1), (0.9, 0), (1.7, 0), (1.9, 1), (2.1, 0)]),
-                        body=(0, -1.2 * max(0.0, -back) / 1.25, 0.25 * max(0.0, back)))
+                        body=(0, -1.2 * max(0.0, -back) / 1.25, 0.25 * max(0.0, back)),
+                        jaw=0.55 * curve(t, [(0, 0), (0.6, 0.3), (0.95, 1), (1.3, 1), (1.6, 0.2), (2.4, 0)]))
         cl.clip('attack', 2.4, attack, loop=False)
 
         def roar(t):
@@ -429,7 +467,7 @@ def kaliya():
                         head=lambda i: RX(-0.32 * k + q),
                         flare=lambda i: 0.93 + 0.37 * k,
                         tongue=lambda i: k * (0.35 + 0.15 * np.sin(t * 30 + i)),
-                        body=(0, 0, 0.3 * k))
+                        body=(0, 0, 0.3 * k), jaw=0.6 * k + 0.05 * np.sin(t * 30) * k)
         cl.clip('roar', 2.6, roar, loop=False)
 
         def defeated(t):

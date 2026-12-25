@@ -28,7 +28,7 @@
    "water": 0
   },
   "file": "kaliya.glb",
-  "bytes": 2311264,
+  "bytes": 2406980,
   "name": "Kāliya"
  },
  "bakasura": {
@@ -60,7 +60,7 @@
    "span": 10.3
   },
   "file": "bakasura.glb",
-  "bytes": 1155308,
+  "bytes": 1404344,
   "name": "Bakāsura"
  },
  "aghasura_head": {
@@ -196,7 +196,7 @@
   "name": "Keśī"
  },
  "vatsasura": {
-  "height": 1.86,
+  "height": 1.76,
   "clips": {
    "idle": {
     "dur": 5,
@@ -217,10 +217,10 @@
   },
   "extras": {
    "kind": "calf",
-   "withers": 1.32
+   "withers": 1.26
   },
   "file": "vatsasura.glb",
-  "bytes": 615372,
+  "bytes": 630988,
   "name": "Vatsāsura"
  },
  "trinavarta": {
@@ -341,7 +341,7 @@
    "span": 3.6
   },
   "file": "hamsa.glb",
-  "bytes": 951688,
+  "bytes": 1221916,
   "name": "Haṁsa"
  },
  "garuda": {
@@ -362,7 +362,7 @@
    "divine": true
   },
   "file": "garuda.glb",
-  "bytes": 1233676,
+  "bytes": 1495768,
   "name": "Garuḍa"
  }
 }
