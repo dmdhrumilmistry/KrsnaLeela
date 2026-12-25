@@ -25,9 +25,23 @@ jobs:
           if [ -f tools/story-test.mjs ]; then node tools/story-test.mjs; else echo "no story test yet"; fi
       - name: No em or en dashes in the game's text
         run: |
-          if grep -rnP '[\x{2013}\x{2014}]' src web index.html README.md INSTALL.md; then
-            echo "::error::Use hyphens instead of em/en dashes."; exit 1
-          fi
+          python3 - <<'PY'
+          import pathlib, sys
+          bad = []
+          for root in ['src', 'web', 'docs']:
+              for f in pathlib.Path(root).rglob('*'):
+                  if f.suffix in {'.js', '.html', '.css', '.md', '.json'} and f.is_file():
+                      for i, line in enumerate(f.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
+                          if '\u2013' in line or '\u2014' in line:
+                              bad.append(f'{f}:{i}')
+          for f in ['index.html', 'README.md', 'INSTALL.md']:
+              for i, line in enumerate(pathlib.Path(f).read_text(encoding='utf-8').splitlines(), 1):
+                  if '\u2013' in line or '\u2014' in line:
+                      bad.append(f'{f}:{i}')
+          if bad:
+              print('\n'.join(bad)); print('::error::Use hyphens instead of em/en dashes.'); sys.exit(1)
+          print('no em or en dashes')
+          PY
       - run: du -sh dist && ls dist
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist/, retention-days: 3 }
