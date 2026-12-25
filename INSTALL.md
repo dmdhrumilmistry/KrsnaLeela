@@ -80,6 +80,12 @@ Android says the app "conflicts with an existing package". Uninstall the old
 version first, once. (Saves from the old Godot versions 0.1.x don't carry over
 to 0.2, which is a new game engine.)
 
+**From 0.2.x to 0.3.0:** the app's package name changed to
+`io.github.dmdhrumilmistry.krsnaleela`, so 0.3.0 installs as a new app next to
+the old one rather than over it. Uninstall the old Kṛṣṇa Līlā afterwards. Your
+progress is kept per app, so 0.3.0 starts a fresh save. Later updates install
+over 0.3.0 as usual.
+
 ## iPhone and iPad
 
 Apple only runs apps from the App Store or apps signed for your device. The
@@ -108,7 +114,7 @@ download page. Open it in AltStore from **My Apps → +**.
    `ios/App/App.xcodeproj` (or `App.xcworkspace` if present) in **Xcode**.
 2. Select the **App** target → **Signing & Capabilities** → tick
    **Automatically manage signing** and choose your Apple ID team. If Xcode
-   says the bundle identifier is taken, change `org.krsnaleela.game` to
+   says the bundle identifier is taken, change `io.github.dmdhrumilmistry.krsnaleela` to
    something unique such as `com.yourname.krsnaleela`.
 3. Connect your device, choose it as the run destination and press **Run**.
 4. On the device: **Settings → General → VPN & Device Management** → trust

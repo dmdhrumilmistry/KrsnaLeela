@@ -74,7 +74,7 @@ sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n           
 grep -q 'screenOrientation' android/app/src/main/AndroidManifest.xml
 main_java="$(find android/app/src/main/java -name MainActivity.java | head -1)"
 cat > "$main_java" <<JAVA
-package org.krsnaleela.game;
+package io.github.dmdhrumilmistry.krsnaleela;
 
 import android.os.Bundle;
 import android.view.WindowManager;
