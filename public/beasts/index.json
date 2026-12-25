@@ -1,0 +1,368 @@
+{
+ "kaliya": {
+  "height": 8.84,
+  "clips": {
+   "idle": {
+    "dur": 4.8,
+    "loop": true
+   },
+   "attack": {
+    "dur": 2.4,
+    "loop": false
+   },
+   "roar": {
+    "dur": 2.6,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 3,
+    "loop": false
+   },
+   "dance_on": {
+    "dur": 2.4,
+    "loop": true
+   }
+  },
+  "extras": {
+   "hoods": 7,
+   "water": 0
+  },
+  "file": "kaliya.glb",
+  "bytes": 2311264,
+  "name": "Kāliya"
+ },
+ "bakasura": {
+  "height": 8.23,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "attack": {
+    "dur": 2.2,
+    "loop": false
+   },
+   "roar": {
+    "dur": 2.8,
+    "loop": false
+   },
+   "fly": {
+    "dur": 1.3,
+    "loop": true
+   },
+   "defeated": {
+    "dur": 3.2,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "bird",
+   "span": 10.3
+  },
+  "file": "bakasura.glb",
+  "bytes": 1155308,
+  "name": "Bakāsura"
+ },
+ "aghasura_head": {
+  "height": 8.69,
+  "clips": {
+   "idle": {
+    "dur": 6,
+    "loop": true
+   },
+   "attack": {
+    "dur": 3.2,
+    "loop": false
+   },
+   "shut": {
+    "dur": 2,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 4,
+    "loop": false
+   }
+  },
+  "extras": {
+   "mouth": {
+    "floor": 0.95,
+    "height": 7,
+    "depth": 10
+   },
+   "gape": 0.73
+  },
+  "file": "aghasura_head.glb",
+  "bytes": 1572596,
+  "name": "Aghāsura"
+ },
+ "dhenuka": {
+  "height": 4.17,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "walk": {
+    "dur": 1.626,
+    "loop": true
+   },
+   "charge": {
+    "dur": 0.877,
+    "loop": true
+   },
+   "defeated": {
+    "dur": 3.2,
+    "loop": false
+   },
+   "attack": {
+    "dur": 1.3,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "donkey",
+   "withers": 2.7
+  },
+  "file": "dhenuka.glb",
+  "bytes": 803936,
+  "name": "Dhenuka"
+ },
+ "arista": {
+  "height": 6.54,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "walk": {
+    "dur": 2.089,
+    "loop": true
+   },
+   "charge": {
+    "dur": 1.126,
+    "loop": true
+   },
+   "attack": {
+    "dur": 1.9,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 3.2,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "bull",
+   "withers": 3.96
+  },
+  "file": "arista.glb",
+  "bytes": 657080,
+  "name": "Ariṣṭa"
+ },
+ "kesi": {
+  "height": 5.02,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "walk": {
+    "dur": 1.686,
+    "loop": true
+   },
+   "run": {
+    "dur": 0.909,
+    "loop": true
+   },
+   "defeated": {
+    "dur": 3.2,
+    "loop": false
+   },
+   "rear": {
+    "dur": 2.6,
+    "loop": false
+   },
+   "attack": {
+    "dur": 1.6,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "horse",
+   "withers": 3.44
+  },
+  "file": "kesi.glb",
+  "bytes": 1453892,
+  "name": "Keśī"
+ },
+ "vatsasura": {
+  "height": 1.86,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "walk": {
+    "dur": 1.26,
+    "loop": true
+   },
+   "attack": {
+    "dur": 1.3,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 3.2,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "calf",
+   "withers": 1.32
+  },
+  "file": "vatsasura.glb",
+  "bytes": 615372,
+  "name": "Vatsāsura"
+ },
+ "trinavarta": {
+  "height": 22,
+  "clips": {
+   "idle": {
+    "dur": 4,
+    "loop": true
+   },
+   "attack": {
+    "dur": 2.8,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 3.5,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "whirlwind",
+   "dust": true,
+   "top_radius": 9.9
+  },
+  "file": "trinavarta.glb",
+  "bytes": 691920,
+  "name": "Tṛṇāvarta"
+ },
+ "kuvalayapida": {
+  "height": 5.17,
+  "clips": {
+   "idle": {
+    "dur": 6,
+    "loop": true
+   },
+   "walk": {
+    "dur": 2.312,
+    "loop": true
+   },
+   "charge": {
+    "dur": 1.292,
+    "loop": true
+   },
+   "attack": {
+    "dur": 2.2,
+    "loop": false
+   },
+   "defeated": {
+    "dur": 3.5,
+    "loop": false
+   }
+  },
+  "extras": {
+   "kind": "elephant",
+   "shoulder": 5
+  },
+  "file": "kuvalayapida.glb",
+  "bytes": 2012536,
+  "name": "Kuvalayāpīḍa"
+ },
+ "airavata": {
+  "height": 4.72,
+  "clips": {
+   "idle": {
+    "dur": 6,
+    "loop": true
+   },
+   "walk": {
+    "dur": 2.217,
+    "loop": true
+   }
+  },
+  "extras": {
+   "kind": "elephant",
+   "shoulder": 4.59,
+   "tusks": 4,
+   "divine": true
+  },
+  "file": "airavata.glb",
+  "bytes": 2396912,
+  "name": "Airāvata"
+ },
+ "surabhi": {
+  "height": 2.39,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "walk": {
+    "dur": 1.336,
+    "loop": true
+   }
+  },
+  "extras": {
+   "kind": "cow",
+   "withers": 1.62,
+   "divine": true
+  },
+  "file": "surabhi.glb",
+  "bytes": 642928,
+  "name": "Surabhi"
+ },
+ "hamsa": {
+  "height": 1.47,
+  "clips": {
+   "idle": {
+    "dur": 6,
+    "loop": true
+   },
+   "fly": {
+    "dur": 0.9,
+    "loop": true
+   }
+  },
+  "extras": {
+   "kind": "bird",
+   "water": true,
+   "span": 3.6
+  },
+  "file": "hamsa.glb",
+  "bytes": 951688,
+  "name": "Haṁsa"
+ },
+ "garuda": {
+  "height": 5.16,
+  "clips": {
+   "idle": {
+    "dur": 5,
+    "loop": true
+   },
+   "fly": {
+    "dur": 1.4,
+    "loop": true
+   }
+  },
+  "extras": {
+   "kind": "bird",
+   "span": 10.8,
+   "divine": true
+  },
+  "file": "garuda.glb",
+  "bytes": 1233676,
+  "name": "Garuḍa"
+ }
+}
