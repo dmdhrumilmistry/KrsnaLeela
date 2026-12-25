@@ -2,6 +2,12 @@
 // a camera-relative move stick, a look delta and a few buttons. Button edges
 // are latched so a tap between two physics ticks still counts once.
 
+// Touch stick: px of travel for a full jog, the dead zone, how far past the
+// ring (in stick lengths) is a run, and how far before the centre follows.
+export const STICK = 46;
+const STICK_DEAD = 0.12, RUN = 1.4, DRAG = 1.8;
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
 const BUTTONS = ['jump', 'swing', 'dive', 'sprint', 'act', 'size', 'face', 'pause', 'restart', 'walk', 'map', 'next', 'c1', 'c2', 'c3', 'c4', 'book'];
 
 export class Input {
@@ -19,6 +25,7 @@ export class Input {
     this.device = 'keys';
     this.locked = false;
     this.touch = { stick: null, look: null, buttons: new Map() };
+    this.latches = new Map(); // touch buttons that stay on when tapped
     this.enabled = true;
     this.padEdge = new Set(); // gamepad buttons pressed this frame (for the dialogue)
     // Look settings, from the pause menu.
@@ -56,6 +63,9 @@ export class Input {
       this.sources[b].clear();
     }
     this.keys.clear();
+    // Thumbs too: a touch that was on screen when the app went to the background never ends.
+    this.touch.stick = this.touch.look = null;
+    for (const l of this.latches.values()) l.el.classList.remove('on');
   }
 
   listen(canvas) {
@@ -121,10 +131,22 @@ export class Input {
     addEventListener('gamepadconnected', () => { this.pad = true; });
   }
 
-  /** Touch buttons are DOM elements made by the HUD; they call this. */
-  bindTouchButton(el, button) {
-    const down = (e) => { e.preventDefault(); this.device = 'touch'; this.press(button, 't' + button); el.classList.add('on'); navigator.vibrate?.(10); };
-    const up = (e) => { e.preventDefault(); this.release(button, 't' + button); el.classList.remove('on'); };
+  /**
+   * Touch buttons are DOM elements made by the HUD; they call this. latch: a
+   * tap turns it on and it stays on (running, so that the right thumb is free
+   * to look) until it is tapped again or the left thumb lets go of the stick.
+   */
+  bindTouchButton(el, button, latch = false) {
+    const src = 't' + button;
+    const set = (on) => { if (on) this.press(button, src); else this.release(button, src); el.classList.toggle('on', on); };
+    if (latch) this.latches.set(button, { el, set });
+    const down = (e) => {
+      e.preventDefault();
+      this.device = 'touch';
+      navigator.vibrate?.(10);
+      if (latch) set(!this.sources[button].has(src)); else set(true);
+    };
+    const up = (e) => { e.preventDefault(); if (!latch) set(false); };
     el.addEventListener('touchstart', down, { passive: false });
     el.addEventListener('touchend', up, { passive: false });
     el.addEventListener('touchcancel', up, { passive: false });
@@ -132,34 +154,59 @@ export class Input {
     el.addEventListener('mouseup', up);
   }
 
-  onTouch(e, phase) {
-    e.preventDefault();
+  /** Let go of every latched touch button (the stick was let go of). */
+  unlatch() {
+    for (const [b, l] of this.latches) if (this.sources[b].has('t' + b)) l.set(false);
+  }
+
+  /**
+   * A HUD element in the look pad (the minimap, the prompt): a tap on it still
+   * works as a tap, and a drag that starts on it turns the view.
+   */
+  lookThrough(el) {
+    el.addEventListener('touchstart', (e) => this.onTouch(e, 'start', true), { passive: true });
+    el.addEventListener('touchmove', (e) => this.onTouch(e, 'move', true), { passive: false });
+    el.addEventListener('touchend', (e) => this.onTouch(e, 'end', true), { passive: true });
+    el.addEventListener('touchcancel', (e) => this.onTouch(e, 'end', true), { passive: true });
+  }
+
+  // The left thumb's stick floats: it is put down wherever the thumb lands in
+  // the lower left. STICK px of travel is a full jog; pushed on past the ring
+  // (RUN of it) the player runs, and only farther still does the stick's
+  // centre follow the thumb. The right thumb drags to look, a little slower
+  // when it moves slowly, for aiming, and quicker for a flick round.
+  onTouch(e, phase, through = false) {
+    if (!through || phase === 'move') e.preventDefault();
     this.device = 'touch';
-    const W = innerWidth, H = innerHeight;
+    const W = innerWidth, H = innerHeight, R = STICK;
     for (const t of e.changedTouches) {
       if (phase === 'start') {
-        if (!this.touch.stick && t.clientX < W * 0.45 && t.clientY > H * 0.4) {
-          this.touch.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY };
+        if (!through && !this.touch.stick && t.clientX < W * 0.45 && t.clientY > H * 0.35) {
+          this.touch.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY, run: false };
         } else if (!this.touch.look) {
-          this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY };
+          this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY, t: e.timeStamp };
         }
       } else if (phase === 'move') {
         const s = this.touch.stick;
         if (s && s.id === t.identifier) {
           s.x = t.clientX; s.y = t.clientY;
-          const R = 52;
           let dx = s.x - s.ox, dy = s.y - s.oy;
-          const d = Math.hypot(dx, dy);
-          if (d > R) { s.ox += (dx / d) * (d - R); s.oy += (dy / d) * (d - R); dx = s.x - s.ox; dy = s.y - s.oy; }
+          const d = Math.hypot(dx, dy), far = R * DRAG;
+          if (d > far) { s.ox += (dx / d) * (d - far); s.oy += (dy / d) * (d - far); dx = s.x - s.ox; dy = s.y - s.oy; }
+          const k = Math.hypot(dx, dy) / R;
+          s.run = s.run ? k > RUN - 0.2 : k > RUN;
         }
         const l = this.touch.look;
         if (l && l.id === t.identifier) {
-          this.look.x += (t.clientX - l.x) * 0.008 * this.sens;
-          this.look.y += (t.clientY - l.y) * 0.0056 * this.sens * (this.invertY ? -1 : 1);
-          l.x = t.clientX; l.y = t.clientY;
+          const dx = t.clientX - l.x, dy = t.clientY - l.y;
+          const v = Math.hypot(dx, dy) / Math.max(4, e.timeStamp - l.t); // px a millisecond
+          const gain = 0.75 + 0.5 * smooth(0.15, 1.6, v);
+          this.look.x += dx * 0.0068 * gain * this.sens;
+          this.look.y += dy * 0.0045 * gain * this.sens * (this.invertY ? -1 : 1);
+          l.x = t.clientX; l.y = t.clientY; l.t = e.timeStamp;
         }
       } else {
-        if (this.touch.stick && this.touch.stick.id === t.identifier) this.touch.stick = null;
+        if (this.touch.stick && this.touch.stick.id === t.identifier) { this.touch.stick = null; this.unlatch(); }
         if (this.touch.look && this.touch.look.id === t.identifier) this.touch.look = null;
       }
     }
@@ -177,10 +224,11 @@ export class Input {
     if (k.has('ArrowRight')) this.look.x += 2.35 * dt;
     const s = this.touch.stick;
     if (s) {
-      const dx = (s.x - s.ox) / 52, dy = (s.y - s.oy) / 52;
-      if (Math.hypot(dx, dy) > 0.08) { mx = dx; my = -dy; }
-      if (Math.hypot(dx, dy) > 0.92) this.press('sprint', 'tstick'); else this.release('sprint', 'tstick');
-    }
+      // A small dead zone round the centre, then the whole range from a slow walk to a jog.
+      const dx = (s.x - s.ox) / STICK, dy = (s.y - s.oy) / STICK, d = Math.hypot(dx, dy);
+      if (d > STICK_DEAD) { const k = Math.min(1, (d - STICK_DEAD) / (1 - STICK_DEAD)) / d; mx = dx * k; my = -dy * k; }
+      if (s.run) this.press('sprint', 'tstick'); else this.release('sprint', 'tstick');
+    } else this.release('sprint', 'tstick');
     // Gamepad.
     this.padEdge = new Set();
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -219,7 +267,8 @@ export class Input {
   }
 
   takeLook() {
-    const l = { x: this.look.x, y: this.look.y };
+    // hold: a thumb rests on the look pad, so the camera is not to swing round by itself.
+    const l = { x: this.look.x, y: this.look.y, hold: !!this.touch.look };
     this.look.x = 0; this.look.y = 0;
     return l;
   }

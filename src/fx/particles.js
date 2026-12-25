@@ -215,6 +215,46 @@ export class Particles {
     }
   }
 
+  /**
+   * A foot coming down: earth puffs up from a dry path (a little from grass,
+   * a ring of it from a landing), and where the foot is in the water it
+   * throws up drops, the more the faster and the deeper.
+   * p, vel: the walker's feet and velocity; wade: 0..1 of the body under
+   * water; k: 0..1 how hard; land: a landing, not a step; dirt: 0 grass ..
+   * 1 bare earth; waterY: the surface; side: -1 left foot, 1 right; low: the
+   * lowest tier (fewer).
+   */
+  footfall(p, vel, wade, k, land = false, dirt = 0, waterY = -Infinity, side = 0, low = false) {
+    const hs = Math.hypot(vel.x, vel.z), ux = hs > 0.01 ? vel.x / hs : 0, uz = hs > 0.01 ? vel.z / hs : 0;
+    const x = p.x - uz * side * 0.11 + ux * 0.18, z = p.z + ux * side * 0.11 + uz * 0.18, R = Math.random;
+    if (wade > 0.02 && Number.isFinite(waterY)) {
+      const deep = Math.min(1, wade * 2.2), n = Math.round((low ? 2 : 4) + (land ? 14 : 7) * k * (0.5 + deep));
+      for (let i = 0; i < n; i++) {
+        const a = R() * 6.283, r = R() * 0.12, out = 0.25 + R() * 0.7;
+        const up = (1.1 + R() * 1.6) * (0.55 + k) * (0.7 + 0.5 * deep);
+        const sheet = R() < 0.45; // torn sheets of water, else single drops
+        this.spawn(sheet ? 'splash' : 'drip', x + Math.cos(a) * r, waterY + 0.02, z + Math.sin(a) * r,
+          Math.cos(a) * out + vel.x * 0.35, up, Math.sin(a) * out + vel.z * 0.35, 0.4 + R() * 0.35, (sheet ? 0.035 + R() * 0.05 : 0.015 + R() * 0.02) * (0.6 + k), 0.4);
+      }
+      if (!low && (land || k > 0.5)) this.spawn('mist', x, waterY + 0.1, z, vel.x * 0.2, 0.25, vel.z * 0.2, 0.9, 0.35 + 0.3 * k, 1.2);
+      return;
+    }
+    if (land) {
+      const n = Math.round((low ? 5 : 10) * (0.4 + k) * (0.4 + 0.6 * Math.max(dirt, 0.35)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283 + R() * 0.5, s = 0.7 + k * 1.8 * (0.6 + R() * 0.6);
+        this.spawn('dust', p.x + Math.cos(a) * 0.15, p.y + 0.06, p.z + Math.sin(a) * 0.15, Math.cos(a) * s, 0.15 + R() * 0.35, Math.sin(a) * s, 1.0 + R() * 0.7, 0.16 + R() * 0.12, 1.5);
+      }
+      return;
+    }
+    // A step: bare earth gives a puff at a run, grass hardly any.
+    const n = (dirt > 0.4 ? (k > 0.45 ? 2 : k > 0.25 ? 1 : 0) : k > 0.6 && R() < 0.5 ? 1 : 0) - (low && R() < 0.5 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      this.spawn('dust', x + (R() - 0.5) * 0.1, p.y + 0.04, z + (R() - 0.5) * 0.1,
+        -vel.x * 0.12 + (R() - 0.5) * 0.4, 0.2 + R() * 0.3, -vel.z * 0.12 + (R() - 0.5) * 0.4, 0.8 + R() * 0.6, (0.11 + R() * 0.09) * (0.7 + k * 0.6), 1.6);
+    }
+  }
+
   update() {
     this.smoke?.update();
     if (!this.dirty) return;

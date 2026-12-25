@@ -73,15 +73,21 @@ sed -i -E "s/versionCode [0-9]+/versionCode $code/; s/versionName \"[^\"]*\"/ver
 sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
 grep -q 'screenOrientation' android/app/src/main/AndroidManifest.xml
 main_java="$(find android/app/src/main/java -name MainActivity.java | head -1)"
-cat > "$main_java" <<JAVA
+cat > "$main_java" <<'JAVA'
 package io.github.dmdhrumilmistry.krsnaleela;
 
+import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.util.Arrays;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -89,9 +95,57 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        immersive();
+        View decor = getWindow().getDecorView();
+        // Capacitor's SystemBars plugin shows the bars when it loads, in a task
+        // queued during super.onCreate: hide them again after it.
+        decor.post(this::immersive);
+        // Back (the button, or the swipe in from a side) goes to the game first:
+        // it shuts the open page or the map, or pauses. When the game has no use
+        // for it (the title screen) Android has it, and the app goes.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                WebView web = getBridge() != null ? getBridge().getWebView() : null;
+                if (web == null) { leave(this); return; }
+                web.evaluateJavascript("!!(window.__androidBack && window.__androidBack())", (res) -> {
+                    if (!"true".equals(res)) leave(this);
+                });
+            }
+        });
+        // The thumbs live at the bottom corners (the stick on the left, the
+        // buttons on the right): keep the system's Back swipe out of there.
+        decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> guardEdges(v));
+        decor.post(() -> guardEdges(decor));
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Back from another app, a dialog or the shade: the bars go again.
+        if (hasFocus) immersive();
+    }
+
+    private void immersive() {
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        c.hide(WindowInsetsCompat.Type.systemBars());
         c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        c.hide(WindowInsetsCompat.Type.systemBars());
+    }
+
+    private void leave(OnBackPressedCallback cb) {
+        cb.setEnabled(false);
+        getOnBackPressedDispatcher().onBackPressed();
+        cb.setEnabled(true);
+    }
+
+    private void guardEdges(View v) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        int w = v.getWidth(), h = v.getHeight();
+        if (w == 0 || h == 0) return;
+        float dp = getResources().getDisplayMetrics().density;
+        // Android honours at most 200 dp of each side.
+        int tall = Math.min(h, (int) (200 * dp)), wide = Math.min(w / 2, (int) (160 * dp));
+        v.setSystemGestureExclusionRects(Arrays.asList(new Rect(0, h - tall, wide, h), new Rect(w - wide, h - tall, w, h)));
     }
 }
 JAVA

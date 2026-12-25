@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { icon } from './icons.js';
 import { Game, AFFINITIES, ITEMS } from '../story/state.js';
+import { STICK } from '../core/input.js';
 
 export const h = (tag, cls = '', html = '') => {
   const e = document.createElement(tag);
@@ -88,7 +89,9 @@ export class Hud {
     this.miniCanvas = h('canvas');
     this.miniCanvas.width = this.miniCanvas.height = 200;
     this.mini.appendChild(this.miniCanvas);
-    this.mini.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.onMap?.(); });
+    // (A tap, not a touch: a thumb that lands on it to turn the view does not open the map.)
+    this.mini.addEventListener('click', (e) => { e.stopPropagation(); this.onMap?.(); });
+    this.mini.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.hud.appendChild(this.mini);
     this.prompt = h('div', 'prompt');
     this.prompt.onclick = () => this.onPromptTap?.();
@@ -303,7 +306,7 @@ export class Hud {
     if (question) this.dlg.classList.remove('show');
     const asked = this.dlg.classList.contains('show') ? this.dlg.querySelector('.box').getBoundingClientRect() : null;
     box.style.bottom = asked && asked.height ? `${Math.round(innerHeight - asked.top + 22)}px` : '';
-    const enabled = [];
+    const enabled = [], shown = performance.now();
     const buttons = options.map((o, i) => {
       const d = typeof o === 'string' ? { text: o } : o ?? { text: '' };
       const b = h('button', 'choice');
@@ -316,7 +319,8 @@ export class Hud {
       for (const [k, n] of Object.entries(d.cost ?? {})) badges.push([k, -n]);
       for (const [k, n] of Object.entries(d.give ?? {})) badges.push([k, n]);
       b.innerHTML = `<span class="k">${i + 1}</span><span class="t">${rich(d.text)}${d.hint && !can ? `<br><small style="opacity:.7">${rich(d.hint)}</small>` : ''}</span><span class="badges">${badges.map(([k, n]) => `<span class="badge ${n > 0 ? 'pos' : 'neg'}"><span class="i">${icon(k)}</span>${n > 0 ? '+' : ''}${n}</span>`).join('')}</span>`;
-      b.onclick = (e) => { e.stopPropagation(); this.pickChoice(i); };
+      // (Not in its first moments: a quick second tap meant for the line before must not pick one.)
+      b.onclick = (e) => { e.stopPropagation(); if (performance.now() - shown > 400) this.pickChoice(i); };
       b.onmouseenter = () => { if (this.choosing) { this.choosing.sel = i; this.markSel(); } this.onHover?.(); };
       box.appendChild(b);
       if (can) enabled.push(i);
@@ -561,14 +565,15 @@ export class Hud {
     Game.settings.hints_seen = true;
     Game.save_settings();
     const rows = this.coarse
-      ? [['go', 'Left thumb: walk (push far to run)'], ['eye', 'Drag on the right: look round'], ['jump', 'Jump, swim up'], ['hand', 'Talk, pick up'], ['map', 'Tap the little map for the big one']]
+      ? [['go', 'Left thumb: walk · push on past the ring to run'], ['eye', 'Right thumb, drag: look round'], ['run', 'Tap to keep running, tap again to walk'], ['jump', 'Jump, swim up'], ['hand', 'Talk, pick up'], ['map', 'Tap the little map for the big one']]
       : [['go', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · hold <kbd>Shift</kbd> to run'], ['eye', 'Mouse: look round (click to hold the mouse)'], ['jump', '<kbd>Space</kbd> jump, swim up · walk into a tree to climb it'], ['hand', '<kbd>F</kbd> talk, pick up'], ['map', '<kbd>M</kbd> map · <kbd>B</kbd> Leela Book · <kbd>Esc</kbd> pause']];
     const e = h('div', 'controls-hint', rows.map(([ic, t]) => `<div><span class="i">${icon(ic)}</span><span>${t}</span></div>`).join(''));
     this.layer.appendChild(e);
     requestAnimationFrame(() => e.classList.add('show'));
     const gone = () => { e.classList.remove('show'); setTimeout(() => e.remove(), 800); };
     after(14000, gone);
-    e.addEventListener('pointerdown', gone);
+    // (It lets touches through to the stick and the view under it; a click or tap on it puts it away.)
+    if (!this.coarse) e.addEventListener('pointerdown', gone);
   }
 
   // ------------------------------------------------------------ touch
@@ -583,7 +588,7 @@ export class Hud {
     for (const [k, ic] of [['jump', 'jump'], ['act', 'hand'], ['sprint', 'run']]) {
       const b = h('div', 'tb ' + k, icon(ic));
       this.touch.appendChild(b);
-      input.bindTouchButton(b, k);
+      input.bindTouchButton(b, k, k === 'sprint'); // running stays on when tapped: the right thumb is free to look
       B[k] = b;
     }
     const d = h('div', 'tb dive', '▼');
@@ -592,6 +597,9 @@ export class Hud {
     B.dive = d;
     this.tb = B;
     this.input = input;
+    // A drag that starts on the minimap or the prompt still turns the view; a tap on them is still a tap.
+    input.lookThrough(this.mini);
+    input.lookThrough(this.prompt);
   }
 
   updateTouch(m) {
@@ -600,8 +608,12 @@ export class Hud {
     this.stickEl.classList.toggle('on', !!s);
     if (s) {
       this.stickEl.style.left = s.ox + 'px'; this.stickEl.style.top = s.oy + 'px';
-      const i = this.stickEl.firstChild;
-      i.style.transform = `translate(${s.x - s.ox}px, ${s.y - s.oy}px)`;
+      // The knob stays on the ring; past it the ring lights up for a run.
+      let dx = s.x - s.ox, dy = s.y - s.oy;
+      const d = Math.hypot(dx, dy);
+      if (d > STICK) { dx *= STICK / d; dy *= STICK / d; }
+      this.stickEl.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
+      this.stickEl.classList.toggle('run', !!s.run);
     }
     if (this.tb) this.tb.dive.style.display = m?.mode === 'climb' || m?.mode === 'swim' ? '' : 'none';
   }

@@ -246,6 +246,7 @@ const NATURE_COLOR = /* glsl */ `
   diffuseColor.rgb += pure * vec3(.40, -.10, .13);
   vPatternGlow = vec3(0.);
   vRough = mix(.92, .62, vThin);
+  gLeaf = (vMapUv.y < .5 || (vMapUv.y < .625 && vMapUv.x < .5)) ? 1. : 0.;
 }
 `;
 
@@ -344,7 +345,19 @@ const GROUND_COLOR = /* glsl */ `
     float dry = vnoise(p.xz * .021) * .6 + vnoise(p.xz * .11 + 9.) * .4;
     if (q.y > 0.) L1.c *= mix(vec3(.78, .92, .74), vec3(1.24, 1.04, .78), dry);
     L1.c = mix(vec3(dot(L1.c, vec3(.3, .6, .1))), L1.c, .74);
+    if (q.y > 0.) {
+      // The plain is never one lawn: long swathes greener or more sun-dried,
+      // and the grass itself grows in clumps, lighter and darker.
+      float sw = vnoise(p.xz * .0042 + 3.7) * .65 + vnoise(p.xz * .013 + 11.) * .35;
+      L1.c *= mix(vec3(.88, .99, .82), vec3(1.14, 1.04, .82), smoothstep(.30, .75, sw));
+      #ifdef FINE
+        float tuft = vnoise(p.xz * .45) * .6 + vnoise(p.xz * 1.7 + 5.) * .4;
+        L1.c *= .86 + .28 * tuft * (1. - k * .6);
+      #endif
+    }
     c = q.x * L0.c * mix(vec3(1.), tint, .55) + q.y * L1.c * tint + q.z * L2.c * mix(vec3(1.), tint, .5) + q.w * L3.c;
+    // Grass lets the light through: against a low sun the turf glows.
+    vThin = .30 * q.y; gGround = 1.;
     #ifdef FINE
       float up = mix(1., .8, k);
       vec3 flat_ = vec3(N.x, N.y, N.z) + vec3(q.y * L1.n.x + q.z * L2.n.x * 1.1 + q.w * L3.n.x * .8, 0., q.y * L1.n.y + q.z * L2.n.y * 1.1 + q.w * L3.n.y * .8) * up;
@@ -487,11 +500,16 @@ const FRAG_LIGHT_END = /* glsl */ `
   reflectedLight.indirectDiffuse *= mix(vec3(1.), uShadowTint * 1.6 + .45, shade * .40);
   // Leaves let the sun through when it stands behind them.
   float through = pow(max(dot(normalize(vWPos - cameraPosition), uKeyDir), 0.), 3.) * .8 + .22 * max(0., -dot(normalize(vWNorm), uKeyDir));
-  reflectedLight.indirectDiffuse += diffuseColor.rgb * matte * vec3(1.15, 1.2, .45) * vThin * through * (1. - uNight * .85) * .9;
+  // (Turf in shade passes none on.)
+  reflectedLight.indirectDiffuse += diffuseColor.rgb * matte * vec3(1.15, 1.2, .45) * vThin * through * (1. - uNight * .85) * .9 * (1. - shade * .8 * gGround);
   // Warm rim along silhouettes facing the sky glow.
   vec3 V = normalize(cameraPosition - vWPos);
   float rim = pow(clamp(1. - dot(normalize(vWNorm), V), 0., 1.), 3.);
   reflectedLight.indirectDiffuse += diffuseColor.rgb * matte * uSkyGlow * rim * .35 * (1. - uNight * .6);
+  #ifdef LEAF
+  // A leaf's waxy skin gives back a soft sheen of the sun, where the sun reaches it.
+  if (gLeaf > 0.) reflectedLight.indirectDiffuse += uLeafSun * pow(max(dot(normalize(vWNorm), normalize(uKeyDir + V)), 0.), 14.) * .045 * (1. - shade);
+  #endif
   }
 }
 `;
@@ -537,7 +555,9 @@ const FRAG_FOG = /* glsl */ `
   vec3 f = 1. - exp(-dist * uFogDensity * (.42 + .72 * fh) * mix(vec3(.62, .86, 1.16), vec3(1.), uNight));
   vec3 V = normalize(vWPos - cameraPosition);
   float sunward = pow(max(dot(V, uSunDir), 0.), 6.);
-  vec3 fogC = mix(uFogColor, uSkyGlow * 1.1, sunward * .6);
+  // Haze is warm toward the sun and cool away from it, as the sky is (sky.js).
+  float sunSide = smoothstep(-.35, .85, dot(normalize(V.xz + 1e-5), normalize(uSunDir.xz + 1e-5)));
+  vec3 fogC = mix(mix(uFogColor, vec3(dot(uFogColor, vec3(.3, .59, .11))) * vec3(.90, .98, 1.10), .55 * (1. - uNight) * smoothstep(-.1, .25, uSunDir.y) * (1. - sunSide)), uSkyGlow * 1.1, sunward * .6);
   fogC += vec3(1., .3, .05) * uFire * .25;
   // At the edge of a sliver a value can be carried far past its ends: hold
   // it, or one pixel of thread flares red and blooms.
@@ -634,7 +654,8 @@ export function paint(mat, opts = {}) {
     if (surface === 'ground') Object.assign(sh.uniforms, { tGround: groundMaps.color, tGroundN: groundMaps.normal });
     if (opts.skin && pores.on) sh.uniforms.uPores = { value: poreTexture() };
     if (opts.skin) skinLight(sh);
-    const defs = (opts.hair ? '#define STRANDS\nuniform float uSoft;\n' : '') + (opts.weave ? '#define WEAVE\n' : '') + (opts.figure ? `#define FIGURE\nuniform float uWet, uWetTop; varying vec3 vBind;\n` : '') + (opts.skin && pores.on ? '#define PORES\n' : '') + (opts.metalAttr ? '#define HAS_METAL\n' : '') + (surface === 'sheet' ? '#define HAS_ROOM\n' : '') + (surface && mat.normalMap ? '#define USE_PACKED_NORMALMAP\n' : '') + ((surface === 'ground' || surface === 'sheet') && pores.on ? '#define FINE\n' : '');
+    if (surface === 'nature') sh.uniforms.uLeafSun = U.uHairSun;
+    const defs = (surface === 'nature' ? '#define LEAF\nuniform vec3 uLeafSun;\n' : '') + (opts.hair ? '#define STRANDS\nuniform float uSoft;\n' : '') + (opts.weave ? '#define WEAVE\n' : '') + (opts.figure ? `#define FIGURE\nuniform float uWet, uWetTop; varying vec3 vBind;\n` : '') + (opts.skin && pores.on ? '#define PORES\n' : '') + (opts.metalAttr ? '#define HAS_METAL\n' : '') + (surface === 'sheet' ? '#define HAS_ROOM\n' : '') + (surface && mat.normalMap ? '#define USE_PACKED_NORMALMAP\n' : '') + ((surface === 'ground' || surface === 'sheet') && pores.on ? '#define FINE\n' : '');
     sh.vertexShader = defs + VERT_HEAD + sh.vertexShader;
     if (opts.flutter) {
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -673,7 +694,7 @@ export function paint(mat, opts = {}) {
       );
     }
     sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
-    sh.fragmentShader = defs + FRAG_HEAD + 'vec3 vPatternGlow; float vRough; float vThin = 0.; vec3 gBump = vec3(0.); float gWear = 0.;\n' + sh.fragmentShader;
+    sh.fragmentShader = defs + FRAG_HEAD + 'vec3 vPatternGlow; float vRough; float vThin = 0.; float gGround = 0.; float gLeaf = 0.; vec3 gBump = vec3(0.); float gWear = 0.;\n' + sh.fragmentShader;
     if (surface === 'ground') {
       sh.vertexShader = 'attribute vec4 land;\nvarying vec4 vLand;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLand = land;');
       sh.fragmentShader = sh.fragmentShader.replace('vec3 vPatternGlow;', GROUND_HEAD + 'vec3 vPatternGlow;')

@@ -89,6 +89,9 @@ def main(sheet, out):
     sc.render.image_settings.color_mode = 'RGBA'
     sc.render.resolution_x = sc.render.resolution_y = SHOT
     sc.cycles.samples = 12
+    if os.environ.get('BLENDER_THREADS'):
+        sc.render.threads_mode = 'FIXED'
+        sc.render.threads = int(os.environ['BLENDER_THREADS'])
     image = bpy.data.images.load(os.path.abspath(sheet))
     image.alpha_mode = 'STRAIGHT'
     base, shade = material('albedo', image, False), material('sky', image, True)
@@ -125,7 +128,8 @@ def main(sheet, out):
             A = render(sc, os.path.join(out, f'imp_{name}_a.exr'))
             alpha = C[..., 3]
             un = lambda q: q[..., :3] / np.maximum(alpha[..., None], 1e-3)  # noqa: E731
-            col = un(C) * (0.42 + 0.58 * un(A)[..., :1])
+            # (The leaves' own tint already holds how deep in the crown they are.)
+            col = un(C) * (0.58 + 0.42 * un(A)[..., :1])
             # Halve, weighting by cover, then let the colour run out under the
             # clear parts so the mips keep no dark fringe.
             pre = np.dstack([col * alpha[..., None], alpha])

@@ -20,6 +20,7 @@ import { buildStandin } from './core/standin.js';
 import { Motor } from './player/motor.js';
 import { ChaseCam } from './player/camera.js';
 import { Particles, AIR } from './fx/particles.js';
+import { SOFT } from './player/soft.js';
 import { StoryFx } from './fx/story.js';
 import { Audio } from './audio/audio.js';
 import { setSight } from './game/film.js';
@@ -46,9 +47,9 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 
 // ------------------------------------------------------------------ quality
 const QUALITY = {
-  high: { ratio: 1.5, shadow: 2048, wide: 2048, terrain: 1, samples: 4, mirror: 20, minScale: 0.6, trees: 240, detail: 170, cover: { reach: 54, density: 1 }, meadow: { reach: 24, each: 50 } },
-  medium: { ratio: 1.25, shadow: 1536, wide: 2048, terrain: 0.75, samples: 2, mirror: 14, minScale: 0.55, trees: 130, detail: 95, cover: { reach: 36, density: 0.7 }, meadow: { reach: 15, each: 42 } },
-  low: { ratio: 1, shadow: 1024, wide: 1024, terrain: 0.5, samples: 0, mirror: 0, minScale: 0.5, trees: 64, detail: 70, cover: null },
+  high: { ratio: 1.5, shadow: 2048, soft: 2.6, wide: 2048, terrain: 1, samples: 4, mirror: 20, minScale: 0.6, trees: 240, detail: 170, cover: { reach: 54, density: 1 }, meadow: { reach: 24, each: 64 } },
+  medium: { ratio: 1.25, shadow: 1536, soft: 1.8, wide: 2048, terrain: 0.75, samples: 2, mirror: 14, minScale: 0.55, trees: 130, detail: 95, cover: { reach: 36, density: 0.7 }, meadow: { reach: 15, each: 42 } },
+  low: { ratio: 1, shadow: 1024, soft: 1, wide: 1024, terrain: 0.5, samples: 0, mirror: 0, minScale: 0.5, trees: 64, detail: 70, cover: null },
 };
 const TIERS = ['low', 'medium', 'high'];
 
@@ -83,6 +84,7 @@ let Qs = QUALITY[qualityName];
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
 const g = { ready: false, playing: false, paused: false, hour: 9, hourTarget: 9, hourRate: 0, dt: 1 / 60 };
 window.__leela = { done: false, errors: 0, log: [] };
+if (params.has('debug')) window.__g = g; // ?debug: the game's state, for tests that drive the controls
 
 // ------------------------------------------------------------------ boot
 const hud = new Hud(uiRoot);
@@ -145,6 +147,7 @@ async function boot() {
   sun.shadow.mapSize.set(Qs.shadow, Qs.shadow);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
+  sun.shadow.radius = Qs.soft; // a penumbra as wide as the sun's own disc makes it, on the stronger tiers
   const sc = sun.shadow.camera;
   sc.left = -60; sc.right = 60; sc.top = 60; sc.bottom = -60; sc.near = 1; sc.far = 900;
   // By night a soft moonlit fill from the side of the lens, so that faces are
@@ -195,6 +198,18 @@ async function boot() {
   hud.onMap = () => { if (g.playing && !g.paused && g.director.controlOn) hud.bigMap(!hud.bigMapOn); };
   hud.mapInfo = { bounds: MAP, paint: () => paintVraja(world), labels: Object.entries(MAP_NAMES).map(([id, name]) => ({ name, x: PLACES[id].origin.x, z: PLACES[id].origin.z, below: id === 'yamuna' })) };
   hud.onPause = () => { if (g.playing) setPaused(true); };
+  // Android's Back (its button, or a swipe in from a side of the screen): the
+  // app asks this first (tools/android_apk.sh). It shuts the big map or the
+  // open page, else pauses or resumes, as Escape does; false hands it back to
+  // Android, which leaves the app (on the title screen, or while loading).
+  window.__androidBack = () => {
+    if (!g.ready) return false;
+    if (hud.bigMapOn) hud.bigMap(false);
+    else if (shell.panel) shell.close();
+    else if (g.playing) setPaused(!g.paused);
+    else return false;
+    return true;
+  };
   clock.paused = () => !!g.paused;
   hud.onAdvance = () => g.audio.sfx('ui_click', 0.25);
   hud.onChose = () => g.audio.sfx('ui_click', 0.4);
@@ -396,6 +411,7 @@ function setTier(name) {
   g.renderer.setPixelRatio(Math.min(devicePixelRatio, Qs.ratio));
   const sh = g.lights.sun.shadow;
   if (sh.mapSize.x !== Qs.shadow) { sh.mapSize.set(Qs.shadow, Qs.shadow); sh.map?.dispose(); sh.map = null; }
+  sh.radius = Qs.soft;
   g.far.setSize(Qs.wide);
   g.post.setSamples(Qs.samples);
   g.post.shade = name !== 'low';
@@ -656,12 +672,19 @@ const _look = new THREE.Vector3();
 
 function footsteps(dt, m) {
   const hs = Math.hypot(m.vel.x, m.vel.z);
+  SOFT.low = qualityName === 'low';
+  // (The motor's events are this frame's; landings and splashes kick up earth and water.)
+  for (const e of m.events) {
+    if (e.name === 'land') { g.audio.sfx('step_dirt', 0.5); g.fx.footfall(m.pos, m.vel, 0, e.k, true, pathAt(m.pos.x, m.pos.z)); }
+    if (e.name === 'splash') { g.audio.sfx('splash', 0.5); g.fx.footfall(m.pos, m.vel, Math.max(m.wade, 0.3), 0.5 + e.k, true, 0, m.waterY); }
+  }
   if (m.mode !== 'ground' || hs < 0.6) { stepT = 0; return; }
   stepT += dt * hs / 1.25;
-  if (stepT > 1) { stepT = 0; g.audio.sfx(pathAt(m.pos.x, m.pos.z) > 0.4 ? 'step_dirt' : 'step_grass', 0.25, 0.9 + Math.random() * 0.2); }
-  for (const e of m.events) {
-    if (e.name === 'land') g.audio.sfx('step_dirt', 0.5);
-    if (e.name === 'splash') g.audio.sfx('splash', 0.5);
+  if (stepT > 1) {
+    stepT = 0;
+    const dirt = pathAt(m.pos.x, m.pos.z);
+    g.audio.sfx(m.wade > 0.03 ? 'splash' : dirt > 0.4 ? 'step_dirt' : 'step_grass', m.wade > 0.03 ? 0.12 : 0.25, 0.9 + Math.random() * 0.2);
+    g.fx.footfall(m.pos, m.vel, m.wade, clamp(hs / 7, 0.15, 1), false, dirt, m.waterY, (g.stepSide = -(g.stepSide || 1)), qualityName === 'low');
   }
 }
 
@@ -689,7 +712,7 @@ function render(dt) {
     if (o.userData.follow) { const st = o.userData.follow; o.position.x = Math.round(camera.position.x / st) * st; o.position.z = Math.round(camera.position.z / st) * st; }
   }
   g.world.update?.(camera.position);
-  g.pastures?.update(dt, camera.position, U.uTime.value, D.controlOn ? null : g.cam.cinematic);
+  g.pastures?.update(dt, camera.position, U.uTime.value, D.controlOn ? null : g.cam.cinematic, D.controlOn ? m.pos : null);
   const C = D.controlOn ? null : g.cam.cinematic, P_ = post.composite.uniforms;
   P_.uBlur.value = C?.blur && !Game.settings.reduce_motion && (qualityName === 'high' || (qualityName === 'medium' && !coarse)) ? C.blur : 0;
   P_.uFocus.value = Math.max(0.6, g.cam.focus ?? 3);

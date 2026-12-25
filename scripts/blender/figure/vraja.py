@@ -498,10 +498,12 @@ def krsna_hair(f, feather=True, crown=False):
     """Black curling locks to the shoulders, the upper hair drawn up and wound
     on the crown, a band of gold, and a peacock feather standing in the knot."""
     B = f.body
-    sheets(f, '#050406', '#1c1820', '#050406', '#1c1820')
+    # Black as a bee, not as paint: blue-black at the root, a little lighter
+    # and warmer where the ends catch the sun.
+    sheets(f, '#08070a', '#2c2430', '#08070a', '#2c2430')
     mane(f, count=1300, length=0.23, zmax=0.030, width=0.0150, wave=(0.010, 0.055), layer=0.018)
     if not crown:
-        topknot(f, '#08070a', '#1e1a22', flowers=False, wide=1.05)
+        topknot(f, '#0a090c', '#33282f', flowers=False, wide=1.05)
         circlet(f, z=0.052, gem=EMERALD)
         head_flowers(f, B.h(0.030, 0.060, 0.128), r=0.008, n=4, axis=(0.5, 0.3, 1.0))
     brows(f, thick=0.0036, count=210, length=0.0090)
@@ -1150,7 +1152,12 @@ def man_look(skin='#a06a48', **o):
 
 # Kṛṣṇa's colour: the dark blue of a rain cloud, deep but luminous.
 # Śyāma: the deep blue-black of a monsoon cloud, with a soft sheen.
-KRSNA_SKIN = dict(skin='#2a3654', reds=0.30, contrast=0.80, lips='#a04c68', lips_w=0.60, warm='#5a5a9a', blush=0.40, kohl=0.70, shadow=0.20, iris='#2a1a10', brow='#050406', lash='#040305', lash_w=0.75, rough=0.40)
+# Not paint: the scan's own light and shade are kept (contrast), a little of
+# its warmth lives on in the creases (reds), the lips are coral, and the palms
+# and soles are rosy as lotus petals. The game gives it a silver-blue sheen and
+# a blue light within (src/render/skin.js, told by `syama`).
+KRSNA_SKIN = dict(skin='#2a3855', reds=0.42, contrast=0.95, lips='#9c4a5c', lips_w=0.40, lip_gloss=0.05, warm='#7a4a7c', blush=0.40, kohl=0.70, shadow=0.20, iris='#4a2c18', brow='#050406', lash='#040305', lash_w=0.85,
+                  rough=0.40, relief=0.6, mottle=0.06, palm='#8e5a72', palm_w=0.40, palm_lift=0.85, flush=0.30, syama=1)
 
 GOPA = both(heroic(0.15, 0.0), sculpt(0.10, 0.01), boyish)
 GOPI = both(graceful(0.62, 0.9), lovely, VARMA)
@@ -1191,7 +1198,7 @@ ROLES = {
     # -- the village
     'krsna_baby': dict(grow=child.grow, shape=both(child.plump, child.baby_face, baby_smile), dress=dress_krsna_baby, skin_size=2048, hair_size=2048,
                        expression={'browInnerUp': 0.20, 'eyeWideLeft': 0.15, 'eyeWideRight': 0.15, 'mouthSmile': 0.85, 'eyeSquintLeft': 0.15, 'eyeSquintRight': 0.15},
-                       look=dict(KRSNA_SKIN, kohl=0.75, blush=0.6, marks=[brow_shade('#050406', 0.0022, 0.5), dot('#0a0808', 0.0055, 0.030)], cap=('#06050a', clear_ears(long_cap(0.058, arch=True))), rough=0.5)),
+                       look=dict(KRSNA_SKIN, kohl=0.75, blush=0.6, pores=0.15, relief=0.15, marks=[brow_shade('#050406', 0.0022, 0.5), dot('#0a0808', 0.0055, 0.030)], cap=('#06050a', clear_ears(long_cap(0.058, arch=True))), rough=0.5)),
     'rohini': gopi_role(dress_rohini, '#d0a07c', shape=both(graceful(0.5, 0.8), lovely, VARMA)),
     'sridama': gopa_role(dress_gopa('#b8281e', '#f0c040', '#e8a020', '#f0c040'), '#9a6440'),
     'subala': gopa_role(dress_gopa('#2a8a3a', '#f0c040', '#e0701c', '#e8781e', turban='#f2ecdc', stripe=('#2a8a3a', 0.06, 0.004)), '#b07a54'),

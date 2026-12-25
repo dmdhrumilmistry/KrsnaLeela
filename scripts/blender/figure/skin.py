@@ -77,6 +77,42 @@ def maps(body, n=1024):
     return img[..., :3], unit(img[..., 3:]), hit
 
 
+def vertex_map(body, values, n=1024):
+    """Per-vertex values (V, k) drawn into the skin sheet at n x n."""
+    T = np.concatenate([body.tris[k] for k in ('Skin', 'Mouth') if k in body.tris])
+    U = np.concatenate([body.uvs[k] for k in ('Skin', 'Mouth') if k in body.tris])
+    return rasterize(U, values[T], n)[0]
+
+
+def palms_soles(body):
+    """How much each vertex is the inside of a hand or the sole of a foot. The
+    palm faces where the fingers curl to; the sole faces the ground. The
+    thumb's pad faces across the palm, to the index finger, so it has its own
+    facing; only what clearly faces in is warmed, never the back of the hand."""
+    H, N = body.heads, body.N
+    out = np.zeros((len(body.V), 2))
+    for s in ('Left', 'Right'):
+        idx = [i for i, b in enumerate(body.bones) if b.startswith(s + 'Hand')]
+        hand = body.W[:, idx].sum(1)
+        if not hand.any() or s + 'HandMiddle1' not in H:
+            continue
+        f = unit(H[s + 'HandMiddle1'] - H[s + 'Hand'])
+        side = unit(H[s + 'HandPinky1'] - H[s + 'HandIndex1'])
+        # A left hand's palm is on the far side of fingers x (pinky - index).
+        n = unit(np.cross(f, side)) * (-1 if s == 'Left' else 1)
+        nv = np.repeat(n[None], len(body.V), 0)
+        if s + 'HandThumb3' in H and s + 'HandThumb1' in H:
+            a = unit(H[s + 'HandThumb3'] - H[s + 'HandThumb1'])
+            d = H[s + 'HandIndex1'] - H[s + 'HandThumb2']
+            nt = unit(unit(d - a * (d @ a)) + 0.4 * n)
+            tw = body.W[:, [i for i, b in enumerate(body.bones) if b.startswith(s + 'HandThumb')]].sum(1)[:, None]
+            nv = unit(nv * (1 - tw) + nt * tw)
+        out[:, 0] += smooth(0.5, 0.9, hand) * smooth(0.25, 0.7, (N * nv).sum(1))
+        foot = body.W[:, [i for i, b in enumerate(body.bones) if b.startswith((s + 'Foot', s + 'Toe'))]].sum(1)
+        out[:, 1] += smooth(0.3, 0.8, foot) * smooth(-0.35, -0.8, N[:, 2])
+    return np.clip(out, 0, 1)
+
+
 def flow_down(body, P, N):
     """The lie of body fur: down the trunk and limbs, back over the head."""
     H = body.heads
@@ -147,9 +183,33 @@ def paint(body, look, size=2048, nsize=1024):
         col = mix(col, np.array([0.012, 0.008, 0.006]), k * look.get('kohl', 0.55))
         sock = blob(rel, (d * 0.032, -0.02, 0.008), (0.022, 0.03, 0.009))
         col = col * (1 - 0.25 * look.get('shadow', 0.6) * sock)[..., None]
+    # Skin is never one colour: melanin lies unevenly in broad drifts and fine
+    # freckling, and blood shows warm where the skin is thin (nose, ears,
+    # knuckles, the inside of the hands and feet).
+    m = size
+    drift = noise((m, m), m / 10, 31, 3)
+    fleck = noise((m, m), m / 180, 32, 2)
+    melanin = 1 + look.get('mottle', 0.05) * drift + 0.025 * fleck
+    col = col * melanin[..., None] * (1 + 0.02 * np.stack([drift, -drift, -drift], -1) * look.get('mottle', 0.05) / 0.05)
+    ps = big(vertex_map(body, palms_soles(body), Pm.shape[0]))
+    ps = ps * H[..., None]  # nothing in the gutters, to bleed out at a distance
+    palm, sole = ps[..., 0], ps[..., 1]
+    warm = srgb(look.get('palm', '#d89080'))
+    under = np.clip(palm + sole, 0, 1) * look.get('palm_w', 0.35)
+    col = mix(col, warm * np.clip(lum, 0.35, 1.5)[..., None] * look.get('palm_lift', 1.0), under)
+    nose = blob(rel, (0, -0.075, -0.035), (0.012, 0.014, 0.012))
+    ears = sum(blob(rel, body.rel(body.ear[d]), (0.010, 0.016, 0.022)) for d in (-1, 1))
+    flush = np.clip(nose * 0.6 + ears * 0.5, 0, 1) * look.get('flush', 0.25)
+    col = mix(col, col * 0.55 + blush * 0.45 * np.clip(lum, 0.2, 1.4)[..., None], flush)
     height = ndimage.gaussian_filter(lum, 0.8) - ndimage.gaussian_filter(lum, 7)
-    hgt = height * 3.0
-    rough = np.full(P.shape[:2], look.get('rough', 0.52)) - 0.10 * face * smooth(0.03, 0.0, np.abs(rel[..., 0])) - 0.12 * lipm
+    hgt = height * 3.0 * look.get('relief', 1.0)
+    # Oil on the brow, the nose and the chin, dry on the cheeks, the hands and
+    # the soles; and every patch a little different.
+    tzone = np.clip(blob(rel, (0, -0.02, 0.040), (0.040, 0.03, 0.022)) + blob(rel, (0, -0.06, -0.015), (0.010, 0.03, 0.035))
+                    + blob(rel, (0, -0.05, -0.105), (0.020, 0.03, 0.016)), 0, 1)
+    cheek = sum(blob(rel, (d * 0.040, -0.04, -0.035), (0.020, 0.03, 0.020)) for d in (-1, 1))
+    rough = (np.full(P.shape[:2], look.get('rough', 0.52)) - 0.10 * face * smooth(0.03, 0.0, np.abs(rel[..., 0])) - look.get('lip_gloss', 0.12) * lipm
+             - 0.07 * tzone + 0.05 * cheek + 0.12 * np.clip(palm + sole, 0, 1) + 0.035 * noise((m, m), m / 40, 33, 3))
     if look.get('fur'):
         f = look['fur']
         flow = flow_down(body, Pm, Nm)

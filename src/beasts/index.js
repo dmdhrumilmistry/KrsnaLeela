@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { paint } from '../render/paint.js';
 
 const BASE = `${(import.meta.env && import.meta.env.BASE_URL) || './'}beasts/`;
 
@@ -99,6 +100,10 @@ export class Beast {
             c.side = THREE.DoubleSide;
             o.castShadow = false;
             o.renderOrder = 2;
+          } else if (c.isMeshStandardMaterial) {
+            // The world's own light on them: the far shadows of hills and
+            // clouds, the sky in their shade, and the haze of distance.
+            paint(c, {});
           }
           return c;
         });

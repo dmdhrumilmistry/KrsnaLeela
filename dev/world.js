@@ -24,7 +24,7 @@ import { Indoors } from '../src/world/indoors.js';
 const q = new URLSearchParams(location.search);
 if (q.has('shot')) document.body.classList.add('shot');
 const QUALITY = {
-  high: { ratio: 1.5, shadow: 2048, terrain: 1, samples: 4, trees: 240, detail: 170, cover: { reach: 54, density: 1 }, meadow: { reach: 24, each: 50 } },
+  high: { ratio: 1.5, shadow: 2048, terrain: 1, samples: 4, trees: 240, detail: 170, cover: { reach: 54, density: 1 }, meadow: { reach: 24, each: 64 } },
   medium: { ratio: 1.25, shadow: 1536, terrain: 0.75, samples: 2, trees: 130, detail: 95, cover: { reach: 36, density: 0.7 }, meadow: { reach: 15, each: 42 } },
   low: { ratio: 1, shadow: 1024, terrain: 0.5, samples: 0, trees: 64, detail: 70, cover: null, meadow: null },
 };
@@ -79,6 +79,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(Qs.shadow, Qs.shadow);
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.04;
+sun.shadow.radius = { high: 2.6, medium: 1.8, low: 1 }[tier]; // as main.js QUALITY.soft
 const sc = sun.shadow.camera;
 sc.left = -70; sc.right = 70; sc.top = 70; sc.bottom = -70; sc.near = 1; sc.far = 900;
 scene.add(hemi, sun, sun.target);
@@ -214,5 +215,6 @@ function frame(now) {
 requestAnimationFrame(frame);
 window.view = (id, mk, o = {}) => { if (o.hour !== undefined) hour = o.hour; if (o.cam) aim(new THREE.Vector3(...o.cam), new THREE.Vector3(...o.look)); else frameMark(id, mk, o); };
 window.lift = liftHill;
+window.__renderer = renderer;
 window.__ready = true;
 console.info(`world ready in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

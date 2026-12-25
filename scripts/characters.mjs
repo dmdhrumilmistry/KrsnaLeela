@@ -329,7 +329,8 @@ function writeIndex() {
 
 if (indexOnly) { writeIndex(); process.exit(0); }
 
-const names = Object.keys(CAST).filter((n) => !only.length || only.includes(n));
+// In the order asked for, so the most seen can be built first.
+const names = only.length ? [...new Set(only)] : Object.keys(CAST);
 for (const n of only) if (!CAST[n]) throw new Error(`No one called ${n} in the cast.`);
 // Each figure takes a minute or two on one core; the machine is shared.
 const queue = [...names];
