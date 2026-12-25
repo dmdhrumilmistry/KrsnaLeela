@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krsna Leela - world</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0f14; color: #f2ead8; font: 13px/1.4 Georgia, serif; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui { position: fixed; left: 10px; top: 10px; background: rgba(12, 10, 8, 0.62); padding: 8px 10px; border-radius: 8px; max-width: 360px; }
+  #ui select, #ui button, #ui input { font: inherit; margin: 2px; background: #2a2219; color: #f2ead8; border: 1px solid #6a5a40; border-radius: 4px; padding: 2px 6px; }
+  #stat { opacity: .75; font-size: 12px; white-space: pre; }
+  body.shot #ui { display: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+  <div><select id="place"></select> <select id="mark"></select> hour <input id="hour" type="range" min="-0.4" max="1" step="0.01" style="width:90px"></div>
+  <div id="stat"></div>
+  <div style="opacity:.6;font-size:11px">drag: look - WASD/QE: fly - shift: fast - H: hill lift</div>
+</div>
+<script type="module" src="./world.js"></script>
+</body>
+</html>

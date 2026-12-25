@@ -1,10 +1,10 @@
 // Builds the world's models and textures in Blender and packs them for the web.
 //
 //   npm run world                 everything
-//   npm run world -- parts        only: sheet | parts | nature | beasts | animals | waterlife | ground
+//   npm run world -- parts        only: sheet | parts | village | nature | animals | ground
 //   npm run world -- --pack       repack what is already in .cache/world
 //
-// nature and ground use photographed surfaces: run `npm run photos` first.
+// village, nature and ground use photographed surfaces: run `npm run photos` first.
 // The shape of the land itself is `npm run land`.
 //
 // BLENDER_PYTHON names a Python with bpy installed (pip install bpy).
@@ -35,15 +35,21 @@ if (!argv.includes('--pack')) {
     sheet: [join(src, 'sheet.py'), tmp],
     parts: [join(src, 'parts.py'), join(tmp, 'parts.glb')],
     nature: [join(src, 'nature.py'), tmp],
-    beasts: [join(src, 'beasts.py'), join(tmp, 'beasts.glb')],
     animals: [join(src, 'animals.py'), join(tmp, 'animals.glb')],
-    waterlife: [join(src, 'waterlife.py'), join(tmp, 'waterlife.glb')],
     ground: [join(src, 'ground.py'), join(tmp, 'photo'), tmp],
   };
-  await Promise.all(Object.entries(jobs).filter(([k]) => want(k)).map(async ([k, args]) => {
-    await run(python, args, opts);
-    console.log(`  modelled ${k}`);
-  }));
+  // The village's pieces are laid into its sheet, so the sheet comes first.
+  const village = async () => {
+    await run(python, [join(src, 'village_sheet.py'), join(tmp, 'photo'), tmp], opts);
+    await run(python, [join(src, 'village_parts.py'), join(tmp, 'village_tiles.json'), join(tmp, 'village.glb')], { ...opts, cwd: src });
+  };
+  await Promise.all([
+    ...Object.entries(jobs).filter(([k]) => want(k)).map(async ([k, args]) => {
+      await run(python, args, opts);
+      console.log(`  modelled ${k}`);
+    }),
+    want('village') ? village().then(() => console.log('  modelled village')) : null,
+  ]);
 }
 
 const kb = (f) => Math.round(statSync(f).size / 1024);
@@ -61,8 +67,10 @@ if (want('sheet')) {
 }
 if (want('nature')) work.push(webp('nature_color', 86), webp('nature_normal', 86), glb('nature'));
 if (want('parts')) work.push(glb('parts'));
+if (want('village')) {
+  work.push(webp('village_color', 84), webp('village_normal', 84), webp('village_surface', 80), glb('village'));
+  copyFileSync(join(tmp, 'village_tiles.json'), join(root, 'src', 'world', 'village_tiles.json'));
+}
 if (want('ground')) work.push(webp('ground_color', 72), webp('ground_normal', 74));
-if (want('beasts')) work.push(glb('beasts'));
 if (want('animals')) work.push(glb('animals'));
-if (want('waterlife')) work.push(glb('waterlife'));
 await Promise.all(work);

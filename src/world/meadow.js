@@ -85,7 +85,7 @@ export class Meadow {
       if (h < 1.3) continue;
       // Trodden ground keeps a short nap, and under a floor there is none.
       const worn = this.clear(x, z);
-      if (worn && (z > -4100 || this.floor(x, z, h + 1.2) > h - 0.3)) continue;
+      if (worn) continue;
       const L = landAt(x, z);
       if (L.paved > 0) continue;
       const grass = smoothstep(0.45, 0.85, 1 - L.rock - L.scree - L.sand);

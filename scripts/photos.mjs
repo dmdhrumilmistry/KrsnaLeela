@@ -1,5 +1,7 @@
 // Fetches the photographed surfaces the world is built with: rock, grass,
-// scree, sand, bark. All from Poly Haven (polyhaven.com), CC0.
+// trodden earth, river sand, bark; thatch, mud plaster, clay floors, planks,
+// bamboo, brick and red sandstone for the villages and Mathurā. All from
+// Poly Haven (polyhaven.com), CC0.
 //
 //   npm run photos      into .cache/world/photo
 
@@ -9,7 +11,15 @@ import { fileURLToPath } from 'node:url';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', '.cache', 'world', 'photo');
 mkdirSync(dir, { recursive: true });
-const NAMES = ['rock_face_03', 'leafy_grass', 'rocky_trail', 'coast_sand_01', 'bark_brown_02', 'palm_tree_bark', 'marble_01'];
+const NAMES = [
+  // the ground
+  'rock_face_03', 'leafy_grass', 'dirt', 'coast_sand_01',
+  // bark
+  'bark_brown_02', 'palm_tree_bark', 'bark_willow_02', 'marble_01',
+  // the villages and the city
+  'thatch_roof_angled', 'clay_plaster', 'patterned_clay_plaster', 'clay_floor_001', 'old_planks_02', 'rough_wood', 'bamboo_wall',
+  'red_bricks_04', 'red_sandstone_wall', 'hessian_230', 'brown_mud_dry', 'white_stucco',
+];
 await Promise.all(NAMES.flatMap((n) => ['diff', 'nor_gl', 'disp'].map(async (k) => {
   const file = join(dir, `${n}_${k}.jpg`);
   if (existsSync(file)) return;

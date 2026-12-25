@@ -144,7 +144,7 @@ def main(src, out, meta):
         at += 2 * n * n
         h = wear(E, step, (mask <= 0) | (E < 1.0), r['steps'], r['K'], r['creep'], r['talus'], r['seed'], r['relief'])
         h = E + (h - E) * mask
-        if 'summit' in r:                         # toward the sea nothing stands above the terrace; the crest is behind
+        if False and 'summit' in r:                         # toward the sea nothing stands above the terrace; the crest is behind
             x, z, top = r['summit']
             j, i = np.mgrid[0:n, 0:n]
             d = np.hypot(r['x0'] + i * step - x, r['z0'] + j * step - z)
@@ -159,11 +159,15 @@ def main(src, out, meta):
         wet = ndimage.gaussian_filter(np.clip(np.log(w.reshape(n, n) / (step * step)) / 6.5, 0, 1), 0.7)
         g = np.hypot(*np.gradient(h, step))
         print(f'{name}: {h.min():.0f}..{h.max():.0f} m, slopes 50% {np.degrees(np.arctan(np.median(g[E > 20]))):.0f} deg, 95% {np.degrees(np.arctan(np.quantile(g[E > 20], .95))):.0f} deg', flush=True)
-        lo, hi = float(h.min()), float(h.max())
-        q = np.round((h - lo) / (hi - lo) * 65535).astype('<u2')
+        keep = h - E if r.get('delta') else h     # a difference over the plain shape, or the whole height
+        lo, hi = float(keep.min()), float(keep.max())
+        q = np.round((keep - lo) / max(hi - lo, 1e-6) * 65535).astype('<u2')
         parts = [q.tobytes(), np.round(ao * 255).astype(np.uint8).tobytes(), np.round(wet * 255).astype(np.uint8).tobytes()]
         pad = b'\0' * ((-sum(map(len, parts))) % 4)
         info[name] = dict(x0=r['x0'], z0=r['z0'], step=step, n=n, lo=round(lo, 4), hi=round(hi, 4), at=size)
+        for k in ('delta', 'object'):
+            if r.get(k):
+                info[name][k] = True
         blob += parts + [pad]
         size = sum(map(len, blob))
         np.save(f'{src}.{name}.npy', np.stack([h, ao, wet]))

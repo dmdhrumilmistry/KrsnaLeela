@@ -7,8 +7,23 @@
 
 import { FAR } from '../render/farshade.js';
 import * as THREE from 'three';
-import { assets, tiles } from './assets.js';
+import { assets, tiles, vtiles } from './assets.js';
 import { meshSolid, solidOf } from './solid.js';
+import { painted } from '../render/paint.js';
+
+/** A tile of the city's carved sheet, or else of the villages' photographed one. */
+const tileOf = (name) => tiles[name] ?? vtiles[name];
+
+/** The villages' sheet wears its own material: thatch, mud, timber, brick. */
+function villageMaterial() {
+  if (assets.villageMat) return assets.villageMat;
+  const { color, normal, surface } = assets.village;
+  assets.villageMat = painted({
+    side: THREE.DoubleSide, shadowSide: THREE.BackSide, map: color, normalMap: normal, normalScale: new THREE.Vector2(1.25, -1.25),
+    roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, vertexColors: true, envMapIntensity: 1.1,
+  }, { surface: 'sheet' });
+  return assets.villageMat;
+}
 
 const CHUNK = 180, DETAIL_CHUNK = 90;
 // Pieces small enough to leave out of the far skyline.
@@ -119,8 +134,9 @@ export class Kit {
     return _e.y;
   }
 
-  batch(layer) {
+  batch(layer, village = false) {
     const key = layer === 'body' ? this.chunkKey : this.detailKey;
+    if (village) layer = `v:${layer}`;
     let c = this.chunks.get(key);
     if (!c) this.chunks.set(key, (c = new Map()));
     let b = c.get(layer);
@@ -134,7 +150,8 @@ export class Kit {
    * +Z. Unless soft, what is drawn is what he touches, triangle for triangle.
    */
   part(name, x, y, z, w = 1, h = w, d = w, o = {}) {
-    const g = assets.parts.get(name);
+    let g = assets.parts.get(name), village = false;
+    if (!g) { g = assets.villageParts.get(name); village = true; }
     if (!g) throw new Error(`No part "${name}"`);
     _q.setFromEuler(_e.set(o.rx ?? 0, o.yaw ?? 0, o.rz ?? 0));
     _m.compose(_p.set(x, y, z), _q, _s.set(w, h, d));
@@ -157,7 +174,7 @@ export class Kit {
       const e = _m.elements;
       this.collider.addMesh(solidOf(name, g), e[12], e[13], e[14], Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]), Math.atan2(-e[2], e[0]), o.tag ?? 'carved');
     }
-    const b = this.batch(o.cloth ? 'cloth' : o.detail ? 'detail' : ORNAMENT.has(name) ? 'mid' : 'body');
+    const b = this.batch(o.cloth ? 'cloth' : o.detail ? 'detail' : ORNAMENT.has(name) || o.mid ? 'mid' : 'body', village && !o.cloth);
     const idx = g.index.array, I = new Uint32Array(idx.length);
     for (let i = 0; i < idx.length; i++) I[i] = idx[i] + b.n;
     b.P.push(P); b.N.push(N); b.U.push(U); b.C.push(C); b.I.push(I);
@@ -169,9 +186,9 @@ export class Kit {
    * from the lower left. aoLow darkens its foot.
    */
   face(a, b, c, d, tile, tint = WHITE, aoLow = 1, aoTop = 1, detail = false) {
-    const T = tiles[tile];
+    const T = tiles[tile] ?? vtiles[tile];
     if (!T) throw new Error(`No tile "${tile}"`);
-    const q = this.batch(detail ? 'detail' : 'body');
+    const q = this.batch(detail ? 'detail' : 'body', !tiles[tile]);
     const P = new Float32Array(12);
     a.toArray(P, 0); b.toArray(P, 3); c.toArray(P, 6); d.toArray(P, 9);
     _nn.crossVectors(_v.subVectors(b, a), _p.subVectors(d, a)).normalize();
@@ -221,10 +238,10 @@ export class Kit {
   /** A plain solid block, centred at local (x, y, z): one tile on its sides,
    * another on top. */
   box(tile, tint, x, y, z, w, h, d, { solid = true, tag = null, topTile = null, bay = null, under = false } = {}) {
-    const T = tiles[tile];
+    const T = tileOf(tile);
     const b = bay ?? Math.max(T[4], 1);
     this.walls(x, y - h / 2, z, w, h, d, tile, tint, { bay: b, rows: Math.max(1, Math.round(h / T[5])), ao0: 0.9 });
-    this.floor(x, y + h / 2, z, w, d, topTile ?? tile, tint, topTile ? tiles[topTile][4] : b);
+    this.floor(x, y + h / 2, z, w, d, topTile ?? tile, tint, topTile ? tileOf(topTile)[4] : b);
     if (under) this.sheet(x - w / 2, y - h / 2, z - d / 2, w, 0, 0, 0, 0, d, 1, 1, 'plaster', tint, 0.6, 0.6);
     if (solid) this.solid(x, y, z, w, h, d, tag);
   }
@@ -366,8 +383,10 @@ export class Kit {
   /** Merge everything into meshes. */
   build(parent) {
     for (const [key, layers] of this.chunks) {
-      for (const [layer, batch] of layers) {
-        const mesh = batch.build(this.mats[layer === 'cloth' ? 'cloth' : 'sheet']);
+      for (let [layer, batch] of layers) {
+        const village = layer.startsWith('v:');
+        if (village) layer = layer.slice(2);
+        const mesh = batch.build(village ? villageMaterial() : this.mats[layer === 'cloth' ? 'cloth' : 'sheet']);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.userData.reach = layer === 'body' ? 0 : layer === 'mid' ? 2.6 : 1;

@@ -595,29 +595,45 @@ def aerial(t, clusters):
             t.limb(curve(a, e, 0, 5, 0.05), np.array([0.05, 0.05, 0.06, 0.07, 0.10]), 'bark', 5, (0.9, 0.9, 0.9, 0))
 
 
-def palm(mat):
+def balls(colour=(1.0, 0.72, 0.14), per=44):
+    """The kadamba's flowers: golden balls on the outside of the crown."""
+    def fn(t, clusters):
+        I = ico(1)
+        for x, y, z, r in clusters:
+            for _ in range(per):
+                d = unit(rng.normal(size=3) + [0, 0, 0.45])
+                p = np.array([x, y, z]) + d * r * np.array([1, 1, 0.78]) * rng.uniform(0.9, 1.04)
+                s = rng.uniform(0.13, 0.19)
+                sh = rng.uniform(0.85, 1.1)
+                t.hull(I[0] * s + p, I[1], I[0], 'white', (colour[0] * sh, colour[1] * sh, colour[2] * sh, 0), 1)
+    return fn
+
+
+def palm(mat, name='palm', straight=False):
+    """The coconut palm, or with `straight` the tall fan palm (tāla) of Tālavana:
+    a straight black trunk and a stiff ball of fronds."""
     for far in (False, True):
         t = Tree()
         k = np.linspace(0, 1, 5 if far else 11)
-        P = np.stack([np.sin(k * 2.2) * 1.4, 0 * k, k * 14], 1)
-        t.limb(P, 0.27 + 0.15 * np.exp(-k * 7) + 0.03 * k ** 6, 'palmbark', 4 if far else 9, (1, 1, 1, 0), lap=2.6)
+        P = np.stack([np.sin(k * 2.2) * (0.25 if straight else 1.4), 0 * k, k * (15.5 if straight else 14)], 1)
+        t.limb(P, (0.36 if straight else 0.27) + 0.15 * np.exp(-k * 7) + 0.03 * k ** 6, 'palmbark', 4 if far else 9, (0.62, 0.58, 0.55, 0) if straight else (1, 1, 1, 0), lap=2.6)
         top = P[-1]
-        n = 9 if far else 19
+        n = (12 if far else 30) if straight else (9 if far else 19)
         for i in range(n):
             a = i * 2.39996
             q = i / (n - 1)
-            el = lerp(1.25, -0.45, q ** 0.9)          # young fronds stand, old ones hang
-            L = lerp(4.0, 5.2, np.sin(q * PI) ** 0.5)
+            el = lerp(1.35, -0.7, q ** 0.9) if straight else lerp(1.25, -0.45, q ** 0.9)          # young fronds stand, old ones hang
+            L = lerp(2.4, 3.0, np.sin(q * PI) ** 0.5) if straight else lerp(4.0, 5.2, np.sin(q * PI) ** 0.5)
             m = 4 if far else 7
             s = np.linspace(0, 1, m)
-            ang = el - lerp(0.8, 1.35, q) * s ** 1.3
+            ang = el - (lerp(0.15, 0.35, q) if straight else lerp(0.8, 1.35, q)) * s ** 1.3
             step = L / (m - 1)
             out = np.r_[0, np.cumsum(np.cos((ang[1:] + ang[:-1]) / 2) * step)]
             up = np.r_[0, np.cumsum(np.sin((ang[1:] + ang[:-1]) / 2) * step)]
             d, sd = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a), np.cos(a), 0])
             C = top + d * out[:, None] + np.array([0, 0, 1.0]) * up[:, None]
             nn = -d * np.sin(ang)[:, None] + np.array([0, 0, 1.0]) * np.cos(ang)[:, None]
-            half = 0.72
+            half = 0.72 if not straight else 0.95
             rows = []
             for e in ((-1, 0, 1) if not far else (-1, 1)):
                 rows.append(C + sd * e * half - nn * abs(e) * half * (0.45 if not far else 0.1))
@@ -630,13 +646,18 @@ def palm(mat):
                 F += np.stack([j, j + 1, j + m + 1], 1).tolist() + np.stack([j, j + m + 1, j + m], 1).tolist()
             sh = lerp(1.1, 0.68, q) * rng.uniform(0.92, 1.08)
             dry = q > 0.88
-            t.add(V, F, N, UV, 'palm', (sh * (1.3 if dry else 1), sh, sh * (0.6 if dry else 0.9), 0))
-        if not far:
+            t.add(V, F, N, UV, 'palm', (sh * (1.3 if dry else 1), sh, sh * (0.6 if dry else 0.9), 0) if not straight else (sh * (1.25 if dry else 0.78), sh * (0.95 if dry else 0.88), sh * (0.55 if dry else 0.6), 0))
+        if straight and not far:                  # the dead fronds' stalks hanging under the crown
+            for i in range(10):
+                a = i * 2.39996
+                d = np.array([np.cos(a), np.sin(a), 0])
+                t.limb(curve(top - [0, 0, 0.3], top + d * 1.2 - [0, 0, 1.6], 0.1, 4), np.array([0.06, 0.05, 0.04, 0.03]), 'palmbark', 4, (0.7, 0.6, 0.45, 0))
+        if not far and not straight:
             I = ico(1)
             for i in range(7):
                 a = i / 7 * 2 * PI
                 t.hull(I[0] * [0.17, 0.17, 0.21] + top + [np.cos(a) * 0.32, np.sin(a) * 0.32, -0.28 - 0.1 * (i % 2)], I[1], I[0], 'white', (0.22, 0.30, 0.08, 0), 1)
-        t.mesh('palm_far' if far else 'palm', mat)
+        t.mesh(name + '_far' if far else name, mat)
 
 
 def pine(mat):
@@ -778,6 +799,25 @@ def undergrowth(mat):
     t.mesh('bush', mat)
 
 
+def tulasi(mat):
+    """Holy basil, 0.9 m: many purple-green stems, small dark leaves, flower spikes."""
+    for far in (False, True):
+        t = Tree()
+        for i in range(9 if not far else 4):
+            a = i * 2.39996
+            d = np.array([np.cos(a), np.sin(a), 0])
+            e = d * rng.uniform(0.12, 0.3) + [0, 0, rng.uniform(0.55, 0.85)]
+            t.limb(curve((0, 0, 0), tuple(e), 0.02, 4), np.linspace(0.018, 0.006, 4), 'bark', 4, (0.55, 0.42, 0.45, 0))
+            for k in range(10 if not far else 3):
+                q = (k + 0.5) / (10 if not far else 3)
+                p = e * lerp(0.35, 1.0, q) + rng.normal(0, 0.05, 3)
+                o = unit(rng.normal(size=3) + [0, 0, 0.6])
+                t.card(p, unit(o + [0, 0, 0.5]), unit(o + d), rng.uniform(0.18, 0.26), 'ashoka', unit(o + [0, 0, 0.8]), (0.55, 0.66, 0.42, 0), 0.1)
+            if not far:
+                t.limb(curve(tuple(e), tuple(e + [0, 0, 0.14]), 0, 3), np.array([0.012, 0.01, 0.004]), 'white', 3, (0.45, 0.25, 0.5, 0))
+        t.mesh('tulasi_far' if far else 'tulasi', mat)
+
+
 def lotus(mat):
     t = Tree()
     a = np.linspace(0.12, 2 * PI - 0.12, 15)
@@ -830,9 +870,19 @@ TREES = dict(
                 farc=(1.00, 1.00, 1.00, 0.50), spots=(1.0, 0.72, 0.2), core=(1.0, 0.92, 1.0), density=2.3),
     golden=tree('golden', 5.4, 0.32, 0.16, 0.3, yz([(0, 6, 0, 2.4), (1.4, 5.4, 0.6, 1.8), (-1.3, 5.6, -0.4, 1.8)]), 'golden', 1.45, (1, 1, 1, 0.8), 'bark', barkc=(1.0, 0.78, 0.42, 0.4),
                 farc=(1.00, 0.98, 0.31, 0.60), core=(1.0, 0.60, 0.22), density=2.3),
-    simshapa=tree('simshapa', 17.5, 1.9, 0.9, 1.2, yz([(0, 22, 0, 9), (7, 19, 2, 6.5), (-6.5, 20, -2, 7), (2, 26, -3, 6), (-2, 18, 7, 6), (4, 20, -7, 6), (-5, 24, 4, 5)]), 'simshapa', 3.4, (1, 1, 1, 0),
-                  density=1.7, far=130, farc=(0.50, 0.92, 0.45, 0.00), flute=0.8, seg=14),
-    pine=pine, rocks=rocks, lotus=lotus, undergrowth=undergrowth,
+    # The trees of Vraja.
+    kadamba=tree('kadamba', 10.5, 0.62, 0.3, 0.3, yz([(0, 13, 0, 4.2), (3.3, 11.4, 1, 3.4), (-3.1, 11.7, -1, 3.5), (0.5, 15.6, -0.5, 3.1), (-0.8, 11, 3.1, 3.2), (1.5, 10.8, -3.1, 3.2)]), 'banyan', 2.4,
+                 (0.86, 0.96, 0.72, 0), farc=(0.42, 0.74, 0.30, 0.00), spots=(1.0, 0.76, 0.22), extra=balls(), flute=0.4, seg=10, far=90),
+    neem=tree('neem', 6.2, 0.46, 0.24, 0.5, yz([(0, 8.4, 0, 3.6), (2.6, 7.5, 1, 2.8), (-2.4, 7.7, -0.8, 3.0), (0.4, 10.1, -1.4, 2.8), (-0.8, 7.1, 2.4, 2.6), (1.6, 7.3, -2.6, 2.6)]), 'simshapa', 1.9,
+              (1.05, 1.12, 0.82, 0), density=1.8, farc=(0.50, 0.86, 0.34, 0.00), flute=0.5),
+    mango=tree('mango', 3.8, 0.62, 0.36, 0.3, yz([(0, 7.2, 0, 4.6), (3.6, 6.0, 1, 3.6), (-3.4, 6.2, -1, 3.8), (0.6, 8.9, -1, 3.6), (-1, 5.8, 3.4, 3.4), (1.8, 5.8, -3.4, 3.4), (-3, 6.4, 2.6, 3.0)]), 'banyan', 2.3,
+               (0.70, 0.80, 0.60, 0), density=1.9, farc=(0.34, 0.60, 0.25, 0.00), core=(0.30, 0.50, 0.26), flute=0.5, seg=10),
+    tamala=tree('tamala', 6.0, 0.5, 0.25, 0.3, yz([(0, 8, 0, 3.2), (2, 7, 0.8, 2.6), (-2, 7.2, -0.6, 2.6), (0.2, 10.2, -0.6, 2.6), (0, 12, 0, 1.9), (-0.6, 6.6, 2, 2.4)]), 'ashoka', 1.7,
+                (0.52, 0.64, 0.48, 0), density=2.0, farc=(0.26, 0.46, 0.22, 0.00), core=(0.22, 0.38, 0.20)),
+    arjuna=tree('arjuna', 10, 0.62, 0.3, 0.6, yz([(0, 13.5, 0, 4.0), (3.4, 12, 1, 3.0), (-3.2, 12.4, -1, 3.2), (0.6, 15.5, -1.4, 2.8), (-1, 11.5, 3.2, 2.8)]), 'simshapa', 2.4,
+                (0.95, 1.0, 0.78, 0), barkt='silverbark', barkc=(0.80, 0.76, 0.70, 0), farc=(0.46, 0.80, 0.33, 0.00), flute=0.6, seg=11),
+    tala=lambda mat: palm(mat, 'tala', True), tulasi=tulasi,
+    rocks=rocks, lotus=lotus, undergrowth=undergrowth,
 )
 
 

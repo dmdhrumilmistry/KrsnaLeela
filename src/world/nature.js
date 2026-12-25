@@ -21,8 +21,14 @@ export const TREE_TYPES = {
   palm: { h: 14, r: 0.32, bend: 1.4, perch: { r: 1.1, y: 13.9, h: 0.7 } },
   silver: { h: 6.6, r: 0.3, bend: 0.5 },
   golden: { h: 5.4, r: 0.27, bend: 0.3 },
-  simshapa: { h: 17.5, r: 1.5, bend: 1.2 },
-  pine: { h: 14.6, r: 0.34, bend: 0, perch: { r: 1.2, y: 12.2, h: 1.6 } },
+  // The trees of Vraja.
+  kadamba: { h: 10.5, r: 0.52, bend: 0.3 },
+  neem: { h: 6.2, r: 0.38, bend: 0.5 },
+  mango: { h: 3.8, r: 0.52, bend: 0.3 },
+  tamala: { h: 6.0, r: 0.42, bend: 0.3 },
+  arjuna: { h: 10, r: 0.52, bend: 0.6 },
+  tala: { h: 15.5, r: 0.38, bend: 0.25, perch: { r: 1.2, y: 15.2, h: 0.8 } },
+  tulasi: { h: 0.8, r: 0.02, bend: 0, small: true },
 };
 
 /** The standing shape of a crown, measured from the far hull. */
@@ -73,8 +79,18 @@ const HI_CELL = 110, LO_CELL = 800;
 // How far off the near trees appear; the graphics tier sets it.
 export const treeRange = { near: 190 };
 
+/** Trees of Vraja that have no model of their own yet stand in as their
+ * nearest kin, so a list can name what it means. */
+export const STANDIN = { bakula: 'tamala', khejri: 'neem', simshapa: 'neem', pine: 'tamala' };
+
 export function plantTrees(list, mats, collider, anchors) {
   const group = new THREE.Group();
+  for (const t of list) {
+    if (assets.nature.get(t.type)) continue;
+    const to = STANDIN[t.type] ?? 'ashoka';
+    if (t.type === 'mango') t.s *= 0.72;
+    t.type = to;
+  }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const tint = new THREE.Color();
@@ -171,6 +187,7 @@ export function plantTrees(list, mats, collider, anchors) {
 
   for (const t of list) {
     const T = measure(t.type), c = Math.cos(t.yaw ?? 0), sn = Math.sin(t.yaw ?? 0);
+    if (T.small) continue; // a shrub: nothing to climb or stand on
     // Trunk, roots and boughs as they are drawn.
     const at = (k) => Math.sin(k * 2.2) * T.bend * t.s;
     // What a climber needs: where the stem runs, how thick, and how high.

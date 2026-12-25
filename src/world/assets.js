@@ -2,21 +2,29 @@
 //   sheet    one 2048 texture sheet of carved walls, friezes, roofs and metals
 //   parts    domes, kiosks, towers, arches, weapons, wearing that sheet
 //   nature   trees, rocks and lotuses, with their own bark-and-leaf sheet
-//   beasts   Surasā, Siṃhikā's maw and Maināka
+//   village  the villages' sheet of photographed thatch, mud, timber and brick
+//            (Poly Haven, CC0) and the village pieces that wear it
 // Load them once before building the world; then `assets.part(name)` is ready.
 
 import * as THREE from 'three';
 import { loadGLB } from '../player/character.js';
 import TILES from './tiles.json';
+import VTILES from './village_tiles.json';
 import { loadLand } from './terrain.js';
 import { groundMaps } from '../render/paint.js';
 import { lendPictures } from '../render/lean.js';
 
-export const assets = { parts: new Map(), nature: new Map(), beasts: new Map(), sheet: null, leaves: null, mats: null };
+export const assets = { parts: new Map(), villageParts: new Map(), nature: new Map(), sheet: null, village: null, leaves: null, mats: null };
 
 /** Pixel rectangle and true size of a sheet tile, as [u0, v0, u1, v1, w, h]. */
 export const tiles = Object.fromEntries(Object.entries(TILES.tiles).map(([k, [x, y, w, h, mw, mh]]) => {
   const s = TILES.size;
+  return [k, [x / s, y / s, (x + w) / s, (y + h) / s, mw, mh]];
+}));
+
+/** The same for the villages' sheet. */
+export const vtiles = Object.fromEntries(Object.entries(VTILES.tiles).map(([k, [x, y, w, h, mw, mh]]) => {
+  const s = VTILES.size;
   return [k, [x / s, y / s, (x + w) / s, (y + h) / s, mw, mh]];
 }));
 
@@ -97,13 +105,15 @@ async function meshes(url, into) {
 
 export async function loadAssets(base, { half = false } = {}) {
   const u = (f) => `${base}world/${f}`;
-  const [color, normal, surface, lc, ln, gc, gn] = await Promise.all([
+  const [color, normal, surface, lc, ln, gc, gn, vc, vn, vs] = await Promise.all([
     texture(u('sheet_color.webp'), true, half), texture(u('sheet_normal.webp'), false, half), texture(u('sheet_surface.webp'), false, half),
     texture(u('nature_color.webp'), true, half), texture(u('nature_normal.webp'), false, half),
     layers(u('ground_color.webp'), true, half), half ? null : layers(u('ground_normal.webp'), false, half),
-    meshes(u('parts.glb'), assets.parts), meshes(u('nature.glb'), assets.nature), meshes(u('beasts.glb'), assets.beasts),
+    texture(u('village_color.webp'), true, half), texture(u('village_normal.webp'), false, half), texture(u('village_surface.webp'), false, half),
+    meshes(u('parts.glb'), assets.parts), meshes(u('nature.glb'), assets.nature), meshes(u('village.glb'), assets.villageParts),
   ]);
   assets.sheet = { color, normal, surface };
+  assets.village = { color: vc, normal: vn, surface: vs };
   assets.leaves = { color: lc, normal: ln };
   groundMaps.color.value = gc;
   groundMaps.normal.value = gn;
