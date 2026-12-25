@@ -114,8 +114,10 @@ export default class Ch25 extends Leela {
     await this._lift(hill, k2, 3.0);
     this.fx('dust', 'under', { amount: 60, radius: 6.0 });
     this.fx('light', k2.head_position().clone().add(V(0, 1.0, 0)), { amount: 20 });
+    // Under the hill it is dry, and the light is warm.
+    this.fx('glow', 'under', { radius: 8, amount: 7 });
     this.music('victory');
-    await this.cam(this.stage.local(0, 4.0, 0.5), 21.0, 1.5);
+    await this.cam(this.stage.local(0, 1.4, 2.5), 13.0, 1.5);
     await this.caption('Giridhārī - the lifter of the hill.', 3.0);
     await this.say(k2, "Mother! Father! Everyone of Vraja - come under! Bring the cows, the carts, everything. Don't be afraid - this hill won't fall. I'm holding it. Your rescue was arranged long ago.", 'happy');
     this.music('kirtan');

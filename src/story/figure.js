@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { Character, loadGLB, STATES } from '../player/character.js';
 import { FACE } from '../player/acting.js';
 import { layDown } from '../player/pain.js';
+import { Props } from '../player/props.js';
 import { ground } from '../core/ground.js';
 import { clamp, damp, angleDelta } from '../core/math.js';
 import { Herd, loadCreatures } from '../world/creatures.js';
@@ -28,35 +29,47 @@ const P = (name, u, stand, dye) => ({ kind: 'person', name, h: u * UNIT, stand, 
 const A = (name, u, animal, tint, young = 0) => ({ kind: 'animal', name, h: u * UNIT, animal, tint, young });
 const B = (name, u, like) => ({ kind: 'beast', name, h: u * UNIT, like });
 export const RIGS = {
-  krsna: P('Kṛṣṇa', 435, 'rama', 0xf0c020), krsna_baby: P('Kṛṣṇa', 303, 'rama', 0xf0c020), krsna_prince: P('Kṛṣṇa', 526, 'rama', 0xf0c020),
-  balarama: P('Balarāma', 427, 'lakshmana', 0x3050a0), balarama_prince: P('Balarāma', 514, 'lakshmana', 0x3050a0),
-  yasoda: P('Yaśodā', 485, 'sita', 0xd0402a), rohini: P('Rohiṇī', 480, 'mandodari', 0x2a7a5a), nanda: P('Nanda Mahārāja', 521, 'sage', 0xe8e0c8),
-  sridama: P('Śrīdāmā', 447, 'citizen', 0xe07a20), subala: P('Subala', 394, 'citizen', 0x40a070), stoka: P('Stoka-Kṛṣṇa', 372, 'citizen', 0xd0b040),
-  gopi_a: P('Lalitā', 431, 'lady', 0xe05a8a), gopi_b: P('Viśākhā', 431, 'sita', 0x8a50c0), gopi_c: P('Gopī', 436, 'lady', 0x3a8ad0), gopi_elder: P('Elder gopī', 470, 'lady', 0x9a6a40),
-  gopa_elder: P('Elder gopa', 505, 'sage', 0xd8c8a0), player_gopa: P('You', 394, 'citizen', 0xe0a030), player_gopi: P('You', 431, 'lady', 0xe0a030),
-  akrura: P('Akrūra', 516, 'vibhishana'), arjuna: P('Arjuna', 545, 'lakshmana', 0xe0e0e0), brahma: P('Lord Brahmā', 570, 'sage', 0xe0a040),
-  brahmana: P('Brāhmaṇa', 494, 'sage', 0xf0e8d8), demigod: P('Demigod', 541, 'rama', 0xe8c060), devaki: P('Devakī', 485, 'sita', 0xc0303a),
-  draupadi: P('Draupadī', 480, 'mandodari', 0xa02040), durga: P('Durgā', 556, 'mandodari', 0xc02020), garga: P('Garga Muni', 526, 'sage', 0xe8d8b0),
-  indra: P('Indra', 567, 'rama', 0xe0c040), jambavan: P('Jāmbavān', 647, 'jambavan'), jarasandha: P('Jarāsandha', 654, 'ravana'), kamsa: P('King Kaṁsa', 573, 'ravana'),
-  king: P('King', 536, 'vibhishana', 0x8040a0), mustika: P('Muṣṭika', 670, 'guard'), chanura: P('Cāṇūra', 706, 'guard'), naga_wife: P('Nāga-patnī', 530, 'mandodari', 0x207a7a),
-  narada: P('Nārada Muni', 481, 'sage', 0xf0a040), putana: P('Pūtanā', 499, 'mandodari', 0xa02060), pralamba: P('Pralambāsura', 829, 'ravana'),
-  rukmini: P('Rukmiṇī', 485, 'sita', 0xd03050), sankhacuda: P('Śaṅkhacūḍa', 674, 'ravana'), satyabhama: P('Satyabhāmā', 480, 'mandodari', 0x3060c0),
-  sisupala: P('Śiśupāla', 549, 'guard'), siva: P('Lord Śiva', 580, 'sage', 0xc0a080), soldier: P('Soldier', 515, 'guard'), sudama: P('Sudāmā', 489, 'sage', 0xd8d0b8),
-  uddhava: P('Uddhava', 466, 'rama', 0xe0c070), vasudeva: P('Vasudeva', 521, 'vibhishana', 0xe8e0d0), vyomasura: P('Vyomāsura', 775, 'guard'),
-  cow: A('Cow', 343, 'cow', 0xffffff), calf: A('Calf', 205, 'cow', 0xfff4e8, 1), cow_brown: A('Brown cow', 333, 'cow', 0xb07a50), surabhi: A('Surabhi', 378, 'cow', 0xfffaf0),
+  krsna: P('Kṛṣṇa', 435), krsna_baby: P('Kṛṣṇa', 303), krsna_prince: P('Kṛṣṇa', 526),
+  balarama: P('Balarāma', 427), balarama_prince: P('Balarāma', 514),
+  yasoda: P('Yaśodā', 485), rohini: P('Rohiṇī', 480), nanda: P('Nanda Mahārāja', 521),
+  sridama: P('Śrīdāmā', 447), subala: P('Subala', 394), stoka: P('Stoka-Kṛṣṇa', 372),
+  gopi_a: P('Lalitā', 431), gopi_b: P('Viśākhā', 431), gopi_c: P('Gopī', 436), gopi_elder: P('Elder gopī', 470),
+  gopa_elder: P('Elder gopa', 505), player_gopa: P('You', 394), player_gopi: P('You', 431),
+  akrura: P('Akrūra', 516), arjuna: P('Arjuna', 545), brahma: P('Lord Brahmā', 570),
+  brahmana: P('Brāhmaṇa', 494), demigod: P('Demigod', 541), devaki: P('Devakī', 485),
+  draupadi: P('Draupadī', 480), garga: P('Garga Muni', 526),
+  indra: P('Indra', 567), jambavan: P('Jāmbavān', 647), jarasandha: P('Jarāsandha', 654), kamsa: P('King Kaṁsa', 573),
+  king: P('King', 536), mustika: P('Muṣṭika', 670), chanura: P('Cāṇūra', 706),
+  narada: P('Nārada Muni', 481), putana: P('Pūtanā', 499), pralamba: P('Pralambāsura', 829),
+  rukmini: P('Rukmiṇī', 485), sankhacuda: P('Śaṅkhacūḍa', 674), satyabhama: P('Satyabhāmā', 480),
+  sisupala: P('Śiśupāla', 549), soldier: P('Soldier', 515), sudama: P('Sudāmā', 489),
+  uddhava: P('Uddhava', 466), vasudeva: P('Vasudeva', 521),
+  // Not modelled: worn by the nearest of the cast, dyed.
+  durga: P('Durgā', 556, 'rukmini', 0xc02020), naga_wife: P('Nāga-patnī', 530, 'satyabhama', 0x207a7a),
+  siva: P('Lord Śiva', 580, 'brahmana', 0x9a7a5a), vyomasura: P('Vyomāsura', 775, 'pralamba'),
+  cow: A('Cow', 343, 'cow', 0xffffff), calf: A('Calf', 205, 'cow', 0xfff4e8, 1), cow_brown: A('Brown cow', 333, 'cow', 0xb07a50),
   peacock: A('Peacock', 210, 'peacock', 0xffffff), deer: A('Deer', 300, 'deer', 0xffffff), swan: A('Swan', 150, 'swan', 0xffffff), goat: A('Goat', 200, 'goat', 0xffffff),
   elephant: A('Elephant', 800, 'elephant', 0xffffff), bird: A('Bird', 60, 'bird', 0xffffff),
   kaliya: B('Kāliya', 870, 'serpent'), bakasura: B('Bakāsura', 981, 'swan'), aghasura_head: B('Aghāsura', 668, 'serpent'), dhenuka: B('Dhenukāsura', 482, 'cow'),
-  arista: B('Ariṣṭāsura', 561, 'cow'), kesi: B('Keśī', 640, 'deer'), vatsasura: B('Vatsāsura', 218, 'cow'), trnavarta: B('Tṛṇāvarta', 849, 'wind'),
-  kuvalayapida: B('Kuvalayāpīḍa', 545, 'elephant'), garuda: B('Garuḍa', 818, 'bird'), airavata: B('Airāvata', 700, 'elephant'), hamsa: B('Haṁsa', 300, 'swan'),
+  arista: B('Ariṣṭāsura', 561, 'cow'), kesi: B('Keśī', 640, 'deer'), vatsasura: B('Vatsāsura', 218, 'cow'), trnavarta: B('Tṛṇāvarta', 1905, 'wind'),
+  kuvalayapida: B('Kuvalayāpīḍa', 545, 'elephant'), garuda: B('Garuḍa', 818, 'bird'), airavata: B('Airāvata', 1072, 'elephant'), hamsa: B('Haṁsa', 300, 'swan'),
+  surabhi: B('Surabhi', 378, 'cow'),
 };
+/** The beasts' own names for rigs the scripts spell otherwise. */
+const BEAST_FILE = { trnavarta: 'trinavarta' };
 // Beasts that are kinds of animal in this telling stand in as tinted animals.
 const BEAST_TINT = { dhenuka: 0x5a4a40, arista: 0x2a2420, vatsasura: 0x7a6a60, kesi: 0x3a3028, kuvalayapida: 0x5a5a60, airavata: 0xffffff, bakasura: 0xe8e8e8, hamsa: 0xffffff, garuda: 0xd0a040 };
 
 export function rigInfo(id) {
   if (RIGS[id]) return RIGS[id];
-  const base = Object.keys(RIGS).find((k) => id.startsWith(k));
-  return base ? RIGS[base] : P(id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), 480, 'citizen');
+  const base = Object.keys(RIGS).sort((a, b) => b.length - a.length).find((k) => id.startsWith(k));
+  return base ? RIGS[base] : P(id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), 480, 'gopa_elder');
+}
+/** The rig whose model a figure wears: its own, or the nearest it is a kind of. */
+function modelId(id) {
+  if (!INDEX || INDEX[id]) return id;
+  const base = Object.keys(INDEX).sort((a, b) => b.length - a.length).find((k) => id.startsWith(k));
+  return base ?? id;
 }
 export const displayName = (id) => rigInfo(id).name;
 
@@ -68,17 +81,18 @@ function loadPerson(file) {
   if (!gltfs.has(file)) gltfs.set(file, loadGLB(BASE + 'characters/' + file + '.glb').catch(() => null));
   return gltfs.get(file);
 }
-/** The model for a person rig: its own if made, else its stand-in. Resolves { gltf, own }. */
+/** The model for a person rig: its own if made, else its stand-in. Resolves { gltf, own, height }. */
 export async function personModel(id) {
   await indexReady;
-  const info = rigInfo(id);
-  const own = INDEX ? INDEX[id] : undefined;
-  if (own || !INDEX) {
-    const g = await loadPerson(own?.file?.replace(/\.glb$/, '') ?? id);
-    if (g && g.animations?.length) return { gltf: g, own: true, height: own?.height };
+  const info = rigInfo(id), mid = modelId(id);
+  const own = INDEX?.[mid];
+  if (own) {
+    const g = await loadPerson(own.file.replace(/\.glb$/, ''));
+    if (g && g.animations?.length) return { gltf: g, own: true, height: own.height };
   }
-  const g = await loadPerson(info.stand ?? 'citizen');
-  return { gltf: g, own: false };
+  const stand = INDEX?.[info.stand] ?? INDEX?.gopa_elder;
+  const g = await loadPerson((stand?.file ?? 'gopa_elder.glb').replace(/\.glb$/, ''));
+  return { gltf: g, own: false, height: info.h };
 }
 let creatures = null;
 export function animalsReady() { return (creatures ??= loadCreatures(BASE + 'world/animals.glb').catch((e) => { console.warn('No animals:', e?.message); return null; })); }
@@ -89,7 +103,7 @@ export function preload(ids) {
     const i = rigInfo(id);
     if (i.kind === 'person') return personModel(id).catch(() => null);
     if (i.kind === 'animal') return animalsReady();
-    if (i.kind === 'beast' && loadBeastMod) return loadBeastMod().then((m) => m.loadBeast(id)).catch(() => null);
+    if (i.kind === 'beast' && loadBeastMod) return loadBeastMod().then((m) => m.loadBeast(BEAST_FILE[id] ?? id)).catch(() => null);
     return null;
   }));
 }
@@ -141,11 +155,14 @@ class PersonBody {
   constructor(fig, model) {
     this.fig = fig;
     const info = rigInfo(fig.rig_id);
-    const c = (this.char = new Character(model.gltf, fig.rig_id, { height: info.h }));
+    const height = model.height ?? info.h;
+    const c = (this.char = new Character(model.gltf, fig.rig_id, { height }));
     if (!model.own && info.dye) c.dye(info.dye);
     c.root.rotation.order = 'YXZ';
     fig.root.add(c.root);
-    this.height = info.h;
+    this.height = height;
+    this.props = new Props(c, fig.rig_id, fig.stage.scene);
+    this.seatOff = new THREE.Vector3();
     this.t = Math.random() * 10;
     this.mats = null;
   }
@@ -193,6 +210,7 @@ class PersonBody {
     for (const e of m.events) if (e.name === 'land') c.body.land?.(e.k);
     const planted = m.mode === 'ground' ? 1 : 0;
     c.update(dt, { fwd: _f.clone(), right: _r.clone(), time: this.t, planted, lean: planted, ground: (x, z, y) => ground.floor(x, z, y), gaze: F.gazeAt ?? null });
+    this.props.update(m.mode === 'ground' ? (hs < 0.4 ? 'idle' : 'walk') : 'none', F.root.visible, F.size, m.heading, (x, z, y) => ground.floor(x, z, y));
   }
 
   update(dt, F, camPos) {
@@ -205,17 +223,19 @@ class PersonBody {
     const W = {};
     c.held = null;
     if (F.moving) {
-      W[F.running && c.actions.run ? 'run' : 'walk'] = 1;
+      W[F._state === 'carry' && c.actions.carry_walk ? 'carry_walk' : F.running && c.actions.run ? 'run' : 'walk'] = 1;
       const sp = F.speedNow / Math.max(0.3, F.size);
       if (c.actions.walk) c.actions.walk.timeScale = clamp(sp / (c.gait.walk || 1.3), 0.6, 1.8);
       if (c.actions.run) c.actions.run.timeScale = clamp(sp / (c.gait.run || 3.5), 0.7, 1.7);
     } else if (lying) W.idle = 1;
     else {
-      const clip = c.clipFor(st);
+      const seat = st === 'sit' ? this.seatUnder(F) : null;
+      const clip = seat && c.actions.chair ? 'chair' : c.clipFor(st);
       if (clip) W[clip] = 1;
       else { W.idle = 1; if (c.hasHeld(st)) c.held = st; }
       if (F.talking && !clip && c.actions.talk && st === 'idle') { W.talk = 0.8; W.idle = 0.2; }
     }
+    if (F._state === 'crawl') { c.held = 'crawl'; c.crawling = F.moving; for (const k in W) W[k] = 0; W.idle = 1; }
     c.setWeights(W, dt, 6);
     c.act.flash = F.flashMood ?? null;
     const yaw = F.yaw;
@@ -233,41 +253,39 @@ class PersonBody {
       return;
     }
     F.root.rotation.y = yaw;
+    const onSeat = st === 'sit' && (c.weights.chair ?? 0) > 0.5;
+    c.root.position.copy(onSeat ? this.seatOff : _v.set(0, 0, 0));
     c.update(dt, { fwd: _f.clone(), right: _r.clone(), time: this.t, planted: 1, seated: st === 'sit' || st === 'kneel', lean: 0.8, ground: (x, z, y) => ground.floor(x, z, y), gaze: F.gazeAt ?? null });
-    this.perch(st === 'sit' && !!c.clipFor('sit'), F);
+    if (onSeat) this.settle(F);
+    else this.seatOff.set(0, 0, 0);
+    this.props.update(F.moving ? (F._state === 'carry' ? 'carry_walk' : 'walk') : st, F.root.visible && F.alpha > 0.5, F.size, yaw, (x, z, y) => ground.floor(x, z, y));
   }
 
-  /** Sitting with nothing to sit on: a low village stool under them. */
-  perch(on, F) {
-    const hips = this.char.bones.Hips;
-    if (!on || !hips) { if (this.stool) this.stool.visible = false; return; }
-    hips.getWorldPosition(_v);
-    const top = ground.floor(_v.x, _v.z, _v.y - 0.05);
-    const gap = _v.y - top - 0.1 * F.size;
-    if (gap < 0.18) { if (this.stool) this.stool.visible = false; return; }
-    if (!this.stool) {
-      const g = new THREE.Group();
-      const wood = new THREE.MeshStandardMaterial({ color: 0x7a5434, roughness: 0.85 });
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.42), wood);
-      seat.position.y = -0.03;
-      g.add(seat);
-      for (const [x, z] of [[-0.2, -0.16], [0.2, -0.16], [-0.2, 0.16], [0.2, 0.16]]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1, 0.06), wood);
-        leg.position.set(x, -0.5, z);
-        leg.userData.leg = true;
-        g.add(leg);
-      }
-      g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-      F.root.parent?.add(g);
-      this.stool = g;
-    }
-    const st = this.stool;
-    st.visible = F.root.visible && F.alpha > 0.5;
-    st.position.set(_v.x, _v.y - 0.1 * F.size, _v.z);
-    st.rotation.y = F.yaw;
-    const h = Math.max(0.05, st.position.y - top);
-    for (const o of st.children) if (o.userData.leg) { o.scale.y = h; o.position.y = -h / 2 - 0.05; }
+  /** A seat under a sitter: a log, a bench, a step a knee high. Its top, or null for the bare ground. */
+  seatUnder(F) {
+    const p = F.root.position;
+    if (this.seatAt && this.seatAt.distanceToSquared(p) < 1e-4) return this.seat;
+    this.seatAt = p.clone();
+    const top = ground.floor(p.x, p.z, p.y + 0.3), base = ground.heightAt(p.x, p.z);
+    let low = top;
+    for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) low = Math.min(low, ground.floor(p.x + dx, p.z + dz, p.y + 0.3));
+    low = Math.max(low, base);
+    const hi = (top - low) / Math.max(0.5, F.size);
+    return (this.seat = hi > 0.22 && hi < 0.7 ? { top, low } : null);
   }
+
+  /** On a seat: the hips over the seat's middle, just above it; the feet find the ground. */
+  settle(F) {
+    const hips = this.char.bones.Hips;
+    if (!hips || !this.seat) return;
+    hips.getWorldPosition(_v);
+    const p = F.root.position, s = F.size;
+    _w.set(p.x - _v.x, this.seat.top + 0.075 * this.height * s - _v.y, p.z - _v.z);
+    // From the world into the figure's own frame (it carries the yaw and the size).
+    _w.applyAxisAngle(UP, -F.yaw).divideScalar(s);
+    this.seatOff.add(_w.multiplyScalar(0.6));
+  }
+
   head(out) {
     const b = this.char.bones.Head;
     if (b) return b.getWorldPosition(out).setY(out.y + 0.08 * this.fig.size);
@@ -279,7 +297,7 @@ class PersonBody {
   rest() { this.char.act.rest(); }
   dispose() {
     this.char.dispose();
-    if (this.stool) { this.stool.parent?.remove(this.stool); this.stool.traverse((o) => o.geometry?.dispose()); }
+    this.props.dispose();
   }
 }
 
@@ -324,7 +342,11 @@ class BeastBody {
   constructor(fig, beast) {
     this.fig = fig;
     this.b = beast;
-    this.height = beast.height ?? rigInfo(fig.rig_id).h;
+    // The scripts size each beast against the height in RIGS (their scale: 2.4 is
+    // "a serpent 2.4 times that"); the models are made at their own sizes.
+    const want = rigInfo(fig.rig_id).h, has = beast.height;
+    if (has > 0 && want > 0 && beast.object.children[0]) { beast.object.children[0].scale.multiplyScalar(want / has); beast.height = want; }
+    this.height = beast.height ?? want;
     fig.root.add(beast.object);
     this.mats = null;
     this.playing = null;
@@ -407,7 +429,7 @@ export class Figure {
     this.target = null;
     this.waiters = [];
     this.body = null;
-    this.expr = 'smile';
+    this.expr = opts.expr ?? null;
     this.talking = false;
     stage.scene.add(this.root);
     this.ready = this.makeBody();
@@ -427,7 +449,7 @@ export class Figure {
       } else {
         let beast = null;
         if (loadBeastMod) {
-          try { const m = await loadBeastMod(); if (m.BEAST_RIGS?.includes(this.rig_id) || !m.BEAST_RIGS) beast = await m.loadBeast(this.rig_id); } catch { beast = null; }
+          try { const m = await loadBeastMod(), id = BEAST_FILE[this.rig_id] ?? this.rig_id; if (m.BEAST_RIGS?.includes(id) || !m.BEAST_RIGS) beast = await m.loadBeast(id); } catch { beast = null; }
         }
         if (this.freed) { beast?.dispose?.(); return; }
         if (beast) this.body = new BeastBody(this, beast);
@@ -441,7 +463,7 @@ export class Figure {
       console.warn('No body for', this.rig_id, e);
     }
     if (this.body) {
-      this.body.setExpr(this.expr);
+      if (this.expr) this.body.setExpr(this.expr);
       this.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       if (this.alpha < 1) this.set_alpha(this.alpha);
       if (this.tintC) this.set_tint(this.tintC);
@@ -500,6 +522,9 @@ export class Figure {
     this.moving = true;
     this.running = !!run;
     this.stuck = 0;
+    // However the walls turn him, he is there in a reasonable time.
+    this.walkT = 0;
+    this.walkMax = 4 + (2.2 * p.distanceTo(this.root.position)) / ((run ? 3.4 : 1.35) * this.speed);
     return new Promise((res) => this.waiters.push(res));
   }
   stop() {
@@ -588,7 +613,9 @@ export class Figure {
           p.x = _w.x; p.z = _w.z;
         }
         this.speedNow = before.distanceTo(p) / Math.max(dt, 1e-4);
-        if (this.speedNow < sp * 0.2) { this.stuck += dt; if (this.stuck > 2.5) { p.copy(this.target); this.moving = false; this.target = null; this.arrive(); } }
+        this.walkT = (this.walkT ?? 0) + dt;
+        if (this.speedNow < sp * 0.2) this.stuck += dt;
+        if (this.stuck > 2.5 || this.walkT > (this.walkMax ?? 60)) { p.copy(this.target); this.moving = false; this.target = null; this.arrive(); }
       }
     }
     if (!this.options.free) p.y = damp(p.y, this.groundY(p.x, p.z, p.y), 14, dt);

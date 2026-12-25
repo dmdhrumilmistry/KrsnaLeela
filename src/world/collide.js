@@ -156,13 +156,13 @@ export class Collider {
   }
 
   /** Ray against all boxes near the segment. Returns { t, nx, ny, nz, box } or null. */
-  raycast(ox, oy, oz, dx, dy, dz, maxT) {
+  raycast(ox, oy, oz, dx, dy, dz, maxT, boughs = false) {
     const ex = ox + dx * maxT, ez = oz + dz * maxT;
     const mx = (ox + ex) / 2, mz = (oz + ez) / 2;
     const list = this.near(mx, mz, maxT / 2 + 4, this._ray || (this._ray = []));
     let best = null, bestT = maxT;
     for (const b of list) {
-      if (b.tag === 'canopy' || b.tag === 'bough') continue; // sight and the tail pass between leaves and boughs
+      if (b.tag === 'canopy' || (b.tag === 'bough' && !boughs)) continue; // sight and the tail pass between leaves and boughs (a lens asks for the boughs)
       if (b.shape === MESH) {
         const px = ox - b.x, pz = oz - b.z;
         // Does it pass near at all?

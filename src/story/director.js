@@ -8,17 +8,19 @@
 import * as THREE from 'three';
 import { Stage } from './stage.js';
 import { Game } from './state.js';
-import { chapterModule, vignetteModule, endingModule, chapterRaw, chapterInfo } from './catalog.js';
+import { chapterModule, vignetteModule, endingModule, chapterRaw, chapterInfo, castOf } from './catalog.js';
 import { preload, displayName } from './figure.js';
 import { PLACES, toWorld } from '../world/places.js';
-import { shoot, open } from '../game/film.js';
+import { shoot, pullIn, open, clear, setPeople } from '../game/film.js';
 import { ground } from '../core/ground.js';
+import { U } from '../render/look.js';
+import { after } from '../ui/hud.js';
 import { clamp, damp, smoothstep } from '../core/math.js';
 
 const gameMods = import.meta.glob('../games/index.js');
 const loadGames = Object.values(gameMods)[0];
 
-const TIMES = { dawn: 6.1, morning: 8.6, noon: 12.4, afternoon: 15.4, dusk: 18.25, evening: 19.1, night: 22, moonlit: 23.6 };
+const TIMES = { dawn: 6.6, morning: 8.6, noon: 12.4, afternoon: 15.4, dusk: 18.25, evening: 19.1, night: 22, moonlit: 23.6 };
 /** The old 0..1 day (stage.gd) or a name, as an hour. */
 export function hourOf(t) {
   if (typeof t === 'string') return TIMES[t] ?? 10;
@@ -38,7 +40,7 @@ export const MOODS = {
   violet: { grade: [0.98, 0.9, 1.08], lift: [0.01, 0, 0.022], sat: 0.85 },
   crimson: { grade: [1.1, 0.88, 0.86], lift: [0.02, 0, 0], sat: 0.9 },
   gold: { grade: [1.1, 1.02, 0.84], lift: [0.018, 0.01, 0], sat: 1.08 },
-  storm: { grade: [0.86, 0.92, 1.0], lift: [0, 0.004, 0.012], sat: 0.62 },
+  storm: { grade: [0.72, 0.78, 0.88], lift: [0, 0.004, 0.012], sat: 0.58, cover: 0.95 },
   sorrow: { grade: [0.92, 0.92, 0.98], lift: [0.004, 0.004, 0.012], sat: 0.55 },
   moon: { grade: [0.86, 0.94, 1.12], lift: [0, 0.006, 0.02], sat: 0.85 },
   fire: { grade: [1.14, 0.96, 0.8], lift: [0.02, 0.006, 0], sat: 1.05 },
@@ -57,6 +59,11 @@ export class Director {
     this.audio = env.audio;
     this.cam = env.cam;
     this.motor = env.motor;
+    // The cast, as the lens must see round them.
+    setPeople(() => this.stage.actors.filter((f) => f.body && f.visible !== false && f.info.kind !== 'beast').map((f) => {
+      const p = f.root.position, h = f.height_m();
+      return { x: p.x, z: p.z, y0: p.y, y1: p.y + h, r: f.info.kind === 'animal' ? Math.max(0.3, h * 0.35) : Math.max(0.16, h * 0.15) };
+    }));
     this.stage = new Stage({ ...env, makeHill: (s) => this.makeHill(s) });
     this.player = null;
     this.controlOn = false;
@@ -113,7 +120,7 @@ export class Director {
   setTime(t, dur = 2) {
     const h = hourOf(t);
     this.env.light.setHour(h, dur);
-    return new Promise((r) => setTimeout(r, Game.fast() ? 0 : dur * 1000));
+    return new Promise((r) => (Game.fast() ? r() : after(dur * 1000, r)));
   }
 
   setMood(name, dur = 1.2) {
@@ -124,7 +131,8 @@ export class Director {
   moodNow() {
     const M = this.mood, k = smoothstep(0, 1, Math.min(1, M.t / M.dur));
     const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
-    return { grade: mix(M.from.grade, M.to.grade), lift: mix(M.from.lift, M.to.lift), sat: M.from.sat + (M.to.sat - M.from.sat) * k };
+    const cf = M.from.cover ?? 0.42, ct = M.to.cover ?? 0.42;
+    return { grade: mix(M.from.grade, M.to.grade), lift: mix(M.from.lift, M.to.lift), sat: M.from.sat + (M.to.sat - M.from.sat) * k, cover: cf + (ct - cf) * k };
   }
 
   flash(col = null) {
@@ -140,9 +148,10 @@ export class Director {
 
   /** The framing of `at` from `dist` metres, along the place's camera direction. */
   framing(at, dist) {
+    if (at?.freed) at = this.player && !this.player.freed ? this.player : 'camera';
     const P = this.stage.place;
     const p = at && at.root ? at.global_position : this.stage.resolve(at);
-    const pitch = P.camera?.pitch ?? 0.3, yaw = P.yaw + (this.drift ?? 0);
+    const pitch = P.camera?.pitch ?? 0.3, yaw0 = P.yaw + (this.drift ?? 0);
     let tall = at && at.root ? at.height_m() * 0.62 : 1.1;
     // A giant near what is framed (Kāliya, Aghāsura, Govardhana's lifter...) is kept in the frame.
     for (const f of this.stage.actors) {
@@ -150,10 +159,26 @@ export class Director {
       if (h > 3 && f.visible !== false && f.root.position.distanceTo(p) < 18) { tall = Math.max(tall, h * 0.5); dist = Math.max(dist, h * 1.6); }
     }
     const look = p.clone().add(_v.set(0, tall, 0));
-    const pos = look.clone().add(_w.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist));
-    pos.y = Math.max(pos.y, ground.floor(pos.x, pos.z, pos.y + 2) + 0.6);
-    const o = open(look, pos);
-    if (o < 1) pos.sub(look).multiplyScalar(Math.max(0.3, o * 0.92)).add(look);
+    const knee = p.clone().add(_v.set(0, 0.35, 0)), top = p.clone().add(_v.set(0, tall * 1.5, 0));
+    // From the place's own side if it is open; else round, a little at a time,
+    // to the nearest side from which nothing stands before the lens.
+    let best = null, bo = -1, near = null, nd = 0;
+    for (const dy of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6, Math.PI]) {
+      const yaw = yaw0 + dy;
+      const pos = look.clone().add(_w.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist));
+      pos.y = Math.max(pos.y, ground.floor(pos.x, pos.z, pos.y + 2) + 0.6);
+      const o = Math.min(open(look, pos), open(knee, pos), open(top, pos));
+      if (o > bo + 0.1) { best = pos; bo = o; }
+      if (o >= 0.99 && clear(pos, look)) { best = pos; bo = 2; if (dy) this.drift = (this.drift ?? 0) + dy * 0.7; break; }
+      // Brought in to where nothing stands before it, is the lens then clear? Keep the farthest such.
+      const q = pullIn(look, pos.clone(), [knee, top]), d = q.distanceTo(look);
+      if (d > nd + 0.3 && d > 1.6 && clear(q, look)) { near = q; nd = d; }
+    }
+    let pos = best;
+    // Nothing between the lens and the people: not at the chest, not at the knee;
+    // and, if it can be had, nothing built just before the lens either.
+    if (bo < 2) pos = near ?? pullIn(look, pos, [knee, top]);
+    pos.y = Math.max(pos.y, ground.floor(pos.x, pos.z, pos.y + 2) + 0.5);
     return { pos, look, fov: 42, blur: 0.25, push: 0.12, rate: 3 };
   }
 
@@ -167,7 +192,7 @@ export class Director {
     const f = this.framing(at, dist);
     this.base = { at, dist, ...f, cut: dur <= 0.05, rate: dur <= 0.05 ? 9 : 3.2 / Math.max(0.3, dur) };
     if (!this.controlOn) this.useShot(this.base);
-    if (dur > 0.05) await new Promise((r) => setTimeout(r, dur * 1000));
+    if (dur > 0.05) await new Promise((r) => after(dur * 1000, r));
   }
 
   useShot(s) {
@@ -185,10 +210,11 @@ export class Director {
     if (this.controlOn || !fig || fig.freed) return;
     if (Game.settings.reduce_motion && this.lines % 3) { this.lines++; return; }
     const other = this.listener(fig);
-    const A = { head: fig.head_position(), size: Math.max(0.6, fig.height_m() / 1.6) };
+    const A = { head: fig.head_position(), size: Math.max(0.6, fig.height_m() / 1.6), fwd: new THREE.Vector3(Math.sin(fig.yaw), 0, Math.cos(fig.yaw)) };
     const B = other ? { head: other.head_position(), size: Math.max(0.6, other.height_m() / 1.6) } : { head: this.base.pos.clone().setY(A.head.y), size: 1 };
     const isK = fig.rig_id.startsWith('krsna');
     const s = shoot(A, B, { n: this.lines++, how: thought ? 'heart' : isK && /\?\s*$/.test(text) ? 'joy' : expr || '', side: this.side ??= 1 });
+    if (s.side) this.side = s.side;
     s.rate = 6;
     s.cut = true;
     this.useShot(s);
@@ -210,6 +236,8 @@ export class Director {
     if (this.controlOn) return;
     // Back to the wide framing, drifting slowly round the place.
     this.drift = (this.drift ?? 0) + (Math.random() - 0.5) * 0.35;
+    // One who has gone (into the house, off the stage) is framed no more: the player instead.
+    if (this.base?.at?.freed) this.base.at = this.player && !this.player.freed ? this.player : 'camera';
     const f = this.framing(this.base?.at ?? 'camera', this.base?.dist ?? 9);
     this.useShot({ ...f, rate: 1.2, push: 0.18 });
   }
@@ -485,26 +513,45 @@ export class Director {
     const mod = await chapterModule(n);
     if (!mod) { console.warn('No chapter', n); return false; }
     this.hud.setTag(`10.${n}`);
-    this.chapterRaw(n);
+    // The people of the chapter, before it begins (a little while at most: the rest come as they are ready).
+    const cast = this.castFor(n, String(mod.default));
+    if (!Game.fast() || Game.stills) {
+      let slow = setTimeout(() => this.hud.busy('The people of Vraja are gathering…'), 700);
+      await Promise.race([cast, new Promise((r) => setTimeout(r, Game.stills ? 180000 : 25000))]);
+      clearTimeout(slow);
+      this.hud.busy(null);
+    }
+    // And the next chapter's, while this one plays.
+    setTimeout(() => this.preloadChapter(n + 1), 12000);
     const L = new mod.default();
     await this.runScript(L, n);
     return true;
   }
 
-  /** Start loading the people a chapter calls for, while its title card shows. */
-  async chapterRaw(n) {
+  /** Load the people a script's source calls for (and the player). */
+  castFor(n, src) {
+    const ids = castOf(src);
+    ids.push(Game.player_rig());
+    return preload(ids);
+  }
+
+  /** Start loading chapter n's people ahead of time. */
+  async preloadChapter(n) {
     try {
       const src = await chapterRaw(n);
-      if (!src) return;
-      const ids = [...new Set([...src.matchAll(/actor\('([a-z_0-9]+)'/g)].map((m) => m[1]))];
-      ids.push(Game.player_rig());
-      preload(ids);
+      if (src) await this.castFor(n, src);
     } catch { /* optional */ }
   }
 
   async runVignette(name, base = null) {
     const mod = await vignetteModule(name);
     if (!mod) return false;
+    if (!Game.fast() || Game.stills) {
+      const slow = setTimeout(() => this.hud.busy('…'), 900);
+      await Promise.race([this.castFor(0, String(mod.default)), new Promise((r) => setTimeout(r, 15000))]);
+      clearTimeout(slow);
+      this.hud.busy(null);
+    }
     const L = new mod.default();
     if (base) { L.cast = base.cast; L.player = base.player; L.krsna = base.krsna; }
     L.setup(this);
@@ -522,6 +569,18 @@ export class Director {
 
   // ======================================================================== every frame
 
+  /** By night the hearths burning near the camera light what is round them, lit by a script or not. */
+  hearths(dt) {
+    if ((this.hearthT = (this.hearthT ?? 0) - dt) > 0) return;
+    this.hearthT = 0.5;
+    const W = this.env.world, cam = this.env.camera.position, hr = this.env.light?.hour?.() ?? 12;
+    const lit = (this.hearthLit ??= new Map());
+    const dark = hr > 18.6 || hr < 5.4;
+    const want = new Set(dark && W?.fires ? W.fires.filter((f) => f.on && !f.lit && Math.hypot(f.x - cam.x, f.z - cam.z) < 32).sort((a, b) => Math.hypot(a.x - cam.x, a.z - cam.z) - Math.hypot(b.x - cam.x, b.z - cam.z)).slice(0, 2) : []);
+    for (const [f, h] of lit) if (!want.has(f) || !this.env.sfx.live.has(h)) { h.stop(); lit.delete(f); }
+    for (const f of want) if (!lit.has(f)) lit.set(f, this.env.sfx.make('hearthlight', new THREE.Vector3(f.x, f.y, f.z), { size: f.size ?? 1 }));
+  }
+
   update(dt, input) {
     const M = this.mood;
     M.t += dt;
@@ -529,6 +588,7 @@ export class Director {
     u.uGrade.value.set(...mood.grade);
     u.uLift.value.set(...mood.lift);
     u.uSat.value = mood.sat;
+    U.uCloudWind.value.z = mood.cover; // a storm's sky is all cloud
     this.vision.v = damp(this.vision.v, this.vision.to, 2, dt);
     u.uVision.value = this.vision.v;
     this.flashV = Math.max(0, this.flashV - dt * 1.4);
@@ -536,6 +596,7 @@ export class Director {
     this.stage.update(dt, this.env.camera.position);
     if (this.controlOn) this.tickExplore(input);
     for (const fn of this.updaters) { try { fn(dt); } catch (e) { console.warn(e); } }
+    this.hearths(dt);
     // Letterbox while the camera is the director's, not the player's.
     this.hud.film(!this.controlOn && !!this.running && !this.carded);
   }

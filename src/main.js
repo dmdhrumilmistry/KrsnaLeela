@@ -22,14 +22,15 @@ import { ChaseCam } from './player/camera.js';
 import { Particles, AIR } from './fx/particles.js';
 import { StoryFx } from './fx/story.js';
 import { Audio } from './audio/audio.js';
-import { Hud } from './ui/hud.js';
+import { setSight } from './game/film.js';
+import { Hud, clock } from './ui/hud.js';
 import { Shell } from './ui/shell.js';
 import { Game } from './story/state.js';
 import { Director } from './story/director.js';
 import { Interlude } from './story/interlude.js';
 import { vignetteMeta } from './story/catalog.js';
 import { animalsReady, preload } from './story/figure.js';
-import { PLACES } from './world/places.js';
+import { PLACES, resolveMark } from './world/places.js';
 import { KALIYA, WATER_Y, WORLD } from './world/layout.js';
 import { pathAt } from './world/paths.js';
 import { Pastures } from './game/pastures.js';
@@ -111,8 +112,7 @@ async function boot() {
   lendTo(renderer, qualityName === 'low' ? 1024 : 4096);
   U.uMirror.value = Qs.mirror;
 
-  // The player's body and the animals load while the world builds.
-  preload([Game.player_rig(), 'krsna', 'balarama', 'yasoda', 'nanda']);
+  // The animals load while the world builds; the people wait for the title (see start()).
   const animals = animalsReady();
 
   shell.progress(0.06, 'Painting the sky…');
@@ -184,12 +184,13 @@ async function boot() {
   g.cam = new ChaseCam(camera);
   g.director = new Director({
     scene, camera, cam: g.cam, hud, audio: g.audio, input: g.input, motor, sfx: g.storyFx, world, post,
-    light: { setHour: (h, dur) => setHour(h, dur) },
+    light: { setHour: (h, dur) => setHour(h, dur), hour: () => g.hour },
     shell,
     isPaused: () => g.paused,
   });
   hud.onBook = () => { if (g.playing) { setPaused(true, true); shell.book(); } };
   hud.onPause = () => { if (g.playing) setPaused(true); };
+  clock.paused = () => !!g.paused;
   hud.onAdvance = () => g.audio.sfx('ui_click', 0.25);
   hud.onChose = () => g.audio.sfx('ui_click', 0.4);
   hud.onHover = () => g.audio.sfx('ui_hover', 0.2);
@@ -202,6 +203,8 @@ async function boot() {
     window.__leela.lines = (window.__leela.lines ?? 0) + 1;
     // ?fastto=N: hurry through the first N lines, then play at the real pace (for stills).
     if (params.has('fastto') && window.__leela.lines >= Number(params.get('fastto'))) Game.demo = true;
+    // ?stillat=words: the same, from the first line with those words.
+    if (params.has('stillat') && String(text).includes(params.get('stillat'))) Game.demo = true;
   };
 
   try { await animals; } catch { /* drawn as stand-ins */ }
@@ -241,6 +244,8 @@ async function buildRealWorld(scene) {
   const mats = (g.mats = makeMaterials(assetsM.assets));
   const world = vraja.buildVraja(mats, { quality: Qs.terrain });
   scene.add(world.group);
+  // The lens sees what is built, not only what is solid: eaves, copings, fringes.
+  { const sight = []; world.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.material?.transparent) sight.push(o); }); setSight(sight); }
   if (Qs.cover && coverM?.Cover) scene.add((g.cover = new coverM.Cover(mats, world.bare, Qs.cover)).group);
   if (Qs.meadow && meadowM?.Meadow) scene.add((g.meadow = new meadowM.Meadow(world.bare, (x, z, y) => world.collider.floorAt(x, z, y), Qs.meadow)).mesh);
   shell.progress(0.6, 'Filling the Yamunā…');
@@ -387,7 +392,9 @@ function setPaused(v, silent = false) {
 function start() {
   Game.autoplay = params.has('autoplay');
   Game.demo = params.has('demo');
+  Game.stills = params.has('fastto') || params.has('stillat');
   const ch = Number(params.get('chapter'));
+  if (params.has('poses')) { import('./game/gallery.js').then((m) => g.director.runScript(new m.Gallery(params.get('poses') || 'poses'), 1)); g.playing = true; return; }
   const quick = ch || params.has('vignette') || params.has('interlude') || params.has('ending');
   if (quick) {
     Game.reset();
@@ -404,6 +411,13 @@ function start() {
     return;
   }
   shell.title();
+  titleTableau();
+  // While the title shows, the people of the first chapter to be played gather quietly.
+  setTimeout(() => {
+    let n = 1;
+    try { n = Number(JSON.parse(localStorage.getItem('krsnaleela.save') || 'null')?.next_chapter) || 1; } catch { /* a new player */ }
+    preload(['player_gopa', 'player_gopi']).then(() => g.director.preloadChapter(n));
+  }, 2500);
 }
 
 function finished() {
@@ -474,7 +488,7 @@ const TITLE = { at: null };
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = Math.min(Game.stills ? 0.5 : 0.1, (now - last) / 1000); // (stills: real time, however slow the frames)
   last = now;
   U.uTime.value += dt;
   const I = g.input;
@@ -515,17 +529,51 @@ function tick(dt) {
   g.storyFx.update(dt, U.uTime.value);
 }
 
-function titleOrbit() {
-  // Over Vṛndāvana at the golden hour, slowly round.
-  const P = PLACES.vrindavan.origin;
-  TITLE.at ??= new THREE.Vector3(P.x, ground.floor(P.x, P.z), P.z);
-  const t = U.uTime.value * 0.035, r = 70, c = g.camera;
+/** Under the title: Kṛṣṇa playing His flute by a kadamba at the river, the cows round Him. */
+function titleTableau() {
+  const st = g.director.stage;
+  st.setPlace('pasture');
+  // His back to the kadamba, His face to the low sun (so the lens, before Him, has the light behind it).
+  const tr = st.resolve('kadamba'), S = U.uSunDir.value, sa = Math.atan2(S.x, S.z) + 0.55;
+  const sun = new THREE.Vector3(Math.sin(sa), 0, Math.cos(sa));
+  const k = st.spawn('krsna', tr.clone().addScaledVector(sun, 2.9), { state: 'flute' });
+  const kp = k.root.position.clone();
+  k.face_toward(kp.clone().add(sun));
+  const fw = new THREE.Vector3(Math.sin(k.yaw), 0, Math.cos(k.yaw)), rt = new THREE.Vector3(-fw.z, 0, fw.x);
+  // The herd behind Him and to the sides, clear of the lens in front.
+  const at = (r, f) => kp.clone().addScaledVector(rt, r).addScaledVector(fw, f);
+  for (const [rig, r, f, state] of [['cow', -3.4, -1.2, 'graze'], ['cow_brown', 3.6, -2.6, 'graze'], ['calf', -2.2, 0.6, 'idle'], ['cow', 6.5, -2.8, 'graze'], ['peacock', 2.0, 1.6, 'idle']]) {
+    const f2 = st.spawn(rig, at(r, f), { state });
+    f2.face_toward(kp);
+  }
+  TITLE.k = k;
+}
+
+function titleOrbit(dt) {
+  // Over the pasture at the golden hour, slowly round; then down to Kṛṣṇa and His flute once He is there.
+  if (!TITLE.at) { const q = resolveMark('pasture', 'kadamba', (x, z) => ground.floor(x, z)); TITLE.at = new THREE.Vector3(q.x, ground.floor(q.x, q.z), q.z); }
+  const t = U.uTime.value * 0.035, r = 42, c = g.camera;
   const x = TITLE.at.x + Math.cos(t) * r, z = TITLE.at.z + Math.sin(t) * r;
-  c.position.set(x, Math.max(TITLE.at.y + 26, ground.floor(x, z) + 12), z);
-  c.lookAt(TITLE.at.x, TITLE.at.y + 4, TITLE.at.z);
+  _t.set(x, Math.max(TITLE.at.y + 16, ground.floor(x, z) + 10), z);
+  _look.set(TITLE.at.x, TITLE.at.y + 4, TITLE.at.z);
+  const k = TITLE.k;
+  if (k && !k.freed && k.body) {
+    TITLE.t0 ??= performance.now();
+    TITLE.blend = Math.min(1, (performance.now() - TITLE.t0) / 6000);
+    const b = TITLE.blend * TITLE.blend * (3 - 2 * TITLE.blend);
+    const a = k.yaw - 0.38 + 0.08 * Math.sin(U.uTime.value * 0.05), kp = k.global_position;
+    const cx = kp.x + Math.sin(a) * 3.7, cz = kp.z + Math.cos(a) * 3.7;
+    // Look a little to His right, so that He stands to the right of the words.
+    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    _t.lerp(new THREE.Vector3(cx, Math.max(kp.y + 1.25, ground.floor(cx, cz) + 0.8), cz), b);
+    _look.lerp(kp.clone().add(new THREE.Vector3(0, 1.05, 0)).addScaledVector(side, -1.05), b);
+  }
+  c.position.copy(_t);
+  c.lookAt(_look);
   c.fov = 50;
   c.updateProjectionMatrix();
 }
+const _look = new THREE.Vector3();
 
 function footsteps(dt, m) {
   const hs = Math.hypot(m.vel.x, m.vel.z);
@@ -545,6 +593,7 @@ function render(dt) {
   // The shadows and the far shade follow whatever is being looked at.
   if (D.controlOn) _focus.copy(m.pos);
   else if (g.cam.cinematic) _focus.copy(g.cam.cinematic.look);
+  else if (TITLE.blend > 0.5 && TITLE.k && !TITLE.k.freed) _focus.copy(TITLE.k.root.position);
   else _focus.copy(camera.position).addScaledVector(camera.getWorldDirection(_t), 30);
   const sun = g.lights.sun;
   sun.target.position.copy(_focus);

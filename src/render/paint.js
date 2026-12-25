@@ -15,8 +15,6 @@ export const PATTERN = {
   none: 0, stone: 1, gold: 2, plaster: 3, tile: 4, leaf: 5, earth: 6, cloth: 7, skin: 8, water: 9,
 };
 
-/** How many wounds a figure can show at once. */
-export const WOUNDS = 6;
 
 
 const VERT_HEAD = /* glsl */ `
@@ -70,7 +68,6 @@ uniform vec3 uWhirl;
 uniform vec3 uHouse[2];
 uniform vec4 uLamps[${LAMPS}];
 uniform float uIndoors;
-uniform vec4 uBurn[8]; uniform float uBurnTop[8];
 uniform float uTime, uNight, uFogDensity, uPattern, uWindows, uFire, uInk, uFigure, uSkin, uHair;
 #ifdef HAS_METAL
 varying float vMetal;
@@ -226,22 +223,6 @@ const SHEET_COLOR = /* glsl */ `
   float behindIt = .30 + .34 * vnoise(vWPos.xz * .9 + vWPos.y * 1.1 + h * 40.) + .16 * vnoise(vWPos.xz * 5. + vWPos.y * 6.);
   vPatternGlow = glow * lit * vec3(2.5, 1.22, .40) * flick * (.10 + uNight * 1.05) * mix(1., behindIt * .55, nearW);
   vRough = -1.;
-  if (uFire > 0.) for (int i = 0; i < 8; i++) {
-    // What burns goes black from the top down, in streaks; its seams glow,
-    // and fire stands behind its windows.
-    vec4 B = uBurn[i];
-    if (B.w <= 0.) continue;
-    float in_ = 1. - smoothstep(B.z * .90, B.z, distance(vWPos.xz, B.xy)), down = uBurnTop[i] - vWPos.y;
-    if (in_ <= 0. || down > 30.) continue;
-    float streak_ = fbm3(vec3(vWPos.x * .9, vWPos.y * .16, vWPos.z * .9)), fine = fbm3(vWPos * 2.3);
-    float soot = in_ * B.w * smoothstep(.05, .55, streak_ * 1.35 - .02 - max(down, 0.) * .032);
-    float inner = glow * in_ * B.w * smoothstep(26., 6., down);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.020, .016, .014) * (.5 + fine), soot * .90 * (1. - inner));
-    if (soot > .4) vRough = .92;
-    float seam = smoothstep(.020, .0, abs(fine - .5)) * smoothstep(.6, .95, soot) * smoothstep(9., 0., down) * smoothstep(.50, .68, vnoise3(vWPos * .55 + 9.));
-    vPatternGlow = vPatternGlow * (1. - soot) + vec3(1.1, .20, .022) * seam * (.55 + .45 * sin(uTime * 2.1 + streak_ * 30.));
-    vPatternGlow += inner * vec3(2.6, .72, .09) * (.45 + .85 * vnoise(vec2(vWPos.x + vWPos.z, vWPos.y * .8 - uTime * 3.)));
-  }
 }
 `;
 
@@ -639,7 +620,6 @@ export function paint(mat, opts = {}) {
   const own = {
     uPattern: { value: pattern },
     uWindows: { value: opts.windows ? 1 : 0 },
-    uBurn: U.uBurn, uBurnTop: U.uBurnTop,
     uInk: { value: opts.ink ?? 1 },
     uSway: { value: opts.sway ?? 0 },
     uFigure: { value: opts.figure ? 1 : 0 },
@@ -648,14 +628,13 @@ export function paint(mat, opts = {}) {
     uWet: { value: 0 },
     uWetTop: { value: 0 },
   };
-  if (opts.figure) own.uWound = { value: Array.from({ length: WOUNDS }, () => new THREE.Vector4(0, 0, 0, 0)) };
   if (opts.figure) mat.userData.wet = own; // set by the one who wears it
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, own);
     if (surface === 'ground') Object.assign(sh.uniforms, { tGround: groundMaps.color, tGroundN: groundMaps.normal });
     if (opts.skin && pores.on) sh.uniforms.uPores = { value: poreTexture() };
     if (opts.skin) skinLight(sh);
-    const defs = (opts.hair ? '#define STRANDS\nuniform float uSoft;\n' : '') + (opts.weave ? '#define WEAVE\n' : '') + (opts.figure ? `#define FIGURE\nuniform float uWet, uWetTop; uniform vec4 uWound[${WOUNDS}]; varying vec3 vBind;\n` : '') + (opts.skin && pores.on ? '#define PORES\n' : '') + (opts.metalAttr ? '#define HAS_METAL\n' : '') + (surface === 'sheet' ? '#define HAS_ROOM\n' : '') + (surface && mat.normalMap ? '#define USE_PACKED_NORMALMAP\n' : '') + ((surface === 'ground' || surface === 'sheet') && pores.on ? '#define FINE\n' : '');
+    const defs = (opts.hair ? '#define STRANDS\nuniform float uSoft;\n' : '') + (opts.weave ? '#define WEAVE\n' : '') + (opts.figure ? `#define FIGURE\nuniform float uWet, uWetTop; varying vec3 vBind;\n` : '') + (opts.skin && pores.on ? '#define PORES\n' : '') + (opts.metalAttr ? '#define HAS_METAL\n' : '') + (surface === 'sheet' ? '#define HAS_ROOM\n' : '') + (surface && mat.normalMap ? '#define USE_PACKED_NORMALMAP\n' : '') + ((surface === 'ground' || surface === 'sheet') && pores.on ? '#define FINE\n' : '');
     sh.vertexShader = defs + VERT_HEAD + sh.vertexShader;
     if (opts.flutter) {
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

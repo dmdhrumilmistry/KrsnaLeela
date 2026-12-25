@@ -47,7 +47,7 @@ const VILLAGE = {
 // The village fire, across the lane under the great banyan, with log seats round it.
 const FIRE = {
   fire: V(2, 0, 15), teller: V(2, 0, 12.7), seat_l: V(-0.9, 0, 14.4), seat_r: V(4.9, 0, 14.4),
-  seat_l2: V(-0.5, 0, 16.7), seat_r2: V(4.5, 0, 16.7), seat_front: V(2, 0, 17.7),
+  seat_l2: V(-0.5, 0, 16.9), seat_r2: V(4.5, 0, 16.9), seat_front: V(2, 0, 18.0),
 };
 
 // -- where each place stands -----------------------------------------------------

@@ -55,7 +55,8 @@ export class Interlude extends Leela {
       this.actor('calf', 'cowshed+-1.5,1.2', { state: 'graze' });
     }
     if (!this.krsna && who.krsna) this.krsna = who.krsna;
-    this.me('center+0,2.5');
+    this.ambient(era);
+    this.face(this.me('front+0,-1.5'), 'center');
     await this.cam('center', 11, 0.01);
     await this.caption(this.morningLine(era));
 
@@ -95,6 +96,31 @@ export class Interlude extends Leela {
       await this.explore('The day is ending. Begin the next chapter when you are ready.', { begin: { at: herald, label, icon: 'talk', radius: 2.4 } });
     }
   }
+
+  /** The village going about its day: people who walk their rounds while you choose. */
+  ambient(era) {
+    if (!['gokula', 'vrindavan', 'uddhava', 'viraha', 'remembrance'].includes(era)) return;
+    const rounds = [
+      ['gopi_c', 'carry', ['path_west+3,1', 'front+-5,1.5', 'neighbour+0,2.2', 'front+-5,1.5']],
+      ['gopa_elder', 'idle', ['gate+-2,0', 'pen_gate+-1.5,1', 'yard_right+3,2.5']],
+      ['gopi_elder', 'idle', ['tulasi+0.8,0.9', 'butter_pots+1.2,1.2']],
+    ];
+    if (era === 'vrindavan' || era === 'gokula') rounds.push(['stoka', 'idle', ['twin_trees+1.5,1.5', 'cowshed+-3,2', 'front+3,0']]);
+    for (const [rig, state, route] of rounds) {
+      const f = this.actor(rig + '_v', route[0], { state, name: this.d.displayName(rig) });
+      (async () => {
+        for (let i = 1; ; i = (i + 1) % route.length) {
+          await this.wait(4 + Math.random() * 7);
+          if (f.freed || this.ended) return;
+          if (this.d.controlOn || Math.random() < 0.5) await f.walk_to(route[i]);
+          if (f.freed) return;
+          f.state = state;
+        }
+      })();
+    }
+  }
+
+  async run() { try { await super.run(); } finally { this.ended = true; } }
 
   morningLine(era) {
     const d = Game.day % 3;

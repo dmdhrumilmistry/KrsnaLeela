@@ -8,6 +8,8 @@ import { turnWorld } from './body.js';
 // Each feeling as weights of the face's shapes.
 export const MOODS = {
   calm: {},
+  gentle: { smile: 0.62, brow: 0.06 },
+  kind: { smile: 0.4 },
   warm: { smile: 0.38 },
   joy: { smile: 0.95, wide: 0.15 },
   tender: { smile: 0.34, sad: 0.28 },
@@ -44,7 +46,9 @@ export const FACE = { smile: 'smile', happy: 'happy', sad: 'sad', worried: 'worr
 const ANSWER = { warm: 'warm', joy: 'joy', tender: 'tender', proud: 'warm', wonder: 'wonder', plead: 'tender', sad: 'sad', fear: 'plead', stern: 'resolve', angry: 'resolve', scorn: 'stern', resolve: 'proud' };
 
 // What each is like when nothing moves him.
-const NATURE = { krsna: 'mischief', krsna_baby: 'happy', balarama: 'warm', yasoda: 'warm', nanda: 'warm', kamsa: 'stern', putana: 'smile', guard: 'stern', soldier: 'stern', sage: 'calm', narada: 'smile', brahma: 'calm' };
+const NATURE = { krsna: 'gentle', krsna_prince: 'gentle', krsna_baby: 'calm', balarama: 'kind', balarama_prince: 'kind', yasoda: 'kind', rohini: 'kind', nanda: 'kind', sridama: 'kind', subala: 'kind', stoka: 'kind', gopi_a: 'kind', gopi_b: 'kind', gopi_c: 'kind', player_gopa: 'kind', player_gopi: 'kind', uddhava: 'kind', akrura: 'kind', sudama: 'kind', kamsa: 'stern', jarasandha: 'stern', sisupala: 'scorn', chanura: 'stern', mustika: 'stern', pralamba: 'stern', sankhacuda: 'stern', putana: 'smile', soldier: 'stern', narada: 'kind', brahma: 'calm', garga: 'calm', rukmini: 'kind', satyabhama: 'kind' };
+// Faces that only blink and speak: the baby's smile shape does not sit well on him.
+const STILL = { krsna_baby: new Set(['smile']) };
 
 // Which hands are free: the guards carry a spear and a lantern, Rāvaṇa a sword.
 const FREE = {};
@@ -74,7 +78,8 @@ const _m0 = new THREE.Matrix4(), _m1 = new THREE.Matrix4();
 export class Acting {
   constructor(char) {
     this.char = char;
-    this.nature = NATURE[char.kind] ?? 'calm';
+    this.nature = NATURE[char.kind] ?? NATURE[Object.keys(NATURE).find((n) => char.kind.startsWith(n + '_')) ?? ''] ?? 'calm';
+    this.still = STILL[char.kind] ?? null;
     this.free = FREE[char.kind] ?? 'LR';
     this.mood = null;      // what he feels now, or null for his nature
     this.feel = null;      // what the story has put on his face until it says otherwise
@@ -208,8 +213,9 @@ export class Acting {
   /** The face: blinks, feeling, and the shapes of the words. */
   show(dt, meshes) {
     const f = this.face;
-    const want = MOODS[this.flash ?? this.mood ?? this.feel ?? this.nature] ?? MOODS.calm;
-    const k = this.flash || this.speaking ? 1 : this.heed > 0 ? 0.7 : 0.6;
+    const src = this.flash ?? this.mood ?? this.feel;
+    const want = MOODS[src ?? this.nature] ?? MOODS.calm;
+    const k = this.flash || this.speaking || !src ? 1 : this.heed > 0 ? 0.7 : 0.6;
     this.blinkT -= dt;
     if (this.blinkT < -0.17) this.blinkT = Math.random() < 0.15 ? 0.12 : 1.4 + Math.random() * 3.8;
     this.shut = damp(this.shut ?? 0, (want.shut ?? 0) * (this.flash || (this.feel && !this.mood) ? 1 : 0), 16, dt);
@@ -231,13 +237,15 @@ export class Acting {
     }
     f.aa = damp(f.aa, aa, 20, dt); f.ou = damp(f.ou, ou, 18, dt); f.ee = damp(f.ee, ee, 18, dt);
     const live = 0.06 * Math.sin(this.t * 0.7) + 0.04 * Math.sin(this.t * 1.9); // a face at rest is never still
-    for (const m of ['smile', 'angry', 'sad', 'wide']) f[m] = damp(f[m], Math.max(0, (want[m] ?? 0) * k + (want[m] ? live : 0)), this.flash ? 12 : 4.5, dt);
+    // Kṛṣṇa's gentle smile stays unless grief, anger or alarm takes it.
+    const floor = this.nature === 'gentle' && !want.sad && !want.angry && !(want.wide > 0.5) ? (this.speaking ? 0.32 : 0.55) : 0;
+    for (const m of ['smile', 'angry', 'sad', 'wide']) f[m] = damp(f[m], Math.max(m === 'smile' ? floor : 0, (want[m] ?? 0) * k + (want[m] ? live : 0)), this.flash ? 12 : 4.5, dt);
     f.brow = damp(f.brow, clamp((want.brow ?? 0) * k + accent + Math.max(0, live), 0, 1), 7, dt);
     this.write(meshes);
   }
 
   write(meshes) {
     const f = this.face;
-    for (const o of meshes) for (const k in f) { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = f[k]; }
+    for (const o of meshes) for (const k in f) { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = this.still?.has(k) ? 0 : f[k]; }
   }
 }

@@ -32,8 +32,7 @@ export const U = {
   uNight: { value: 0 },
   uStars: { value: 0 },
   uShadowTint: { value: new THREE.Color() },
-  uBurn: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uBurnTop: { value: new Array(8).fill(0) }, // the burning houses nearest: x, z, reach, how far gone; the height of each roof
-  uFire: { value: 0 }, // 0..1, how much of Lanka is burning (reddens the sky)
+  uFire: { value: 0 }, // 0..1, how much a great fire reddens the sky (the forest fires)
   uPlayer: { value: new THREE.Vector3() },
   uSoft: { value: 1 }, // 1 where the picture has several samples a pixel for fine edges
   uHairSun: { value: new THREE.Color(1, 1, 1) }, // the key light, for the shine of hair

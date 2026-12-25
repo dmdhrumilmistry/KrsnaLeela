@@ -6,7 +6,6 @@ const DATA = import.meta.glob('./catalog_data.js', { eager: true });
 const CHAPTER_FILES = import.meta.glob('./chapters/ch*.js');
 const VIGNETTE_FILES = import.meta.glob('./vignettes/*.js');
 const ENDING_FILE = import.meta.glob('./ending.js');
-const CHAPTER_RAW = import.meta.glob('./chapters/ch*.js', { query: '?raw', import: 'default' });
 
 const data = Object.values(DATA)[0] ?? {};
 const RAW = data.CHAPTERS ?? data.default?.CHAPTERS ?? data.default ?? {};
@@ -36,10 +35,15 @@ export async function chapterInfo(n) {
   return info;
 }
 
-/** The source text of chapter n (to see whom it calls for, ahead of time). */
+/** The source text of chapter n's script (to see whom it calls for, ahead of time). */
 export async function chapterRaw(n) {
-  const f = CHAPTER_RAW[chapterPath(n)];
-  return f ? f() : null;
+  const m = await chapterModule(n);
+  return m?.default ? String(m.default) : null;
+}
+
+/** The rigs a script's source calls for. */
+export function castOf(src) {
+  return [...new Set([...String(src ?? '').matchAll(/actor\(\s*["'`]([a-z_0-9]+)["'`]/g)].map((m) => m[1]))];
 }
 
 export function chapterInfoSync(n) {

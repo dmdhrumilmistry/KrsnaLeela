@@ -103,7 +103,8 @@ export class Stage {
       if (hearth && W.setFire) {
         W.setFire(hearth.place, true);
         const glow = this.env.sfx.make('hearthlight', new THREE.Vector3(hearth.x, hearth.y, hearth.z), { size: hearth.size ?? 1 });
-        const h = { kind, pos: p.clone(), on: true, stop: () => { if (h.on) { h.on = false; glow.stop(); W.setFire(hearth.place, false); } } };
+        hearth.lit = (hearth.lit ?? 0) + 1;
+        const h = { kind, pos: p.clone(), on: true, stop: () => { if (h.on) { h.on = false; hearth.lit--; glow.stop(); W.setFire(hearth.place, false); } } };
         this.fxList.add(h);
         return h;
       }

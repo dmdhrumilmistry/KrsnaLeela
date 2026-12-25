@@ -23,6 +23,12 @@ export default class Ch12 extends Leela {
     await this.say(mom, "Here - your lunch bag. Rice, yogurt, a sweet. Don't let Śrīdāmā steal it again!", 'smile');
     this.item('butter', 1);
     await this.say(k, 'Come on, come on! The calves are already bored!', 'happy');
+    // The calves of every house, out along the lane ahead of their boys.
+    for (let i = 0; i < 6; i++) {
+      const c = this.actor(i % 3 ? 'calf' : 'cow_brown', `front+${7 + i * 1.7},${(i % 3) * 0.9 - 0.6}`, { face: -1 });
+      this.go(c, `path_west+${5 + i * 1.5},${(i % 3) * 0.9 - 0.6}`);
+    }
+    await this.cam('front+3,0', 11, 0.01);
     await this.narrate("Out from every house come cowherd children - hundreds of them - each with a herd of calves, a lunch bag, a flute, a horn and a stick, all their mothers' ornaments jingling.");
     await this.walk_all([
       [k, 'path_west+2,0.4'],

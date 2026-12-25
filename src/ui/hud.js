@@ -23,7 +23,22 @@ export function rich(s) {
     .replace(/\[\/?(center|color[^\]]*|font_size[^\]]*|u|s)\]/g, '').replace(/\[url=([^\]]+)\]([^[]*)\[\/url\]/g, '<a href="$1" target="_blank" rel="noopener">$2</a>')
     .replace(/(https?:\/\/[^\s<]+)/g, (m, u, off, str) => (str.slice(Math.max(0, off - 6), off).includes('href=') ? m : `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>`));
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Whether the game is paused: time on screen stands still while it is. (Set by main.js.) */
+export const clock = { paused: () => false };
+/** After `ms` of unpaused time, call fn. Returns a function that cancels it. */
+export function after(ms, fn) {
+  let left = ms, last = performance.now(), id = 0, gone = false;
+  const step = () => {
+    const now = performance.now();
+    if (!clock.paused()) left -= now - last;
+    last = now;
+    if (gone) return;
+    if (left <= 0) fn(); else id = setTimeout(step, Math.min(left, 100));
+  };
+  id = setTimeout(step, Math.min(left, 100));
+  return () => { gone = true; clearTimeout(id); };
+}
+const sleep = (ms) => new Promise((r) => after(ms, r));
 const _p = new THREE.Vector3();
 
 // The fonts live in public/fonts; their address depends on where the game is served.
@@ -98,6 +113,8 @@ export class Hud {
     this.layer.appendChild(this.touch);
     this.fadeEl = h('div', 'fade');
     this.layer.appendChild(this.fadeEl);
+    this.busyEl = h('div', 'busy', `<span class="lotus">${icon('lotus')}</span><span class="t"></span>`);
+    this.layer.appendChild(this.busyEl);
     this.cardEl = null;
     this.waiting = null;   // resolver for the line on screen
     this.choosing = null;  // { resolve, opts, sel }
@@ -189,6 +206,12 @@ export class Hud {
     setTimeout(() => e.remove(), dur * 1000 + 100);
   }
 
+  /** A quiet note in the corner while something loads (null to clear). */
+  busy(text) {
+    this.busyEl.querySelector('.t').textContent = text ?? '';
+    this.busyEl.classList.toggle('show', !!text);
+  }
+
   // ------------------------------------------------------------ dialogue
   /**
    * A line on screen until it is read and dismissed. opts: style ('narrate',
@@ -214,18 +237,24 @@ export class Hud {
         plain.innerHTML = out;
       };
       const cps = 48 * (Game.settings.text_speed ?? 1);
-      let t0 = performance.now();
+      let typed = 0, last = performance.now();
       clearInterval(this.typing);
       this.dlg.classList.remove('done');
       const finish = () => { shown = total; render(); clearInterval(this.typing); this.typing = null; this.dlg.classList.add('done'); };
       if (Game.fast() || Game.settings.reduce_motion) finish();
-      else this.typing = setInterval(() => { shown = Math.min(total, Math.floor(((performance.now() - t0) / 1000) * cps)); render(); if (shown >= total) finish(); }, 30);
+      else render(); // the last line's words go at once, with its speaker's name
+      if (!this.dlg.classList.contains('done')) this.typing = setInterval(() => {
+        const now = performance.now();
+        if (!clock.paused()) typed += (now - last) / 1000;
+        last = now;
+        shown = Math.min(total, Math.floor(typed * cps)); render(); if (shown >= total) finish();
+      }, 30);
       this.finishTyping = () => { if (shown < total) { finish(); return true; } return false; };
-      const done = () => { this.waiting = null; clearTimeout(auto); resolve(); };
+      let cancel = null;
+      const done = () => { this.waiting = null; cancel?.(); resolve(); };
       this.waiting = done;
-      let auto = 0;
       const autoT = opts.wait ?? (Game.autoplay ? (Game.fast() ? 0.01 : 1.2 + text.length / 30) : Game.settings.auto ? 1.8 + text.length / 22 : 0);
-      if (autoT) auto = setTimeout(() => { finish(); done(); }, autoT * 1000);
+      if (autoT) cancel = after(autoT * 1000, () => { finish(); done(); });
       this.onLine?.(who, text);
     });
   }
@@ -277,7 +306,7 @@ export class Hud {
     return new Promise((resolve) => {
       this.choosing = { resolve, buttons, enabled, sel: enabled[0] ?? 0 };
       if (!this.coarse) this.markSel();
-      if (Game.autoplay) setTimeout(() => this.pickChoice(enabled.length ? enabled[Math.floor(Math.random() * enabled.length)] : 0), Game.fast() ? 10 : 1600);
+      if (Game.autoplay) after(Game.fast() ? 10 : 1600, () => this.pickChoice(enabled.length ? enabled[Math.floor(Math.random() * enabled.length)] : 0));
     });
   }
   markSel() { const c = this.choosing; if (!c) return; c.buttons.forEach((b, i) => b.classList.toggle('sel', i === c.sel)); }
@@ -318,7 +347,7 @@ export class Hud {
     await new Promise((resolve) => {
       const b = c.querySelector('.btn');
       b.onclick = (e) => { e.stopPropagation(); this.onChose?.(); resolve(); };
-      if (Game.autoplay) setTimeout(resolve, Game.fast() ? 10 : 2500);
+      if (Game.autoplay) after(Game.fast() ? 10 : 2500, resolve);
     });
     c.classList.remove('show');
     this.onCard?.(false);

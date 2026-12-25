@@ -251,3 +251,10 @@ a { color: var(--gold); }
   .card .ttl { font-size: 32px; }
   .card .body { max-height: 34vh; font-size: 15px; }
 }
+
+/* Loading the people of a scene: a lotus turning in the corner. */
+.busy { position: absolute; right: calc(22px + var(--safe-r, 0px)); bottom: calc(22px + var(--safe-b)); display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; background: #1c1226c8; border: 1px solid #ffd27a44; color: var(--cream); font-style: italic; font-size: 16px; opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 60; }
+.busy.show { opacity: 1; }
+.busy .lotus { width: 22px; height: 22px; display: inline-flex; animation: busyturn 3.2s linear infinite; color: var(--gold, #ffd27a); }
+.busy .lotus svg { width: 100%; height: 100%; }
+@keyframes busyturn { to { transform: rotate(360deg); } }

@@ -52,8 +52,8 @@ export function gable(k, x, y, z, w, d, rise, over = 0.7, tint = VC.thatch, ends
   }
   // The shaggy hanging edges and the ridge roll, modelled in Blender.
   if (tile === 'thatch') {
-    along(k, 'v_eave', -W, e0 + 0.02, D, W, D, { tint });
-    along(k, 'v_eave', W, e0 + 0.02, -D, -W, -D, { tint });
+    along(k, 'v_eave', x - W, e0 + 0.02, z + D, x + W, z + D, { tint });
+    along(k, 'v_eave', x + W, e0 + 0.02, z - D, x - W, z - D, { tint });
     along(k, 'v_ridge', -W - 0.1, top - 0.08, 0, W + 0.1, 0, { tint });
   }
   // Gable ends, up to the ridge (a triangle: a face with two corners at the top).
@@ -83,7 +83,8 @@ export function leanTo(k, x, y, z, w, d, fall, tint = VC.thatch, posts = 3, tile
     k.face(P(x0, y - fall, d / 2, _a), P(x1, y - fall, d / 2, _b), P(x1, y, -d / 2, _c), P(x0, y, -d / 2, _d), tile, tint, 0.68, 0.95);
     if (tile === 'thatch') k.face(P(x1, y - fall - 0.2, d / 2, _a), P(x0, y - fall - 0.2, d / 2, _b), P(x0, y - 0.2, -d / 2, _c), P(x1, y - 0.2, -d / 2, _d), 'straw', VC.thatchOld, 0.3, 0.5);
   }
-  if (tile === 'thatch') along(k, 'v_eave', -w / 2, y - fall + 0.02, d / 2, w / 2, d / 2, { tint });
+  // (at the lean-to's own front edge: x and z place it, as they place its faces)
+  if (tile === 'thatch') along(k, 'v_eave', x - w / 2, y - fall + 0.02, z + d / 2, x + w / 2, z + d / 2, { tint });
   k.solid(x, y - fall / 2 - 0.1, z, w, fall * 0.4 + 0.25, d, 'roof');
   const foot = 0.0;
   for (let i = 0; i < posts; i++) {

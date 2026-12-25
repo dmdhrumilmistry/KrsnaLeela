@@ -9,7 +9,7 @@
 // Mixamo-compatible humanoid GLB with the same clips works.
 
 import * as THREE from 'three';
-import { sleepPose } from './pain.js';
+import { sleepPose, handTo } from './pain.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -203,7 +203,7 @@ const WANT = {
   crouch: ['crouch'],
   look: ['look around', 'look_around'],
   talk: ['talk_gestures', 'talk with gestures', 'talk'],
-  sit: ['sit_idle', 'sit idle', 'sit'],
+  chair: ['sit_idle', 'sit idle (chair)', 'sit idle'],
   cry: ['cry', 'crying', 'sad'],
   bow: ['bow'],
   wave: ['wave', 'waving'],
@@ -215,17 +215,17 @@ const WANT = {
   point: ['point', 'pointing'],
   laugh: ['laugh', 'laughing'],
   crawl: ['crawl', 'crawling'],
-  carry: ['carry_idle', 'head_load_idle', 'carry', 'carrying'],
-  carry_walk: ['carry_walk', 'head_load_walk'],
+  carry: ['carry idle', 'carry_idle', 'head_load_idle', 'carrying'],
+  carry_walk: ['carry walk', 'carry_walk', 'head_load_walk'],
   lie: ['sleep', 'lie', 'lying', 'lie_down'],
   think: ['think', 'thinking'],
   throw: ['throw_two_hands', 'throw', 'throwing'],
   fight: ['fighting stance', 'fight_idle', 'fighting'],
   scared: ['scared', 'afraid', 'cower'],
-  hit: ['hit_front', 'knockdown'],
-  pick: ['pick_up'],
+  hit: ['hit from front', 'hit_front', 'knockdown'],
+  pick: ['pick up (ground)', 'pick_up', 'pick up'],
   punch: ['punch', 'punch_combo'],
-  kick: ['kick_front', 'kick_roundhouse'],
+  kick: ['front kick', 'kick_front', 'kick_roundhouse'],
   hug: ['hug'],
   flute: ['flute'],
   churn: ['churn'],
@@ -236,12 +236,18 @@ const WANT = {
 // limb is aimed with D(right, up, forward) in the figure's own frame.
 const HELD = {
   flute: (c, D, t) => {
-    const b = 0.02 * Math.sin(t * 1.7);
-    c.aim('LeftArm', 'LeftForeArm', D(0.12, -0.42, 0.9));
-    c.aim('LeftForeArm', 'LeftHand', D(0.92, 0.36 + b, 0.18));
-    c.aim('RightArm', 'RightForeArm', D(0.62, -0.5, 0.55));
-    c.aim('RightForeArm', 'RightHand', D(0.3, 0.72 + b, 0.55));
-    c.turn('Head', D(0, 0, 1), -0.14); c.turn('Neck', D(0, 1, 0), 0.12);
+    // The flute at His lips, running out to His right and a little down; the
+    // left hand near the mouth hole, the right further out, fingers on the holes.
+    const B = c.bones, h = c.height * c.ws, b = 0.006 * h * Math.sin(t * 1.7);
+    if (!B.Head) return;
+    const lips = _hp.setFromMatrixPosition(B.Head.matrixWorld).addScaledVector(D(0, 1, 0), 0.008 * h + b).addScaledVector(D(0, 0, 1), 0.062 * h);
+    const dir = D(0.93, -0.24, 0.27), L = 0.3 * h, under = D(0, -1, 0.35);
+    c.fluteAt = { lips: lips.clone(), dir: dir.clone(), len: L, w: c._w };
+    handTo(B, 'Left', _hl.copy(lips).addScaledVector(dir, 0.2 * L).addScaledVector(under, 0.022 * h), D, c._w);
+    handTo(B, 'Right', _hl.copy(lips).addScaledVector(dir, 0.5 * L).addScaledVector(under, 0.022 * h), D, c._w);
+    c.act.palm('Left', D(0.25, 0.55, 0.8), D(0.3, 0.2, -1), c._w, { curl: 0.55 });
+    c.act.palm('Right', D(-0.1, 0.5, 0.85), D(-0.3, 0.2, -1), c._w, { curl: 0.55 });
+    c.turn('Head', D(0, 0, 1), -0.16); c.turn('Neck', D(0, 1, 0), 0.1);
     c.turn('Spine1', D(0, 0, 1), -0.05 + 0.03 * Math.sin(t * 0.9));
   },
   lift: (c, D, t) => {
@@ -263,7 +269,20 @@ const HELD = {
   },
   pray: (c, D) => { c.namaste(D); c.turn('Head', D(1, 0, 0), 0.12); },
   bow: (c, D) => { c.namaste(D); c.turn('Spine', D(1, 0, 0), 0.32); c.turn('Spine1', D(1, 0, 0), 0.22); c.turn('Head', D(1, 0, 0), 0.2); },
-  kneel: (c, D) => { c.namaste(D); c.crouch = 1; c.turn('Spine1', D(1, 0, 0), 0.15); },
+  kneel: (c, D, t) => {
+    // Upright on both knees, the shins along the ground behind, hands on the thighs.
+    const B = c.bones, h = c.height * c.ws;
+    if (!B.Hips || !B.LeftUpLeg || !B.LeftLeg) return;
+    const thigh = _hp.setFromMatrixPosition(B.LeftUpLeg.matrixWorld).distanceTo(_hl.setFromMatrixPosition(B.LeftLeg.matrixWorld));
+    c.seatHips(thigh + 0.035 * h + 0.004 * h * Math.sin(t * 1.3));
+    c.aim('LeftUpLeg', 'LeftLeg', D(-0.08, -1, 0.04)); c.aim('RightUpLeg', 'RightLeg', D(0.08, -1, 0.04));
+    c.aim('LeftLeg', 'LeftFoot', D(-0.02, -0.1, -1)); c.aim('RightLeg', 'RightFoot', D(0.02, -0.1, -1));
+    c.aim('LeftFoot', 'LeftToeBase', D(0, -0.3, -1)); c.aim('RightFoot', 'RightToeBase', D(0, -0.3, -1));
+    c.aim('LeftArm', 'LeftForeArm', D(-0.16, -0.95, 0.22)); c.aim('LeftForeArm', 'LeftHand', D(0.05, -0.55, 0.85));
+    c.aim('RightArm', 'RightForeArm', D(0.16, -0.95, 0.22)); c.aim('RightForeArm', 'RightHand', D(-0.05, -0.55, 0.85));
+    c.turn('Spine1', D(1, 0, 0), 0.08);
+    c.sitting = true;
+  },
   wave: (c, D, t) => {
     c.aim('RightArm', 'RightForeArm', D(0.75, 0.6, 0.15));
     c.aim('RightForeArm', 'RightHand', D(0.25 * Math.sin(t * 7), 1, 0.1));
@@ -340,22 +359,37 @@ const HELD = {
     c.namaste(D, 0.6);
   },
   crawl: (c, D, t) => {
-    const s = Math.sin(t * 4);
-    c.aim('LeftArm', 'LeftForeArm', D(-0.15, -0.6, 0.75 + 0.2 * s)); c.aim('LeftForeArm', 'LeftHand', D(0, -1, 0.15));
-    c.aim('RightArm', 'RightForeArm', D(0.15, -0.6, 0.75 - 0.2 * s)); c.aim('RightForeArm', 'RightHand', D(0, -1, 0.15));
-    c.aim('LeftUpLeg', 'LeftLeg', D(-0.1, -0.9, 0.35 - 0.15 * s)); c.aim('LeftLeg', 'LeftFoot', D(0, 0.1, -1));
-    c.aim('RightUpLeg', 'RightLeg', D(0.1, -0.9, 0.35 + 0.15 * s)); c.aim('RightLeg', 'RightFoot', D(0, 0.1, -1));
-    c.turn('Head', D(1, 0, 0), -0.7);
+    // On hands and knees: the body tipped forward, the face up.
+    const B = c.bones, h = c.height * c.ws, go = c.crawling ? 1 : 0.15, s = Math.sin(t * 5.5) * go;
+    if (!B.Hips || !B.LeftUpLeg || !B.LeftLeg) return;
+    turnWorld(B.Hips, _qh.setFromAxisAngle(D(1, 0, 0), 1.25 * c._w));
+    const thigh = _hp.setFromMatrixPosition(B.LeftUpLeg.matrixWorld).distanceTo(_hl.setFromMatrixPosition(B.LeftLeg.matrixWorld));
+    c.seatHips(thigh * 0.98 + 0.03 * h);
+    c.aim('LeftArm', 'LeftForeArm', D(-0.12, -1, 0.12 + 0.3 * s)); c.aim('LeftForeArm', 'LeftHand', D(-0.02, -1, 0.1 + 0.2 * s));
+    c.aim('RightArm', 'RightForeArm', D(0.12, -1, 0.12 - 0.3 * s)); c.aim('RightForeArm', 'RightHand', D(0.02, -1, 0.1 - 0.2 * s));
+    c.aim('LeftUpLeg', 'LeftLeg', D(-0.1, -1, 0.05 - 0.3 * s)); c.aim('LeftLeg', 'LeftFoot', D(0, -0.12, -1));
+    c.aim('RightUpLeg', 'RightLeg', D(0.1, -1, 0.05 + 0.3 * s)); c.aim('RightLeg', 'RightFoot', D(0, -0.12, -1));
+    c.turn('Neck', D(1, 0, 0), -0.45); c.turn('Head', D(1, 0, 0), -0.5);
+    c.sitting = true;
   },
-  sit: (c, D) => {
-    c.aim('LeftUpLeg', 'LeftLeg', D(-0.2, 0, 1)); c.aim('RightUpLeg', 'RightLeg', D(0.2, 0, 1));
-    c.aim('LeftLeg', 'LeftFoot', D(0.2, -0.6, -0.6)); c.aim('RightLeg', 'RightFoot', D(-0.2, -0.6, -0.6));
-    c.aim('LeftArm', 'LeftForeArm', D(-0.15, -0.9, 0.3)); c.aim('RightArm', 'RightForeArm', D(0.15, -0.9, 0.3));
+  sit: (c, D, t) => {
+    // Cross-legged on the ground, as Vraja sits: the knees out, the shins
+    // crossed in front, the hands resting on the knees.
+    const h = c.height * c.ws;
+    c.seatHips(0.088 * h + 0.003 * h * Math.sin(t * 1.3));
+    c.aim('LeftUpLeg', 'LeftLeg', D(-0.66, -0.1, 0.74)); c.aim('RightUpLeg', 'RightLeg', D(0.66, -0.08, 0.74));
+    c.aim('LeftLeg', 'LeftFoot', D(0.9, -0.12, -0.3)); c.aim('RightLeg', 'RightFoot', D(-0.92, -0.04, -0.12));
+    c.aim('LeftFoot', 'LeftToeBase', D(0.55, -0.35, 0.6)); c.aim('RightFoot', 'RightToeBase', D(-0.55, -0.3, 0.6));
+    c.aim('LeftArm', 'LeftForeArm', D(-0.28, -0.88, 0.38)); c.aim('LeftForeArm', 'LeftHand', D(-0.3, -0.42, 0.86));
+    c.aim('RightArm', 'RightForeArm', D(0.28, -0.88, 0.38)); c.aim('RightForeArm', 'RightHand', D(0.3, -0.42, 0.86));
+    c.turn('Spine', D(1, 0, 0), 0.06);
     c.sitting = true;
   },
 };
+// Held poses of the legs only: the hands may still talk.
+const SEATED = new Set(['sit', 'kneel']);
 // Synonyms the scripts use.
-const ALIAS = { namaste: 'pray', bow_down: 'bow', sleep: 'lie', look_around: 'look', talk: 'talk', defeated: 'lie', graze: 'idle', attack: 'fight', roar: 'fight', dance_on: 'dance', rear: 'cheer', charge: 'run' };
+const ALIAS = { namaste: 'pray', bow_down: 'bow', sleep: 'lie', look_around: 'look', talk: 'talk', defeated: 'lie', graze: 'idle', attack: ['punch', 'fight'], roar: 'fight', dance_on: 'dance', rear: 'cheer', charge: 'run' };
 export const STATES = new Set([...Object.keys(HELD), 'idle', 'walk', 'run', 'talk', 'look', 'lie', 'sleep', 'swim']);
 
 /** A dressed, animated character. */
@@ -441,11 +475,11 @@ export class Character {
 
   /** Which clip, if any, plays a story state; else whether one is made by hand. */
   clipFor(state) {
-    const s = ALIAS[state] ?? state;
-    if (this.actions[s]) return s;
+    // An alias may name several, the first this rig has.
+    for (const s of [].concat(ALIAS[state] ?? state)) if (this.actions[s]) return s;
     return null;
   }
-  hasHeld(state) { return !!HELD[ALIAS[state] ?? state]; }
+  hasHeld(state) { return [].concat(ALIAS[state] ?? state).some((s) => HELD[s]); }
 
   /** Blend clip weights toward targets. */
   setWeights(targets, dt, rate = 8) {
@@ -463,7 +497,17 @@ export class Character {
     const w = this._w; this._w *= k;
     this.aim('LeftArm', 'LeftForeArm', D(-0.26, -0.9, 0.36)); this.aim('LeftForeArm', 'LeftHand', D(0.86, 0.3, 0.46));
     this.aim('RightArm', 'RightForeArm', D(0.26, -0.9, 0.36)); this.aim('RightForeArm', 'RightHand', D(-0.86, 0.3, 0.46));
+    this.act.palm('Left', D(0.02, 1, 0.16), D(1, 0, 0), this._w, { curl: 0 });
+    this.act.palm('Right', D(-0.02, 1, 0.16), D(-1, 0, 0), this._w, { curl: 0 });
     this._w = w;
+  }
+
+  /** Bring the hips down (or up) to `y` metres over the feet, by the held pose's weight. */
+  seatHips(y) {
+    const H = this.bones.Hips;
+    if (!H) return;
+    const y0 = this.root.matrixWorld.elements[13], hy = H.matrixWorld.elements[13];
+    shift(H, _v2.set(0, (y0 + y - hy) * this._w, 0));
   }
 
   /** Procedural pose layers applied after the clips. */
@@ -472,9 +516,10 @@ export class Character {
     const fwd = ctx.fwd, up = ctx.up ?? _up, right = ctx.right;
     const D = (x, y, z) => new THREE.Vector3().addScaledVector(right, x).addScaledVector(up, y).addScaledVector(fwd, z).normalize();
     if (ctx.asleep) { sleepPose(this, D, ctx.asleep.side ?? 0, ctx.time, ctx.asleep.holds); return; }
-    this.crouch = 0; this.bob = 0; this.sitting = false;
+    this.crouch = 0; this.bob = 0; this.sitting = false; this.fluteAt = null;
     // The held pose of the story, faded in and out.
-    const want = this.held && HELD[ALIAS[this.held] ?? this.held] && !this.clipFor(this.held) ? ALIAS[this.held] ?? this.held : null;
+    const heldAs = this.held && [].concat(ALIAS[this.held] ?? this.held).find((s) => HELD[s]);
+    const want = heldAs && !this.clipFor(this.held) ? heldAs : null;
     if (want && !(want in this.heldW)) this.heldW[want] = 0;
     for (const k of Object.keys(this.heldW)) {
       const w = (this.heldW[k] = damp(this.heldW[k], k === want ? 1 : 0, 6, dt));
@@ -504,7 +549,7 @@ export class Character {
     if (P.hold > 0.01) {
       aimBone(B.LeftArm, B.LeftForeArm, D(-0.42, 1, 0.10), P.hold); aimBone(B.RightArm, B.RightForeArm, D(0.42, 1, 0.10), P.hold);
       aimBone(B.LeftForeArm, B.LeftHand, D(0.02, 1, 0.04), P.hold); aimBone(B.RightForeArm, B.RightHand, D(-0.02, 1, 0.04), P.hold);
-    } else if (!Object.keys(this.heldW).length) this.act.hands(aimBone, D);
+    } else if (Object.keys(this.heldW).every((k) => SEATED.has(k))) this.act.hands(aimBone, D);
     if (P.tread > 0.01) {
       const t = ctx.time * 3.4, a = Math.sin(t), b = Math.cos(t), L = Math.sin(t * 1.25), M = Math.cos(t * 1.25);
       aimBone(B.LeftArm, B.LeftForeArm, D(-0.75, -0.35 + 0.08 * b, 0.45 + 0.25 * a), P.tread);
@@ -548,6 +593,7 @@ export class Character {
   update(dt, ctx) {
     const scale = this.root.scale.x, near = this.lodLevel <= 0;
     this.dt = dt;
+    this.ws = scale * (this.root.parent ? this.root.parent.matrixWorld.elements[0] ** 2 + this.root.parent.matrixWorld.elements[1] ** 2 + this.root.parent.matrixWorld.elements[2] ** 2 : 1) ** 0.5;
     this.body.weigh(dt, this.root.position, this.root.rotation.y, scale, ctx.lean ?? ctx.planted ?? 0);
     for (const k of this.clipPose) { k.b.quaternion.copy(k.q); k.b.position.copy(k.p); }
     this.mixer.update(dt);
@@ -568,4 +614,4 @@ export class Character {
 }
 
 const _up = new THREE.Vector3(0, 1, 0);
-const _v2 = new THREE.Vector3(), _qh = new THREE.Quaternion();
+const _v2 = new THREE.Vector3(), _qh = new THREE.Quaternion(), _hp = new THREE.Vector3(), _hl = new THREE.Vector3();

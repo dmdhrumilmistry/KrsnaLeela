@@ -14,7 +14,7 @@ export default class Ch09 extends Leela {
     const y = this.actor('yasoda', 'churn', { state: 'churn', face: -1 });
     const k = this.actor('krsna_baby', 'door+0.6,0.4', { state: 'sleep' });
     const g1 = this.actor('gopi_a', 'neighbour', { state: 'carry' });
-    const p = this.me('path_east');
+    const p = this.me('courtyard+1.5,1.8');
     await this.cam(y, 7.0, 0.01);
     await this.narrate('Before sunrise, while the maidservants are busy elsewhere, Mother Yaśodā churns the yogurt herself - and as she churns, she sings about everything her little boy did yesterday.');
     await this.say(y, '♪ …and then He tipped the whole pot over the calf, and laughed, and said the calf did it… ♪', 'bliss');

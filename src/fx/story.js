@@ -257,10 +257,11 @@ const MAKERS = {
   },
   glow: {
     start(F, h) {
-      const c = colorOf(h.opts.color, 0xffe2a0);
-      h.halo = halo(F, h, (h.opts.radius ?? 1.2) * 3, c, 0.55);
-      h.halo.position.copy(h.pos).y += h.opts.height ?? 1;
-      const l = F.light(c, 2.5, 6, 2);
+      const c = colorOf(h.opts.color, 0xffe2a0), r = h.opts.radius ?? 1.2;
+      // A wide glow (radius over 4) is a soft light filling a place, its halo kept small and high.
+      h.halo = halo(F, h, (r > 4 ? 4.5 : r * 3), c, r > 4 ? 0.25 : 0.55);
+      h.halo.position.copy(h.pos).y += h.opts.height ?? (r > 4 ? 3.2 : 1);
+      const l = F.light(c, r > 4 ? (h.opts.amount ?? 6) : 2.5, (r > 4 ? r * 3.5 : 6), r > 4 ? 1.1 : 2);
       l.position.copy(h.halo.position);
       h.objs.push(l);
       h.l = l;
