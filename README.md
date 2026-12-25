@@ -124,6 +124,24 @@ secrets, the Release workflow still builds, but the APK is debug-signed with
 a throwaway key, and the run shows a warning. Pull-request builds sign with a
 throwaway key made on the spot, so the signing path is tested on every PR.
 
+### Google Play Store
+
+Every release also attaches `KrsnaLeela-android.aab`, an Android App Bundle
+signed with the same release key, ready to upload to the Play Console:
+
+1. In the [Play Console](https://play.google.com/console), create the app with
+   the package name `org.krsnaleela.game`.
+2. Under **App integrity** (app signing), keep **Play App Signing**
+   on (Google holds the key that signs what players download). Your release
+   key becomes the **upload key**: Play registers it with the first bundle
+   you upload.
+3. Upload `KrsnaLeela-android.aab` to a testing track or to production. Each
+   release has a higher version code (0.2.0 is 200, 0.2.1 is 201, 1.0.0 is
+   10000), as Play requires.
+
+The store listing (screenshots, description, content rating and privacy
+form) is filled in once in the Play Console. The game collects no data.
+
 ## About the text
 
 The story follows Śrīmad-Bhāgavatam Canto 10. Every summary, line of

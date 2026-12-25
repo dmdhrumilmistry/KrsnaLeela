@@ -59,4 +59,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
       # Throwaway key: this only checks that the app builds.
-      - run: tools/android_apk.sh 0.0.1 out/KrsnaLeela-android-check.apk
+      - run: tools/android_apk.sh 0.0.1 out/KrsnaLeela-android-check.apk out/KrsnaLeela-android-check.aab

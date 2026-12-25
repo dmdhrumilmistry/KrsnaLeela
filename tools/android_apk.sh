@@ -6,12 +6,17 @@
 # one. RELEASE_KEY_ALIAS defaults to "krsnaleela". Without them a throwaway key
 # is made and the APK can't update an installed copy.
 #
+# With a third argument it also builds an Android App Bundle (.aab) for the
+# Google Play Store, signed with the same key (use it as Play's upload key).
+#
 # Needs: Node, JDK 21, ANDROID_HOME with build-tools. Run `npm run build` first.
-# usage: tools/android_apk.sh <version, e.g. 0.2.0> <out.apk>
+# usage: tools/android_apk.sh <version, e.g. 0.2.0> <out.apk> [out.aab]
 set -euo pipefail
 ver="${1#v}"
 mkdir -p "$(dirname "$2")"
 out="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+aab=""
+if [ -n "${3:-}" ]; then mkdir -p "$(dirname "$3")"; aab="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"; fi
 test -f dist/index.html || { echo "dist/ is missing: run npm run build first" >&2; exit 1; }
 
 # versionCode from the version: 0.2.0 -> 200 (the Godot builds used 1-3).
@@ -91,13 +96,26 @@ public class MainActivity extends BridgeActivity {
 }
 JAVA
 
-(cd android && ./gradlew --no-daemon -q assembleRelease)
+tasks=(assembleRelease); [ -n "$aab" ] && tasks+=(bundleRelease)
+(cd android && ./gradlew --no-daemon -q "${tasks[@]}")
 unsigned="android/app/build/outputs/apk/release/app-release-unsigned.apk"
 test -s "$unsigned"
 bt="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
 "${bt}zipalign" -f -p 4 "$unsigned" "$work/aligned.apk"
-"${bt}apksigner" sign --ks "$ks" --ks-key-alias "$alias" --ks-pass env:KS_PASS --key-pass env:KS_PASS --out "$out" "$work/aligned.apk"
+"${bt}apksigner" sign --ks "$ks" --ks-key-alias "$alias" --ks-pass env:KS_PASS --key-pass env:KS_PASS --v4-signing-enabled false --out "$out" "$work/aligned.apk"
 "${bt}apksigner" verify --print-certs "$out" | grep -E 'certificate (DN|SHA-256 digest):' | sort -u
-rm -rf "$work"
 echo "APK $out (version $ver, code $code)"
 ls -la "$out"
+
+if [ -n "$aab" ]; then
+  # An app bundle is signed like a jar. Google Play re-signs what it delivers
+  # with the app signing key; this key is the upload key.
+  bundle="android/app/build/outputs/bundle/release/app-release.aab"
+  test -s "$bundle"
+  jarsigner -keystore "$ks" -storepass:env KS_PASS -keypass:env KS_PASS \
+    -sigalg SHA256withRSA -digestalg SHA-256 -signedjar "$aab" "$bundle" "$alias" >/dev/null
+  jarsigner -verify "$aab" | tail -1
+  echo "AAB $aab (version $ver, code $code)"
+  ls -la "$aab"
+fi
+rm -rf "$work"
