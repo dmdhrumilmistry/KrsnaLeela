@@ -461,9 +461,10 @@ def cheek_line(L, x):
     return L[2] + 0.002 + 0.95 * np.clip(x - 0.030, 0, 0.1)
 
 
-def beard(f, count=1700, length=0.013, chin=320, long=0.042, point=0.5):
+def beard(f, count=1700, length=0.013, chin=320, long=0.042, point=0.5, wide=1.0):
     """A full beard kept short: single hairs that thin out up the cheek and run
-    into the sideburns, and longer locks under the chin."""
+    into the sideburns, and longer locks under the chin. `wide` widens the
+    cards, for a white beard that must read from afar with fewer of them."""
     B = f.body
     L = B.rel(B.lips)
     e = B.rel(B.ear[1])
@@ -480,9 +481,9 @@ def beard(f, count=1700, length=0.013, chin=320, long=0.042, point=0.5):
         return np.maximum(k, burn)
     P, N, _ = f.groom.roots(count, region)
     low = smooth(-0.045, -0.095, B.rel(P)[:, 2])
-    grow(f, P, N, jaw_flow(B, 0.2), length * (0.8 + 0.6 * low), 0.0075, WHISK, segs=2, lift=0.22, gravity=0.1, gap=0.0010, layer=0.0030, jitter=0.20, tuck=0.0006, taper=0.0, center=B.h(0, 0.05, -0.05))
+    grow(f, P, N, jaw_flow(B, 0.2), length * (0.8 + 0.6 * low), 0.0075 * wide, WHISK, segs=2, lift=0.22, gravity=0.1, gap=0.0010, layer=0.0030, jitter=0.20, tuck=0.0006, taper=0.0, center=B.h(0, 0.05, -0.05))
     P, N, _ = f.groom.roots(chin, lambda P, N: region(P, N) * smooth(-0.078, -0.092, B.rel(P)[:, 2]) * (B.rel(P)[:, 1] < 0.035))
-    grow(f, P, N, jaw_flow(B, point), long, 0.0075, HAIR, segs=5, lift=0.22, gravity=0.35, gap=0.002, layer=0.007, strips=8, pick=BREAK + THIN, clump=(34, 0.7), jitter=0.05, center=B.h(0, 0.05, -0.05), tuck=0.001, taper=0.4)
+    grow(f, P, N, jaw_flow(B, point), long, 0.0075 * wide, HAIR, segs=5, lift=0.22, gravity=0.35, gap=0.002, layer=0.007, strips=8, pick=BREAK + THIN, clump=(34, 0.7), jitter=0.05, center=B.h(0, 0.05, -0.05), tuck=0.001, taper=0.4)
     chin_hair(f, a)
     f.beard_range = (a, f.groom.n) if f.beard_range is None else (f.beard_range[0], f.groom.n)
 

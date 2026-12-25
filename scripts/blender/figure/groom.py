@@ -120,7 +120,10 @@ class Groom:
         self.V, self.UV, self.N, self.F, self.W, self.n = [], [], [], [], [], 0
 
     def roots(self, count, region, tris=None):
-        """Points scattered on the skin with probability region(P, N)."""
+        """Points scattered on the skin with probability region(P, N). A figure
+        with `density` below 1 (the minor cast, to keep its file small) has
+        fewer of them, and grow() makes each a little wider to cover the same."""
+        count = max(1, int(round(count * getattr(self, 'density', 1.0))))
         B = self.B
         T = B.tris['Skin'] if tris is None else tris
         c = B.V[T].mean(1)
@@ -141,6 +144,7 @@ class Groom:
         pick: the columns of the sheet to wear. clump=(count, strength): draw them
         together along that many guides. wave=(size, length): a swing they share
         with their neighbours."""
+        width = width * getattr(self, 'density', 1.0) ** -0.5
         rng = self.rng
         k = len(P)
         L = np.broadcast_to(length, k) * rng.uniform(0.82, 1.15, k)

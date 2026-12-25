@@ -44,6 +44,9 @@ def frame_of(n, up=(0, 0, 1)):
 class Smith:
     def __init__(self):
         self.pieces = []
+        # Pieces made while a group is set become a mesh of that name (the
+        # flute, which the game hides when it puts one in his hands).
+        self.group = None
 
     def add(self, V, F, bone, color=GOLD, flat=False, W=None):
         V, F = np.asarray(V, float), np.asarray(F, int)
@@ -53,7 +56,7 @@ class Smith:
             c = np.c_[c, np.full(len(c), m)]
         if flat:       # facets keep their own corners
             V, c, F = V[F].reshape(-1, 3), c[F].reshape(-1, 4), np.arange(F.size).reshape(-1, 3)
-        self.pieces.append(dict(V=V, F=F, C=c, bone=bone, N=vertex_normals(V, F), W=W))
+        self.pieces.append(dict(V=V, F=F, C=c, bone=bone, N=vertex_normals(V, F), W=W, group=self.group))
 
     # -- primitives ----------------------------------------------------------------
     def sweep(self, path, profile, bone, normals=None, closed=True, color=GOLD, W=None):
@@ -234,11 +237,16 @@ class Smith:
             big = every and i % every == every // 2
             self.ball(p, r * (1.45 if big else 1), bone, alt if big and alt is not None else color, rings=4 if big else 3, segs=6, W=w)
 
-    def mesh(self, bone_names):
-        """Everything as one mesh with its weights."""
+    def groups(self):
+        return sorted({p.get('group') for p in self.pieces}, key=lambda g: g or '')
+
+    def mesh(self, bone_names, group=None):
+        """Everything (of one group) as one mesh with its weights."""
         V, F, C, N, W, o = [], [], [], [], [], 0
         bi = {b: i for i, b in enumerate(bone_names)}
         for p in self.pieces:
+            if p.get('group') != group:
+                continue
             V.append(p['V']); F.append(p['F'] + o); C.append(p['C']); N.append(p['N'])
             if p['W'] is not None:
                 W.append(np.asarray(p['W']))

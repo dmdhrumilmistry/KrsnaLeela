@@ -72,6 +72,7 @@ class Figure:
         self.sheets = []
         self.smith = Smith()
         self.groom = Groom(self.body)
+        self.groom.density = role.get('hair_density', 1.0)
         self.hk = role.get('hair_size', 1024) // 1024
         self.hair_sheet = np.zeros((1024 * self.hk, 1024 * self.hk, 4))
         self.atlas = Atlas(role.get('atlas', 1024))
@@ -454,15 +455,23 @@ class Figure:
             meshes.append(self.cloth_mesh())
             mats['cloth'] = self.material('Cloth', *self.atlas.images('cloth'))
         if self.smith.pieces:
-            g = self.smith.mesh(nb)
-            g.update(mat='gold', name='Gold')
             mats['gold'] = self.material('Gold', vcol=True, rough=0.26, metal=1.0)
-            meshes.append(g)
+            for grp in self.smith.groups():
+                g = self.smith.mesh(nb, grp)
+                g.update(mat='gold', name=grp or 'Gold')
+                meshes.append(g)
         self.lash_cards()
         h = self.groom.mesh()
         for a, b, bind in self.loose_hair:
             h['W'][a:b] = bind(h['V'][a:b], h['W'][a:b])
-        im = make_image('hair_color', np.dstack([to_srgb(self.hair_sheet[..., :3]), self.hair_sheet[..., 3]]))
+        # The game cuts hair at alpha 0.4: thin locks and whiskers drawn fainter
+        # than that would not be seen at all, so they are made bolder here.
+        S = self.hair_sheet.copy()
+        k = self.hk * 256
+        g_hair, g_whisk = self.role.get('hair_gain', (1.3, 1.9))
+        S[k:, :, 3] = np.clip(S[k:, :, 3] * g_hair, 0, 1)
+        S[:k, :k, 3] = np.clip(S[:k, :k, 3] * g_whisk, 0, 1)
+        im = make_image('hair_color', np.dstack([to_srgb(S[..., :3]), S[..., 3]]))
         mats['hair'] = self.material('Hair', im, alpha=True, rough=0.55)
         h.update(mat='hair', name='Hair')
         if self.hair_shapes is not None:
@@ -969,8 +978,8 @@ def smooth_(a, b, x):
 
 
 def main(name, rig, out):
-    import cast
-    role = cast.ROLES[name]
+    import vraja
+    role = vraja.ROLES[name]
     f = Figure(name, rig, role)
     f.log('dressing')
     role['dress'](f)
