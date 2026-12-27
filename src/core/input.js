@@ -5,6 +5,8 @@
 // Touch stick: px of travel for a full jog, the dead zone, how far past the
 // ring (in stick lengths) is a run, and how far before the centre follows.
 export const STICK = 46;
+import { TOUCH, onGame } from './touch.js';
+
 const STICK_DEAD = 0.12, RUN = 1.4, DRAG = 1.8;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -49,7 +51,7 @@ export class Input {
 
   /** Capture the mouse for camera look; call from a click handler. */
   lockMouse() {
-    if (this.locked || matchMedia('(pointer: coarse)').matches) return;
+    if (this.locked || TOUCH.on) return;
     try {
       const r = this.canvas.requestPointerLock?.();
       r?.catch?.(() => {});
@@ -122,12 +124,19 @@ export class Input {
     });
     canvas.addEventListener('wheel', (e) => { this.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
 
-    // Touch.
+    // Touch. Listened for on the whole window, not only the canvas, so that a
+    // layer lying over the picture (a fading card, a caption's box, a hint)
+    // cannot swallow the thumbs; touches on real controls are theirs.
+    // (Window listeners must say passive: false, or the browser takes them as passive.)
     const opts = { passive: false };
-    canvas.addEventListener('touchstart', (e) => this.onTouch(e, 'start'), opts);
-    canvas.addEventListener('touchmove', (e) => this.onTouch(e, 'move'), opts);
-    canvas.addEventListener('touchend', (e) => this.onTouch(e, 'end'), opts);
-    canvas.addEventListener('touchcancel', (e) => this.onTouch(e, 'end'), opts);
+    const mine = (e) => e.target === canvas || onGame(e.target);
+    const on = (type, phase) => addEventListener(type, (e) => {
+      if (phase === 'start' ? mine(e) : this.ownsTouch(e)) this.onTouch(e, phase);
+    }, opts);
+    on('touchstart', 'start');
+    on('touchmove', 'move');
+    on('touchend', 'end');
+    on('touchcancel', 'end');
     addEventListener('gamepadconnected', () => { this.pad = true; });
   }
 
@@ -152,6 +161,13 @@ export class Input {
     el.addEventListener('touchcancel', up, { passive: false });
     el.addEventListener('mousedown', down);
     el.addEventListener('mouseup', up);
+  }
+
+  /** Is any finger of this touch event one the stick or the look pad holds? */
+  ownsTouch(e) {
+    const s = this.touch.stick, l = this.touch.look;
+    for (const t of e.changedTouches) if ((s && s.id === t.identifier) || (l && l.id === t.identifier && !l.through)) return true;
+    return false;
   }
 
   /** Let go of every latched touch button (the stick was let go of). */
@@ -184,7 +200,7 @@ export class Input {
         if (!through && !this.touch.stick && t.clientX < W * 0.45 && t.clientY > H * 0.35) {
           this.touch.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY, run: false };
         } else if (!this.touch.look) {
-          this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY, t: e.timeStamp };
+          this.touch.look = { id: t.identifier, x: t.clientX, y: t.clientY, t: e.timeStamp, through };
         }
       } else if (phase === 'move') {
         const s = this.touch.stick;

@@ -43,7 +43,8 @@ const mod = (name) => WORLD_MODS[`./world/${name}.js`]?.();
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
 const params = new URLSearchParams(location.search);
-const coarse = matchMedia('(pointer: coarse)').matches;
+import { TOUCH, whenTouch } from './core/touch.js';
+const coarse = TOUCH.on; // the phone's settings (quality): what the device says at the start
 
 // ------------------------------------------------------------------ quality
 const QUALITY = {
@@ -181,7 +182,8 @@ async function boot() {
   g.input.sens = Game.settings.look ?? 1;
   g.input.invertY = !!Game.settings.invert;
   g.input.onUnlock = () => { if (g.playing && !g.paused && g.director?.controlOn) setPaused(true); };
-  if (coarse) hud.buildTouch(g.input);
+  // The touch controls: made at once on a touch device, or at the first touch (TOUCH in core/touch.js).
+  whenTouch(() => hud.buildTouch(g.input));
   hud.textSpeed = Game.settings.text_speed ?? 1;
 
   const motor = (g.motor = new Motor({ height: 1.42 }));
@@ -736,7 +738,7 @@ function render(dt) {
   post.render(scene, camera);
 
   hud.project(camera, D.controlOn ? m.pos : null);
-  if (coarse) { hud.touch.style.display = D.controlOn && !g.paused && !D.overlayGame ? '' : 'none'; hud.updateTouch(m); }
+  if (hud.tb) { hud.touch.style.display = D.controlOn && !g.paused && !D.overlayGame ? '' : 'none'; hud.updateTouch(m); }
   if (hud.bigMapOn && !D.controlOn) hud.bigMap(false); // the story takes over: the map is put away
   if (D.controlOn) {
     mapT -= dt;
