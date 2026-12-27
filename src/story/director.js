@@ -437,6 +437,9 @@ export class Director {
     // brought its own music.
     const overlay = !(mods?.WORLD_GAMES ?? ['gather', 'herd', 'dodge', 'sneak', 'seek']).includes(name);
     if (overlay && this.controlOn) this.control(false);
+    // A world game's layer lets the picture take the thumbs (the stick and the
+    // look pad); only its own buttons and prompt take taps.
+    layer.classList.toggle('world', !overlay);
     this.overlayGame = overlay;
     const piece = this.audio?.current?.name ?? '';
     let r;

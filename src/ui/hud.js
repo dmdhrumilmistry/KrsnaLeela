@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { icon } from './icons.js';
 import { Game, AFFINITIES, ITEMS } from '../story/state.js';
 import { STICK } from '../core/input.js';
+import { TOUCH } from '../core/touch.js';
 
 export const h = (tag, cls = '', html = '') => {
   const e = document.createElement(tag);
@@ -55,7 +56,7 @@ const _p = new THREE.Vector3();
 export class Hud {
   constructor(root) {
     this.root = root;
-    this.coarse = matchMedia('(pointer: coarse)').matches;
+    this.coarse = TOUCH.on;
     this.layer = h('div', 'layer');
     root.appendChild(this.layer);
     this.bars = h('div', 'layer bars');
@@ -578,6 +579,9 @@ export class Hud {
 
   // ------------------------------------------------------------ touch
   buildTouch(input) {
+    if (this.tb) return;
+    this.coarse = true;
+    document.body.classList.add('coarse');
     this.layer.classList.add('touchui');
     this.touch.classList.add('on');
     this.touch.innerHTML = '';

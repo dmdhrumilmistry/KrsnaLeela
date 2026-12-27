@@ -473,6 +473,10 @@ export class Character {
       if (Object.values(this.actions).includes(a)) continue;
       a.play();
       a.setEffectiveWeight(0);
+      // The captured "sit idle" is a short take that rocks the trunk forward
+      // and back every second and a half, like someone about to get up: a
+      // sitter holds its first, upright frame and only breathes (body.js).
+      if (k === 'chair') { a.time = 0; a.timeScale = 0; }
       this.actions[k] = a;
     }
     this.gait = gait(this);

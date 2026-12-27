@@ -4,6 +4,7 @@
 // The games' own type (the main HUD loads only EB Garamond): Yatra One for
 // titles and numbers, Cormorant Garamond for text. Only the subsets a page
 // uses are downloaded.
+import { TOUCH } from '../core/touch.js';
 import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource/cormorant-garamond/600.css';
@@ -192,7 +193,7 @@ export class Stage {
   }
 
   t(s) { s = s == null ? '' : String(s); try { return this.ctx.t ? this.ctx.t(s) : s; } catch { return s; } }
-  get touch() { return !!this.ctx.touch || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches); }
+  get touch() { return !!this.ctx.touch || TOUCH.on; }
 
   sfx(name, vol, pitch) { try { this.ctx.sfx?.(name, vol, pitch); } catch { /* ignore */ } }
   music(name) { try { this.ctx.music?.(name); } catch { /* ignore */ } }
